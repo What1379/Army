@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>FRONTLINE</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #1b1f16; --panel: #252b1d; --panel2: #2f3725; --line: #444f33;
+    --text: #ecebdc; --dim: #a9ab92; --khaki: #c9b77a; --olive: #6b7f3a;
+    --me: #3d8bfd; --foe: #e5484d; --gold: #f5c542; --good: #4cc46a; --bad: #e5484d;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 14px/1.35 Inter, system-ui, sans-serif; overflow: hidden; }
+  button { font: inherit; cursor: pointer; border: 0; border-radius: 8px; color: var(--text); background: var(--panel2); padding: 8px 12px; }
+  button:disabled { opacity: .45; cursor: default; }
+  button.primary { background: linear-gradient(#7f9a3f, #5d742a); color: #fff; font-weight: 800; box-shadow: 0 3px 0 #3d4d1a; }
+  button.primary:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 #3d4d1a; }
+  button.gold { background: linear-gradient(#f5c542, #c9961d); color: #2a1e00; font-weight: 800; box-shadow: 0 3px 0 #7d5c0c; }
+  button.ghost { background: transparent; border: 1px solid var(--line); }
+  input { font: inherit; color: var(--text); background: #141810; border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; outline: none; }
+  input:focus { border-color: var(--khaki); }
+  .stencil { font-family: 'Black Ops One', Impact, sans-serif; letter-spacing: 1px; }
+  .hidden { display: none !important; }
+  .screen { position: fixed; inset: 0; }
+
+  /* ---------- Menu ---------- */
+  #menu, #lobby { overflow-y: auto; background:
+      radial-gradient(ellipse at 50% 0%, #3a4526 0%, transparent 60%),
+      repeating-linear-gradient(45deg, #1b1f16 0 22px, #1e2318 22px 44px); }
+  .menuWrap { max-width: 860px; margin: 0 auto; padding: 32px 16px 48px; }
+  .logo { text-align: center; margin: 8px 0 4px; font-size: clamp(44px, 11vw, 84px); color: var(--khaki); text-shadow: 0 4px 0 #3a3a1d, 0 0 30px rgba(201,183,122,.25); }
+  .tag { text-align: center; color: var(--dim); margin-bottom: 26px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
+  .card h2 { margin: 0 0 10px; font-size: 20px; color: var(--khaki); font-weight: 400; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .col { display: flex; flex-direction: column; gap: 10px; }
+  .diff button { flex: 1; }
+  .diff button.sel { outline: 2px solid var(--khaki); }
+  .how { margin-top: 18px; color: var(--dim); }
+  .how li { margin: 4px 0; }
+  .note { color: var(--dim); font-size: 12px; }
+  .bigcode { font-size: 46px; color: var(--gold); text-align: center; letter-spacing: 8px; margin: 6px 0; }
+  .plist { display: flex; flex-direction: column; gap: 8px; margin: 12px 0; }
+  .pslot { padding: 12px; border-radius: 10px; background: var(--panel2); display: flex; justify-content: space-between; }
+  .pslot.empty { color: var(--dim); font-style: italic; background: transparent; border: 1px dashed var(--line); }
+
+  /* ---------- Game ---------- */
+  #game { display: flex; }
+  #fieldWrap { position: relative; flex: 1; min-width: 0; background: #12150e; }
+  #cv { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+  #topbar { position: absolute; top: 8px; left: 8px; right: 8px; display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; gap: 8px; }
+  #topbar > * { pointer-events: auto; }
+  .pill { background: rgba(15,18,11,.82); border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; }
+  #timer { font-size: 22px; min-width: 90px; text-align: center; }
+  #timer.low { color: var(--bad); }
+  #phaseLbl { font-size: 11px; color: var(--dim); text-align: center; text-transform: uppercase; letter-spacing: 1px; }
+  #sideCtl { display: flex; gap: 4px; white-space: nowrap; }
+  #battleCtl { display: flex; gap: 4px; }
+  #battleCtl button, #sideCtl > button { padding: 5px 9px; }
+  #battleCtl button.sel { background: var(--olive); }
+  #toast { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); background: rgba(120,20,20,.92); padding: 8px 14px; border-radius: 10px; opacity: 0; transition: opacity .2s; pointer-events: none; white-space: nowrap; }
+  #toast.show { opacity: 1; }
+  #banner { position: absolute; left: 0; right: 0; top: 40%; text-align: center; font-size: clamp(30px, 6vw, 56px); color: #fff; text-shadow: 0 4px 0 rgba(0,0,0,.6); pointer-events: none; opacity: 0; transition: opacity .3s, transform .3s; transform: scale(.9); }
+  #banner.show { opacity: 1; transform: scale(1); }
+  #overlay { position: absolute; inset: 0; background: rgba(8,10,6,.72); display: flex; align-items: center; justify-content: center; padding: 16px; }
+  .ovBox { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 22px; width: min(420px, 100%); text-align: center; }
+  .ovBox h1 { margin: 0 0 6px; font-weight: 400; font-size: 34px; }
+  .ovBox table { width: 100%; border-collapse: collapse; margin: 14px 0; }
+  .ovBox td { padding: 6px; border-bottom: 1px solid var(--line); }
+  .ovBox td:first-child { text-align: left; color: var(--dim); }
+  .ovBox .earn { font-size: 22px; color: var(--gold); margin: 6px 0 14px; }
+
+  #panel { width: 400px; max-width: 46vw; background: var(--panel); border-left: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
+  #panelHead { padding: 12px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; }
+  #coins { font-size: 26px; color: var(--gold); }
+  #readyBtn { flex: 1; font-size: 17px; padding: 11px; }
+  #readyBtn.on { background: linear-gradient(#4cc46a, #2f8a46); box-shadow: 0 3px 0 #1d5a2c; }
+  #oppLine { color: var(--dim); font-size: 12px; }
+  #panelBody { overflow-y: auto; padding: 12px; flex: 1; min-height: 0; }
+  #panelBody.locked { opacity: .5; pointer-events: none; }
+  .sect { margin: 4px 0 8px; display: flex; justify-content: space-between; align-items: center; color: var(--khaki); font-size: 13px; text-transform: uppercase; letter-spacing: 1px; }
+  .sect button { padding: 4px 8px; font-size: 12px; text-transform: none; letter-spacing: 0; }
+  #bench { display: grid; grid-template-columns: repeat(auto-fill, minmax(54px, 1fr)); gap: 6px; margin-bottom: 14px; }
+  .chip { position: relative; background: var(--panel2); border-radius: 8px; padding: 3px; text-align: center; cursor: pointer; border: 2px solid transparent; }
+  .chip img { width: 40px; height: 40px; display: block; margin: 0 auto; }
+  .chip.unplaced { border-color: var(--gold); border-style: dashed; }
+  .chip.sel { border-color: #fff; border-style: solid; }
+  .chip .sell { position: absolute; top: -6px; right: -6px; width: 20px; height: 20px; padding: 0; border-radius: 50%; background: #5a2222; font-size: 11px; line-height: 20px; display: none; }
+  .chip:hover .sell, .chip.sel .sell { display: block; }
+  .chip .lv { font-size: 9px; color: var(--gold); height: 11px; }
+  .emptyBench { grid-column: 1/-1; color: var(--dim); font-size: 12px; padding: 8px; border: 1px dashed var(--line); border-radius: 8px; text-align: center; }
+  .tech { background: linear-gradient(90deg, #3b3417, #2f3725); border: 1px solid #6d5d22; border-radius: 10px; padding: 10px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .tech small { color: var(--dim); display: block; }
+  .shop { display: flex; flex-direction: column; gap: 8px; }
+  .tierHdr { color: var(--dim); font-size: 11px; text-transform: uppercase; letter-spacing: 1px; margin-top: 6px; }
+  .ucard { display: grid; grid-template-columns: 52px 1fr auto; gap: 8px; align-items: center; background: var(--panel2); border: 2px solid transparent; border-radius: 10px; padding: 6px 8px; cursor: pointer; }
+  .ucard.sel { border-color: var(--gold); }
+  .ucard.locked { opacity: .45; cursor: default; }
+  .ucard img { width: 50px; height: 50px; }
+  .ucard .nm { font-weight: 800; }
+  .ucard .nm .stars { color: var(--gold); font-weight: 400; margin-left: 4px; }
+  .ucard .st { font-size: 11px; color: var(--dim); }
+  .ucard .ds { font-size: 11px; color: #cfcdb5; }
+  .ucard .btns { display: flex; flex-direction: column; gap: 4px; align-items: stretch; }
+  .ucard .btns button { padding: 5px 8px; font-size: 12px; white-space: nowrap; }
+  .hint { font-size: 12px; color: var(--dim); background: #1d2216; border-radius: 8px; padding: 8px; margin-bottom: 10px; }
+
+  @media (max-width: 820px) {
+    #vsLbl { display: none; }
+    #topbar { top: 4px; left: 4px; right: 4px; gap: 4px; }
+    .pill { padding: 4px 6px; font-size: 12px; }
+    #timer { font-size: 17px; min-width: 56px; }
+    #battleCtl button, #sideCtl > button { padding: 4px 6px; font-size: 12px; }
+    #game { flex-direction: column; }
+    #fieldWrap { flex: none; height: 58vh; height: 58dvh; }
+    #panel { width: 100%; max-width: none; flex: 1; border-left: 0; border-top: 1px solid var(--line); }
+    #panelHead { flex-direction: row; flex-wrap: wrap; align-items: center; padding: 8px 12px; }
+    #coins { font-size: 20px; }
+    #readyBtn { padding: 8px; font-size: 15px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Main menu -->
+<div id="menu" class="screen">
+  <div class="menuWrap">
+    <div class="logo stencil">FRONTLINE</div>
+    <div class="tag">Buy troops. Deploy them. Watch the battle unfold.</div>
+    <div class="card" style="margin-bottom:16px">
+      <div class="row">
+        <label for="nameIn" style="color:var(--dim)">Commander name</label>
+        <input id="nameIn" maxlength="16" placeholder="Commander" style="flex:1;min-width:160px">
+      </div>
+    </div>
+    <div class="cards">
+      <div class="card col">
+        <h2 class="stencil">Play vs CPU</h2>
+        <div class="row diff" id="diff">
+          <button data-l="0">Recruit</button>
+          <button data-l="1" class="sel">Veteran</button>
+          <button data-l="2">General</button>
+        </div>
+        <button class="primary" id="cpuBtn">Deploy</button>
+        <div class="note">Works offline.</div>
+      </div>
+      <div class="card col" id="onlineCard">
+        <h2 class="stencil">Play with friends</h2>
+        <button class="gold" id="createBtn">Create room</button>
+        <div class="row">
+          <input id="codeIn" maxlength="5" placeholder="ROOM CODE" style="flex:1;text-transform:uppercase;min-width:120px">
+          <button class="primary" id="joinBtn">Join</button>
+        </div>
+        <div class="note" id="netNote">Connecting…</div>
+      </div>
+    </div>
+    <div class="card how">
+      <h2 class="stencil">Briefing</h2>
+      <ul>
+        <li><b>Deploy:</b> pick a troop in the shop, then tap your half of the field to buy and place it. Drag placed troops to move them. Right-click (or drag off your zone) to pull one back.</li>
+        <li><b>Battle:</b> when both commanders press <b>Ready</b>, the troops fight on their own. Destroy the enemy's bunkers and their HQ.</li>
+        <li><b>Rounds:</b> bunker and HQ damage carries over. Survivors come back as veterans. Destroy the HQ to win, or have more destroyed buildings after 7 rounds.</li>
+        <li><b>Coins:</b> earned every round, plus bonuses for kills and building damage. Spend them on better troops, <b>Tech</b> unlocks and <b>training</b> (level-ups).</li>
+        <li><b>Counters:</b> bazookas wreck armor, flak cannons shred gunships, grenades and flamethrowers punish crowds, medics keep a push alive.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- Room lobby -->
+<div id="lobby" class="screen hidden">
+  <div class="menuWrap" style="max-width:480px">
+    <div class="card">
+      <h2 class="stencil" style="text-align:center">Room code</h2>
+      <div class="bigcode stencil" id="lobbyCode">-----</div>
+      <div class="row" style="justify-content:center">
+        <button class="ghost" id="copyBtn">Copy invite link</button>
+      </div>
+      <div class="plist" id="plist"></div>
+      <div class="col">
+        <button class="primary" id="startBtn">Start battle</button>
+        <div class="note" id="lobbyNote" style="text-align:center"></div>
+        <button class="ghost" id="leaveBtn">Leave room</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Game -->
+<div id="game" class="screen hidden">
+  <div id="fieldWrap">
+    <canvas id="cv"></canvas>
+    <div id="topbar">
+      <div class="pill"><div class="stencil" id="roundLbl">ROUND 1/7</div><div class="note" id="vsLbl"></div></div>
+      <div class="pill"><div class="stencil" id="timer">0:45</div><div id="phaseLbl">Deploy</div></div>
+      <div class="pill" id="sideCtl">
+        <span id="battleCtl" class="hidden"><button data-s="1" class="sel">1×</button><button data-s="2">2×</button><button data-s="4">4×</button><button id="skipBtn">Skip</button></span>
+        <button id="muteBtn" title="Sound">🔊</button>
+        <button id="quitBtn" title="Leave">✕</button>
+      </div>
+    </div>
+    <div id="banner" class="stencil"></div>
+    <div id="toast"></div>
+    <div id="overlay" class="hidden"><div class="ovBox" id="ovBox"></div></div>
+  </div>
+  <div id="panel">
+    <div id="panelHead">
+      <div class="row" style="justify-content:space-between;flex:1">
+        <div id="coins" class="stencil">💰 0</div>
+        <div id="techLbl" class="pill stencil" style="font-size:13px">TECH I</div>
+      </div>
+      <div class="row" style="flex:1;min-width:200px"><button class="primary" id="readyBtn">READY</button></div>
+      <div id="oppLine" style="width:100%"></div>
+    </div>
+    <div id="panelBody">
+      <div class="hint" id="hint"></div>
+      <div class="sect"><span id="armyLbl">Your army</span><span><button id="autoBtn">Auto-deploy</button> <button id="clearBtn">Recall all</button></span></div>
+      <div id="bench"></div>
+      <div id="techBox"></div>
+      <div class="sect"><span>Requisition</span></div>
+      <div class="shop" id="shop"></div>
+    </div>
+  </div>
+</div>
+
+<script src="/socket.io/socket.io.js" onerror="window.io=undefined"></script>
+<script src="game.js"></script>
+<script src="client.js"></script>
+</body>
+</html>
