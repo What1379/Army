@@ -24,10 +24,10 @@ const saveSettings = () => store.set('fl3_settings', settings);
 const isTouch = touchDevice;
 // Rebindable controls (Settings → Controls). Values are KeyboardEvent.code strings.
 const DEFAULT_KEYS = { forward: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', jump: 'Space', crouch: 'KeyC', sprint: 'ShiftLeft', reload: 'KeyR',
-  primary: 'Digit1', secondary: 'Digit2', swap: 'KeyQ', interact: 'KeyE', grenade: 'KeyF', zoom: 'KeyZ', scoreboard: 'Tab', orders: 'KeyG' };
+  primary: 'Digit1', secondary: 'Digit2', swap: 'KeyQ', interact: 'KeyE', grenade: 'KeyF', zoom: 'KeyZ', scoreboard: 'Tab', orders: 'KeyG', recruit: 'KeyB' };
 const KEY_LABELS = { forward: 'Move forward / speed up', back: 'Move back / slow down', left: 'Move left / turn left', right: 'Move right / turn right', jump: 'Jump / drop bomb',
   crouch: 'Duck', sprint: 'Sprint', reload: 'Reload', primary: 'Primary weapon', secondary: 'Secondary weapon', swap: 'Quick swap', interact: 'Enter / exit vehicle',
-  grenade: 'Throw grenade', zoom: 'Zoom', scoreboard: 'Scoreboard', orders: 'Give orders (1v1)' };
+  grenade: 'Throw grenade', zoom: 'Zoom', scoreboard: 'Scoreboard', orders: 'Give orders (1v1)', recruit: 'Recruit menu (1v1)' };
 settings.keys = Object.assign({}, DEFAULT_KEYS, settings.keys || {});
 const keyIs = (code, action) => code === settings.keys[action] || (action === 'sprint' && settings.keys.sprint === 'ShiftLeft' && code === 'ShiftRight');
 const down = (action) => input.keys.has(settings.keys[action]) || (action === 'sprint' && settings.keys.sprint === 'ShiftLeft' && input.keys.has('ShiftRight'));
@@ -757,7 +757,8 @@ function buildWorld(mapId) {
     const n = 2500, pos = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) { pos[i * 3] = (Math.random() - 0.5) * 120; pos[i * 3 + 1] = Math.random() * 40; pos[i * 3 + 2] = (Math.random() - 0.5) * 120; }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    world.snow = new THREE.Points(geo, new THREE.PointsMaterial({ color: '#ffffff', size: 0.14, transparent: true, opacity: 0.85, depthWrite: false }));
+    // Fixed on-screen size, so a flake right next to the camera can't blot out the view.
+    world.snow = new THREE.Points(geo, new THREE.PointsMaterial({ color: '#ffffff', size: 1.7 * Math.min(2, devicePixelRatio || 1), sizeAttenuation: false, transparent: true, opacity: 0.8, depthWrite: false }));
     g.add(world.snow);
   }
   scene.add(g);
@@ -963,7 +964,9 @@ function enterGame(mode, team, mapId) {
   $('touch').classList.toggle('hidden', !isTouch);
   $('hMode').textContent = FL.MODES[mode].short;
   $('flagst').classList.toggle('hidden', mode !== 'ctf');
-  $('recruit').classList.toggle('hidden', mode !== 'duel');
+  $('recruit').classList.add('hidden');
+  $('cpChip').classList.toggle('hidden', mode !== 'duel');
+  recruitOpenUntil = 0;
   $('vehHud').classList.add('hidden');
   if (mode === 'duel') renderRecruitBar();
   $('endScreen').classList.add('hidden');
@@ -972,7 +975,7 @@ function enterGame(mode, team, mapId) {
   const intro = {
     ctf: ['CAPTURE THE FLAG', 'Steal the enemy flag. Defend your own.'],
     warzone: ['CHARGE!', 'First team to ' + FL.MODES.warzone.killsToWin + ' eliminations wins'],
-    duel: ['1V1 COMMANDER', 'Recruit with 4–9 · Give orders with G · Eliminate the enemy commander 5 times'],
+    duel: ['1V1 COMMANDER', 'Press B to recruit · G gives orders · Eliminate the enemy commander 5 times'],
   }[mode];
   centerMsg(intro[0], intro[1] + ' · ' + map.name, 4);
   Snd.horn(true);
@@ -1360,6 +1363,14 @@ function makeTank(team, type = 'tank') {
   const gunPivot = new THREE.Group(); gunPivot.position.set(0, 0.45, -1.2); turret.add(gunPivot);
   const mantlet = M(box(0.9, 0.6, 0.5), c.dark); gunPivot.add(mantlet);
   const barrel = M(cyl(light ? 0.08 : heavy ? 0.17 : 0.12, light ? 0.1 : heavy ? 0.19 : 0.14, light ? 3.6 : 3.3, 10), '#2a2c2e'); barrel.rotation.x = Math.PI / 2; barrel.position.z = -1.8; gunPivot.add(barrel);
+  if (heavy) {
+    for (const sx of [-1.75, 1.75]) { const sk = M(box(0.12, 0.7, 5.4), c.dark); sk.position.set(sx * 1.08, 0.9, 0); g.add(sk); }
+    const bustle = M(box(2.0, 0.6, 1.0), c.dark); bustle.position.set(0, 0.45, 1.6); turret.add(bustle);
+  }
+  if (light) { const ant = M(cyl(0.02, 0.02, 1.6, 4), '#222'); ant.position.set(-0.8, 1.6, 0.8); turret.add(ant); }
+  const brake = M(cyl(0.2, 0.2, 0.35, 10), '#2a2c2e'); brake.rotation.x = Math.PI / 2; brake.position.z = -3.4; gunPivot.add(brake);
+  const muzzle = new THREE.Object3D(); muzzle.position.z = -3.65; gunPivot.add(muzzle);
+  // Variant tweaks go after every part exists.
   if (type === 'td') {
     // Tank destroyer: low turret, very long gun.
     barrel.scale.set(1, 1.35, 1); barrel.position.z = -2.4; brake.position.z = -4.6; muzzle.position.z = -4.9; tb.scale.y = 0.7;
@@ -1372,13 +1383,6 @@ function makeTank(team, type = 'tank') {
     const dish = M(new THREE.CylinderGeometry(0.5, 0.1, 0.2, 14), '#9aa0a6'); dish.rotation.x = 1.2; dish.position.set(0, 1.2, 1.0); turret.add(dish);
     gunPivot.rotation.x = 0.5;
   }
-  if (heavy) {
-    for (const sx of [-1.75, 1.75]) { const sk = M(box(0.12, 0.7, 5.4), c.dark); sk.position.set(sx * 1.08, 0.9, 0); g.add(sk); }
-    const bustle = M(box(2.0, 0.6, 1.0), c.dark); bustle.position.set(0, 0.45, 1.6); turret.add(bustle);
-  }
-  if (light) { const ant = M(cyl(0.02, 0.02, 1.6, 4), '#222'); ant.position.set(-0.8, 1.6, 0.8); turret.add(ant); }
-  const brake = M(cyl(0.2, 0.2, 0.35, 10), '#2a2c2e'); brake.rotation.x = Math.PI / 2; brake.position.z = -3.4; gunPivot.add(brake);
-  const muzzle = new THREE.Object3D(); muzzle.position.z = -3.65; gunPivot.add(muzzle);
   g.scale.setScalar(FL.VEHICLES[type].scale || 1);
   g.userData = { turret, gunPivot, muzzle };
   return g;
@@ -1744,6 +1748,7 @@ addEventListener('keydown', (e) => {
   if (G.mode === 'duel') {
     const n = ['Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9'].indexOf(e.code);
     if (n >= 0) recruit(FL.RECRUIT_IDS[n]);
+    if (keyIs(e.code, 'recruit')) toggleRecruitMenu();
     if (keyIs(e.code, 'orders')) cycleOrders();
   }
   if (P.veh) return;
@@ -2127,7 +2132,8 @@ function vehicleMarkers() {
     const mine = v.team === G.team, d = Math.hypot(v.x - P.x, v.z - P.z);
     const free = mine && (!v.driver || (G.roster.get(v.driver) || {}).bot);
     if (mine ? !free || d > 160 || d < 4 : d > 260) continue;
-    if (mine && !isFlak(v.type) && FL.roleFor(FL.VEHICLES[v.type].kind) !== G.kit) continue; // only show what you can use (anyone can man flak)
+    if (mine && !isFlak(v.type) && FL.roleFor(FL.VEHICLES[v.type].kind) !== G.kit) continue; // only show what you can use
+    if (mine && isFlak(v.type) && G.kit !== 'flak' && d > 40) continue; // flak markers only up close unless you're a Flak Gunner
     const pos = new THREE.Vector3(v.x, v.y + (isPlane(v.type) ? 3.2 : 4), v.z);
     const p = pos.clone().project(camera);
     if (p.z > 1 || Math.abs(p.x) > 1.05 || Math.abs(p.y) > 1.05) continue; // only when on screen
@@ -2260,21 +2266,28 @@ function cycleOrders() {
   const o = FL.ORDERS[(FL.ORDERS.indexOf(G.ord[G.team]) + 1) % FL.ORDERS.length];
   net.send('order', o);
 }
+// 1v1: only a small command-points chip stays on screen; the recruit menu opens on demand (B, or tap the chip).
+let recruitOpenUntil = 0;
+function toggleRecruitMenu(force) {
+  const open = force !== undefined ? force : !(now() < recruitOpenUntil);
+  recruitOpenUntil = open ? now() + 8 : 0;
+  $('recruit').classList.toggle('hidden', !open);
+}
 function renderRecruitBar() {
+  $('cpChip').onclick = () => toggleRecruitMenu();
   const el = $('recruit');
-  el.innerHTML = `<div class="cp"><span class="teko" id="cpNum">0</span><small>COMMAND PTS</small></div>` +
-    FL.RECRUIT_IDS.map((id, i) => `<button class="rb" data-r="${id}"><kbd>${i + 4}</kbd> ${FL.RECRUITS[id].name}<small>${FL.RECRUITS[id].cost}</small></button>`).join('') +
-    `<button class="rb ord" id="ordBtn"><kbd>G</kbd> ORDERS<small id="ordTxt">ATTACK</small></button><div class="army" id="armyTxt"></div>`;
-  el.querySelectorAll('[data-r]').forEach((b) => (b.onclick = () => recruit(b.dataset.r)));
+  el.innerHTML = FL.RECRUIT_IDS.map((id, i) => `<button class="rb" data-r="${id}"><kbd>${i + 4}</kbd> ${FL.RECRUITS[id].name}<small>${FL.RECRUITS[id].cost}</small></button>`).join('') +
+    `<button class="rb ord" id="ordBtn"><kbd>G</kbd> ORDERS<small id="ordTxt">ATTACK</small></button>`;
+  el.querySelectorAll('[data-r]').forEach((b) => (b.onclick = () => { recruit(b.dataset.r); toggleRecruitMenu(false); }));
   $('ordBtn').onclick = cycleOrders;
 }
 function updateRecruitBar() {
-  if (!$('cpNum')) return;
+  if (!$('ordTxt')) return;
   const cp = G.cp[G.team] || 0;
-  $('cpNum').textContent = cp;
+  if (recruitOpenUntil && now() > recruitOpenUntil) toggleRecruitMenu(false);
+  $('cpChip').innerHTML = `<b class="teko">${cp}</b> CP · ARMY <b class="t${G.team}">${G.rc[G.team]}</b>/${FL.MAX_RECRUITS} vs <b class="t${1 - G.team}">${G.rc[1 - G.team]}</b> · <span>[${isTouch ? 'tap' : keyName(settings.keys.recruit)}] RECRUIT</span>`;
   $('recruit').querySelectorAll('[data-r]').forEach((b) => b.classList.toggle('poor', cp < FL.RECRUITS[b.dataset.r].cost));
   $('ordTxt').textContent = (G.ord[G.team] || 'attack').toUpperCase();
-  $('armyTxt').innerHTML = `ARMY <b class="t${G.team}">${G.rc[G.team]}</b>/${FL.MAX_RECRUITS} vs <b class="t${1 - G.team}">${G.rc[1 - G.team]}</b>`;
 }
 
 function renderScoreboard() {
@@ -2932,14 +2945,20 @@ if (socket) {
 
 // ======================= Main loop =======================
 let last = now();
+// Run one part of the frame; log a failure once instead of letting it stop rendering.
+const frameErrors = new Set();
+function safely(part, fn) {
+  try { fn(); } catch (e) { if (!frameErrors.has(part + e.message)) { frameErrors.add(part + e.message); console.error('[frame:' + part + ']', e); } }
+}
 function frame() {
   requestAnimationFrame(frame);
   const t = now(), dt = Math.min(0.05, t - last); last = t;
   renderer.clear();
   if (G.active) {
-    updatePlayer(dt);
-    updateViews(dt, t);
-    updateFx(dt);
+    // Each step is guarded: a bug in one part must never blank the whole screen.
+    safely('player', () => updatePlayer(dt));
+    safely('views', () => updateViews(dt, t));
+    safely('fx', () => updateFx(dt));
     if (G.deploying) {
       const B = G.map.base[G.team], sx = G.team ? 1 : -1, a = t * 0.05;
       camera.position.set(B.x + sx * 25, 45, B.z + Math.sin(a) * 30);
@@ -2966,12 +2985,12 @@ function frame() {
       }
       camera.fov = settings.fov; camera.updateProjectionMatrix();
     }
-    renderer.render(scene, camera);
+    safely('render', () => renderer.render(scene, camera));
     renderer.clearDepth();
-    if (G.alive && !P.veh) renderer.render(vmScene, vmCam);
-    updateHUD();
+    if (G.alive && !P.veh) safely('viewmodel', () => renderer.render(vmScene, vmCam));
+    safely('hud', updateHUD);
   } else {
-    updateHome(dt, t);
+    safely('home', () => updateHome(dt, t));
     renderer.render(homeScene, homeCam);
   }
 }

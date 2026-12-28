@@ -207,7 +207,10 @@
   .vehHud .teko { font-size: 26px; }
   .vbar { height: 8px; background: rgba(0,0,0,.5); border-radius: 4px; overflow: hidden; margin: 4px 0 6px; }
   .vbar i { display: block; height: 100%; background: linear-gradient(90deg, #3ddc84, #b6f5cf); }
-  #hud .recruit, #hud .recruit * { pointer-events: auto; }
+  #hud .recruit, #hud .recruit *, #hud .cpChip, #hud .cpChip * { pointer-events: auto; }
+  .cpChip { position: absolute; left: 16px; top: 158px; background: var(--glass); border: 1px solid var(--line); border-radius: 8px; padding: 4px 10px; font-size: 13px; color: var(--ink); }
+  .cpChip .teko { font-size: 22px; color: var(--gold); }
+  .cpChip span { color: var(--dim); }
   .recruit { position: absolute; left: 50%; bottom: 96px; transform: translateX(-50%); display: flex; gap: 5px; align-items: stretch; background: var(--glass); padding: 6px; border-radius: 10px; }
   .recruit .cp { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 10px; color: var(--gold); }
   .recruit .cp .teko { font-size: 34px; line-height: .9; }
@@ -290,6 +293,11 @@
   #touch .menu { left: 50%; top: 92px; transform: translateX(-50%); width: 44px; height: 44px; }
 
   @media (max-height: 520px) {
+    /* Short landscape phones: compact team board under the minimap, top 3 + you. */
+    .teamBoard { left: 12px; right: auto; top: 96px; bottom: auto; width: 150px; font-size: 10px; padding: 4px 6px; }
+    .teamBoard .tbh { font-size: 14px; }
+    .teamBoard .tbr { grid-template-columns: 18px 1fr 34px 30px; }
+    .teamBoard .tbr:nth-child(n+5):not(.me) { display: none; }
     .drole { padding: 3px 8px; font-size: 12px; }
     #dRoleDesc { display: none; }
     .dcols { grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -309,6 +317,7 @@
     .teamBoard { top: auto; bottom: 230px; right: 8px; width: 170px; font-size: 11px; }
     #shop { padding-left: 12px; }
     .recruit { bottom: auto; top: 150px; flex-wrap: wrap; max-width: 96vw; justify-content: center; }
+    .cpChip { top: auto; bottom: 190px; left: 12px; font-size: 11px; }
     .vehHud { min-width: 0; bottom: auto; top: 70px; padding: 4px 10px; font-size: 11px; max-width: 46vw; }
     .vehHud .teko { font-size: 18px; }
     .vehHud .vbar { height: 5px; margin: 2px 0 3px; }
@@ -415,6 +424,7 @@
   <div class="prompt hidden" id="prompt"></div>
   <div class="vehHud hidden" id="vehHud"><div id="vehName" class="teko"></div><div class="vbar"><i id="vehHp"></i></div><div id="vehWpn"></div><div id="vehInfo" class="note"></div><div id="vehWarn" class="hidden" style="color:var(--red)">LEAVING THE BATTLEFIELD: TURNING BACK</div></div>
   <div class="recruit hidden" id="recruit"></div>
+  <button class="cpChip hidden" id="cpChip"></button>
 </div>
 <div id="scoreboard" class="hidden"></div>
 
@@ -511,7 +521,7 @@
     <li><b>Spawning:</b> on the deploy screen, tap the map to spawn at HQ, at a forward outpost, or next to a party friend (if they're not under fire). Planes always start on your team's <b>air base</b> runway behind your base, and take-off is automatic.</li>
     <li><b>Your own tanks and planes:</b> buy them in the Armory (Tanks / Planes tabs). Before each life the <b>deploy screen</b> lets you go in on foot or in one of your vehicles. Planes start in the air. Green markers show friendly vehicles you can take; red markers show enemy armor and aircraft.</li>
     <li>Rifles barely scratch armor. Use the <b>Thumper RPG</b>, a tank cannon or bombs against vehicles.</li>
-    <li><b>1v1 Commander:</b> you earn command points over time and for kills. Press <kbd>4</kbd>–<kbd>9</kbd> to recruit soldiers, a tank crew or a bomber. Press <kbd>G</kbd> to order your army to follow you, attack or defend. Commanders wear heavy armor (half damage). Eliminate the enemy commander 5 times to win.</li>
+    <li><b>1v1 Commander:</b> you earn command points over time and for kills. Press <kbd>B</kbd> to open the recruit menu (or <kbd>4</kbd>–<kbd>9</kbd> directly) for soldiers, a tank crew or a bomber. Press <kbd>G</kbd> to order your army to follow you, attack or defend. Commanders wear heavy armor (half damage). Eliminate the enemy commander 5 times to win.</li>
     <li>Friends in your party have a <b style="color:var(--gold)">★ gold name</b> above their heads and gold dots on the minimap.</li>
     <li><kbd>Left click</kbd> fire · <kbd>Right click</kbd> aim down sights</li>
     <li><kbd>R</kbd> reload · <kbd>1</kbd>/<kbd>2</kbd> or scroll to switch gun · <kbd>Q</kbd> quick swap</li>

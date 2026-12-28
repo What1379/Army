@@ -795,6 +795,7 @@
       let bd = 260;
       for (const o of this.vehicles) {
         if (!o.alive || o.team === v.team || kindOf(o) !== 'plane' || o.y < 3) continue;
+        if (o.driver && !(this.byId(o.driver) || {}).bot) continue; // bot flak never shoots at players' planes
         const d = Math.hypot(o.x - v.x, o.y - v.y, o.z - v.z);
         if (d < bd && this.los(b, o)) { bd = d; b.aaT = o; }
       }
@@ -810,7 +811,8 @@
       if (Math.abs(angDiff(v.tyaw, want)) < 0.1 && this.time >= v.nextMain) {
         v.nextMain = this.time + WEAPONS.flak.rate * 1.5;
         b.firedT = this.time;
-        if (this.rnd() < 0.09 + b.skill * 0.06) this.damageVehicle(t, WEAPONS.flak.dmg, b, 'flak');
+        const human = t.driver && !(this.byId(t.driver) || {}).bot;
+        if (!human && this.rnd() < 0.09 + b.skill * 0.06) this.damageVehicle(t, WEAPONS.flak.dmg, b, 'flak');
         this.events.push({ k: 's', id: b.id, e: [r2(t.x + (this.rnd() - 0.5) * 8), r2(t.y + (this.rnd() - 0.5) * 6), r2(t.z + (this.rnd() - 0.5) * 8)] });
       }
     }
