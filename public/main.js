@@ -308,7 +308,7 @@ const TEAM_STYLE = [
 function nameSprite(text, color, friend) {
   const c = document.createElement('canvas'); c.width = 1024; c.height = 192;
   const g = c.getContext('2d');
-  g.font = `700 ${friend ? 104 : 88}px Rajdhani, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = `700 ${friend ? 96 : 84}px Rajdhani, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
   if (friend) {
     const w = g.measureText(text).width + 60;
     g.fillStyle = 'rgba(30,22,0,.7)'; g.beginPath(); g.roundRect(512 - w / 2, 30, w, 132, 30); g.fill();
@@ -318,7 +318,7 @@ function nameSprite(text, color, friend) {
   g.fillStyle = color; g.fillText(text, 512, 98);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = maxAniso;
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true, sizeAttenuation: false }));
-  const k = friend ? 0.36 : 0.26;
+  const k = friend ? 0.2 : 0.15;
   sp.scale.set(k, k * 0.1875, 1); sp.renderOrder = 10;
   return sp;
 }
@@ -717,6 +717,17 @@ function buildWorld(mapId) {
   for (const tr of map.trenches) {
     const f = new THREE.Mesh(new THREE.PlaneGeometry(2.6, tr.z1 - tr.z0), mudMat); f.rotation.x = -Math.PI / 2; f.position.set(tr.x, 0.02, (tr.z0 + tr.z1) / 2); f.receiveShadow = true; g.add(f);
   }
+  world.mines = [];
+  if (map.mines && map.mines.length) {
+    // Landmines: just a rusty disc and a pressure prong poking out of the sand.
+    const mineMat = new THREE.MeshStandardMaterial({ color: '#4d4a3e', metalness: 0.5, roughness: 0.7 });
+    for (const mn of map.mines) {
+      const g2 = new THREE.Group();
+      const disc = new THREE.Mesh(cyl(0.3, 0.34, 0.1, 12), mineMat); disc.position.y = 0.03; g2.add(disc);
+      const prong = new THREE.Mesh(cyl(0.04, 0.04, 0.12, 6), mineMat); prong.position.y = 0.12; g2.add(prong);
+      g2.position.set(mn.x, 0, mn.z); g.add(g2); world.mines.push(g2);
+    }
+  }
   if (map.sea) {
     // D-Day: open sea to the west of the beach, out to the horizon.
     const x1 = map.water.x1, ww = 420, wd = map.hz * 2 + 400;
@@ -1059,6 +1070,7 @@ const input = { keys: new Set(), fire: false, aim: false, locked: false, mx: 0, 
 function enterGame(mode, team, mapId) {
   if (G.landing) { scene.remove(G.landing.boat); G.landing = null; $('landing').classList.add('hidden'); }
   const map = buildWorld(mapId);
+  for (const mn of world.mines || []) mn.visible = true; // the map is reused between matches
   clearGameObjects();
   Object.assign(G, { active: true, mode, team, map, myId: 0, roster: new Map(), snaps: [], offset: null, stats: new Map(), score: [0, 0], flags: null, over: false, paused: false, alive: false, killer: null, feed: [], endData: null, cp: [0, 0], rc: [0, 0] });
   P.veh = null; P.chute = false;
@@ -1085,10 +1097,11 @@ function enterGame(mode, team, mapId) {
     ctf: ['CAPTURE THE FLAG', 'Steal the enemy flag. Defend your own.'],
     warzone: ['CHARGE!', 'First team to ' + FL.MODES.warzone.killsToWin + ' eliminations wins'],
     duel: ['1V1 COMMANDER', 'Press B to recruit · G gives orders · Eliminate the enemy commander 5 times'],
-    dday: ['D-DAY', 'Storm the beach · Eliminate all ' + FL.MODES.dday.defenders + ' defenders'],
+    dday: team ? ['D-DAY: DEFEND', 'Hold the beach until time runs out or the attackers run out'] : ['D-DAY', 'Storm the beach · 150 defenders, then 150 paratroopers · 3 lives'],
   }[mode];
   $('ddLeft').classList.toggle('hidden', mode !== 'dday');
-  G.landedOnce = false;
+  G.landedOnce = false; G.lives = undefined; G.out = false; G.dd = null;
+  if (G.cut) { for (const p of G.cut.planes) scene.remove(p); G.cut = null; }
   centerMsg(intro[0], intro[1] + ' · ' + map.name, 4);
   Snd.horn(true);
 }
@@ -1126,9 +1139,10 @@ function startTraining(mode) {
   if (socket) socket.emit('queue:cancel');
   const m = new FL.Match({ mode, map: profile.mapPref !== 'any' ? profile.mapPref : null, broadcast: (t, d) => onGame(t, d), send: (cid, t, d) => onGame(t, d) });
   local = { match: m, timer: 0 };
-  onGame('joined', { mode, team: 0, map: m.map.id });
-  const e = m.addHuman('me', profile.name, 0, profile.primary, null, profile.secondary, profile.cos);
-  onGame('you', { id: e.id, team: 0 });
+  const team = profile.side === 1 ? 1 : 0;
+  onGame('joined', { mode, team, map: m.map.id });
+  const e = m.addHuman('me', profile.name, team, profile.primary, null, profile.secondary, profile.cos);
+  onGame('you', { id: e.id, team });
   local.timer = setInterval(() => { if (local && !local.match.over) local.match.tick(FL.TICK); }, FL.TICK * 1000);
 }
 
@@ -1136,7 +1150,8 @@ function onGame(type, d) {
   switch (type) {
     case 'joined': enterGame(d.mode, d.team, d.map); break;
     case 'veh': onVehMsg(d); break;
-    case 'deploy': showDeploy(d); break;
+    case 'deploy': G.lives = d.lives; showDeploy(d); break;
+    case 'outlives': onOutOfLives(); break;
     case 'you': G.myId = d.id; G.team = d.team; break;
     case 'spawn':
       Object.assign(P, { x: d.x, y: d.y, z: d.z, yaw: d.yaw, pitch: 0, vx: 0, vz: 0, vy: 0 });
@@ -1145,14 +1160,14 @@ function onGame(type, d) {
       Wp.reloadEnd = 0;
       $('deadScr').classList.add('hidden');
       $('deploy').classList.add('hidden'); G.deploying = false;
-      if (G.mode === 'dday') startLanding();
+      if (G.mode === 'dday' && G.team === 0) startLanding();
       break;
     case 'roster': onRoster(d); break;
     case 'snap': onSnap(d); break;
     case 'end': onEnd(d); break;
   }
 }
-if (socket) for (const t of ['joined', 'you', 'spawn', 'roster', 'snap', 'end', 'veh', 'deploy']) socket.on(t, (d) => {
+if (socket) for (const t of ['joined', 'you', 'spawn', 'roster', 'snap', 'end', 'veh', 'deploy', 'outlives']) socket.on(t, (d) => {
   // Your party leader started an online match while you were in offline Training: leave Training and join them.
   if (t === 'joined' && local) { clearInterval(local.timer); local = null; toast('Your party is going into battle!'); }
   if (t === 'joined') G.reconnecting = false;
@@ -1186,6 +1201,8 @@ function onSnap(s) {
   s.map = new Map(s.e.map((a) => [a[0], a]));
   s.vmap = new Map((s.v || []).map((a) => [a[0], a]));
   if (s.cp) { G.cp = s.cp; G.ord = s.ord; G.rc = s.rc; }
+  if (s.dd) G.dd = s.dd;
+  if (s.mx) for (const i of s.mx) if (world.mines[i]) world.mines[i].visible = false;
   G.crates = s.cr || [];
   const off = s.t - t;
   G.offset = G.offset === null || Math.abs(off - G.offset) > 1 ? off : lerp(G.offset, off, 0.05);
@@ -1254,6 +1271,9 @@ function handleEvent(ev) {
       }
       break;
     case 'cs': popup('SUPPLY CRATE DROPPED'); break;
+    case 'para': startParaCut(); break;
+    case 'mine': if (world.mines[ev.i]) world.mines[ev.i].visible = false; break;
+    case 'wave': popup(G.team ? `ENEMY LANDING: ${ev.n} MORE ATTACKERS` : `REINFORCEMENTS LANDING: ${ev.n}`); break;
     case 'pk':
       if (ev.id === me) {
         earn('crates', 50, 'SUPPLY CRATE');
@@ -1370,6 +1390,8 @@ function updateViews(dt, t) {
     if (v.veh) { m.visible = false; continue; } // inside a tank or plane
     if (v.id === G.myId) { m.visible = !G.alive; if (G.alive) continue; }
     m.visible = v.alive || now() - (v.deadAt || 0) < 4;
+    if (v.y > 1.5 && !u.chute) { u.chute = makeChute(); m.add(u.chute); }
+    if (u.chute) u.chute.visible = v.y > 1.5;
     if (m.visible && G.mode === 'dday' && Math.hypot(v.x - camera.position.x, v.z - camera.position.z) > 150) m.visible = false; // 175 soldiers: skip far ones
     if (!m.visible) continue;
     m.position.set(v.x, v.y, v.z);
@@ -2098,7 +2120,7 @@ function updatePlayer(dt) {
   const t = now();
   const w = WEAPONS[curW()];
   if (Wp.reloadEnd && t >= Wp.reloadEnd) { Wp.mag[curW()] = w.mag; Wp.reloadEnd = 0; }
-  const controlling = G.alive && !G.paused && !G.landing && (input.locked || isTouch);
+  const controlling = G.alive && !G.paused && !G.landing && !G.cut && (input.locked || isTouch);
   if (P.veh && G.alive) { updateDrive(dt, controlling); vm.group.visible = false; return; }
   // Movement
   let ix = 0, iz = 0;
@@ -2447,7 +2469,10 @@ function updateHUD() {
   $('wSlots').textContent = `[1] ${WEAPONS[Wp.slots[0]].name} · [2] ${WEAPONS[Wp.slots[1]].name}`;
   $('stance').textContent = P.slideT > 0 ? 'SLIDING' : P.crouch ? 'CROUCHED' : P.sprintK > 0.5 ? 'SPRINTING' : '';
   $('sc0').textContent = G.score[0]; $('sc1').textContent = G.score[1];
-  if (G.mode === 'dday') $('ddLeft').textContent = Math.max(0, FL.MODES.dday.defenders - G.score[0]) + ' DEFENDERS LEFT';
+  if (G.mode === 'dday') {
+    const D = FL.MODES.dday, left = Math.max(0, D.defenders + D.paras - G.score[0]), att = G.dd ? G.dd[0] : D.attackers;
+    $('ddLeft').textContent = `${left} DEFENDERS · ${att} ATTACKERS` + (G.team ? ' · HOLD!' : G.lives !== undefined ? ` · ♥ ${G.lives}` : '');
+  }
   const tl = G.timeLeft || 0; $('hTime').textContent = Math.floor(tl / 60) + ':' + String(tl % 60).padStart(2, '0');
   if (G.mode === 'ctf' && G.flags) {
     const st = (f, i) => f[0] === 0 ? 'At base' : f[0] === 1 ? `Taken by ${esc(nameOf(f[3]))}` : 'Dropped';
@@ -2650,7 +2675,7 @@ function showDeploy(d) {
   if (document.pointerLockElement) document.exitPointerLock();
   $('deadScr').classList.add('hidden');
   $('deploy').classList.remove('hidden');
-  $('dMap').textContent = `${FL.MODES[G.mode].name} · ${G.map.name}`;
+  $('dMap').textContent = `${FL.MODES[G.mode].name} · ${G.map.name}` + (G.lives !== undefined ? ` · ♥ ${G.lives} ${G.lives === 1 ? 'LIFE' : 'LIVES'} LEFT` : '');
   $('dLoadout').textContent = `${WEAPONS[profile.role === 'sniper' ? profile.sniperGun : profile.primary].name} + ${WEAPONS[profile.secondary || 'pistol'].name}`;
   renderDeploy();
   drawSpawnMap();
@@ -2720,7 +2745,7 @@ $('dGo').onclick = doDeploy;
 // ----- Spawn map: click where to deploy -----
 function spawnOptions() {
   const map = G.map, t = G.team, opts = [];
-  if (G.mode === 'dday') { G.spawnSel = 'hq'; return [{ key: 'hq', label: 'BEACH LANDING', x: map.water.x1 + 8, z: 0, on: true, color: TEAM_HEX[0] }]; }
+  if (G.mode === 'dday') { G.spawnSel = 'hq'; return [t ? { key: 'hq', label: 'VILLAGE (DEFEND)', x: (map.spawn[0] + map.spawn[1]) / 2, z: 0, on: true, color: TEAM_HEX[1] } : { key: 'hq', label: 'BEACH LANDING', x: map.water.x1 + 8, z: 0, on: true, color: TEAM_HEX[0] }]; }
   const planeSel = profile.lastVeh !== 'foot' && isPlane(profile.lastVeh) && G.vehReadyAt <= now();
   if (profile.lastVeh !== 'foot' && isShip(profile.lastVeh) && map.water && G.vehReadyAt <= now()) {
     const W = map.water;
@@ -3119,7 +3144,7 @@ document.querySelectorAll('#playNav [data-mode]').forEach((b) => (b.onclick = ()
   if (!socket || !socket.connected) { toast('Server offline. Try Training mode.'); return; }
   if (partyState && partyState.members.find((m) => m.id === socket.id && !m.leader)) { toast('Only the party leader can start matchmaking'); return; }
   syncProfile();
-  socket.emit('queue', { mode: b.dataset.mode, map: profile.mapPref });
+  socket.emit('queue', { mode: b.dataset.mode, map: profile.mapPref, side: profile.side === 0 || profile.side === 1 ? profile.side : null });
 }));
 document.querySelectorAll('#playNav [data-train]').forEach((b) => (b.onclick = () => { Snd.ui(); startTraining(b.dataset.train); }));
 function renderMapPick() {
@@ -3131,6 +3156,14 @@ function renderMapPick() {
   el.querySelectorAll('[data-map]').forEach((b) => (b.onclick = () => { Snd.ui(); profile.mapPref = b.dataset.map; saveProfile(); renderMapPick(); }));
 }
 renderMapPick();
+// Which side to play on. In D-Day, blue lands on the beach and red defends it.
+function renderSidePick() {
+  const el = $('sidePick'), cur = profile.side === 0 || profile.side === 1 ? profile.side : 'auto';
+  const btn = (id, label) => `<button data-side="${id}" class="${String(cur) === String(id) ? 'sel' : ''}">${label}</button>`;
+  el.innerHTML = 'SIDE:' + btn('auto', 'AUTO') + btn(0, '<span class="t0">BLUE</span> · D-DAY ATTACK') + btn(1, '<span class="t1">RED</span> · D-DAY DEFEND');
+  el.querySelectorAll('[data-side]').forEach((b) => (b.onclick = () => { Snd.ui(); profile.side = b.dataset.side === 'auto' ? null : +b.dataset.side; saveProfile(); renderSidePick(); }));
+}
+renderSidePick();
 $('qCancel').onclick = () => { socket && socket.emit('queue:cancel'); };
 
 // Armory
@@ -3337,6 +3370,65 @@ function makeLandingBoat() {
   g.userData = { ramp, squad };
   return g;
 }
+// ----- D-Day paratrooper cutscene: the battle freezes while transports drop 150 paratroopers -----
+function makeChute() {
+  const g = new THREE.Group();
+  const canopy = new THREE.Mesh(new THREE.SphereGeometry(2.2, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2.4), new THREE.MeshStandardMaterial({ color: '#c9c3a8', roughness: 0.9, side: THREE.DoubleSide }));
+  canopy.scale.y = 0.6; canopy.position.y = 5.2; g.add(canopy);
+  for (const [x, z] of [[1.5, 1.5], [-1.5, 1.5], [1.5, -1.5], [-1.5, -1.5]]) {
+    const line = M(box(0.03, 3.6, 0.03), '#444'); line.position.set(x * 0.5, 3.4, z * 0.5); line.rotation.set(z * 0.22, 0, -x * 0.22); g.add(line);
+  }
+  return g;
+}
+function onOutOfLives() {
+  G.out = true; G.spec = null;
+  $('deploy').classList.add('hidden'); G.deploying = false;
+  centerMsg('OUT OF LIVES', 'Watching your team fight on', 4);
+}
+function startParaCut() {
+  const planes = [];
+  for (let i = 0; i < 7; i++) {
+    const p = makePlane(1, 'colossus'); p.scale.setScalar(1.4);
+    p.userData.lane = { x: -10 + i * 16, z0: -170 - i * 12, sp: 42 + (i % 3) * 4 };
+    scene.add(p); planes.push(p);
+  }
+  G.cut = { el: 0, dur: 9, planes };
+  if (document.pointerLockElement && isTouch) document.exitPointerLock();
+  $('hud').classList.add('hidden');
+  $('landing').classList.remove('hidden', 'flash');
+  $('landing').querySelector('.lt').textContent = 'ENEMY PARATROOPERS';
+  $('landSub').textContent = G.team ? '150 paratroopers are coming to help you hold the beach!' : '150 more defenders are dropping in. Get ready!';
+  $('landing').querySelector('.lskip').textContent = '';
+  Snd.horn(false);
+}
+function updateParaCut(dt, t) {
+  const C = G.cut; C.el += dt;
+  const k = Math.min(1, C.el / C.dur);
+  // End together with the server's freeze (a slow device's clock can lag behind).
+  if ((C.el >= C.dur && (!G.dd || G.dd[2] === 0)) || C.el > C.dur + 6) {
+    for (const p of C.planes) scene.remove(p);
+    G.cut = null;
+    $('landing').classList.add('hidden');
+    $('landing').querySelector('.lt').textContent = 'LANDING CRAFT';
+    $('landing').querySelector('.lskip').textContent = 'click / tap to skip';
+    if (!G.landing) $('hud').classList.remove('hidden');
+    centerMsg('FIGHT!', 'The paratroopers have landed', 2);
+    return;
+  }
+  for (const p of C.planes) {
+    const L = p.userData.lane;
+    p.position.set(L.x, 78, L.z0 + C.el * L.sp);
+    p.rotation.set(0, Math.PI, 0);
+    if (p.userData.prop) p.userData.prop.rotation.z += dt * 40;
+    for (const pr of p.userData.props || []) pr.rotation.z += dt * 40;
+  }
+  // A slow sweep from behind the beach, looking up at the drop over the bluff.
+  const a = -0.5 + k * 0.9;
+  camera.position.set(-75 + k * 20, 14 + k * 6, Math.sin(a) * 60);
+  camera.lookAt(45, 30 - k * 22, Math.sin(a) * 25);
+  camera.fov = settings.fov; camera.updateProjectionMatrix();
+}
+
 function startLanding() {
   const full = !G.landedOnce; G.landedOnce = true;
   const shore = G.map.water.x1, dur = full ? 10 : 5;
@@ -3417,6 +3509,8 @@ function frame() {
       camera.fov = settings.fov; camera.updateProjectionMatrix();
     } else if (!G.alive) {
       // Killcam: follow the player who got you (in their vehicle if they're in one).
+      if (G.out && (!G.spec || !G.spec.alive)) G.spec = [...G.views.values()].find((v) => v.team === G.team && v.alive && v.id !== G.myId) || null;
+      if (G.out && G.spec) G.killer = { id: G.spec.id }, G.killcamUntil = t + 1;
       const k = G.killer && G.killer.id && G.killer.id !== G.myId ? G.views.get(G.killer.id) : null;
       const kv = k && k.veh && G.vviews.get(k.veh);
       const target = kv || (k && k.alive ? k : null);
@@ -3426,7 +3520,7 @@ function frame() {
         camera.position.lerp(want, Math.min(1, dt * 6));
         camera.lookAt(target.x - Math.sin(yaw) * 8, target.y + 1.2, target.z - Math.cos(yaw) * 8);
         $('killcam').classList.remove('hidden');
-        $('killcam').innerHTML = `KILLCAM · <span class="t${teamOf(G.killer.id)}">${esc(nameOf(G.killer.id))}</span>`;
+        $('killcam').innerHTML = `${G.out ? 'OUT OF LIVES · WATCHING' : 'KILLCAM'} · <span class="t${teamOf(G.killer.id)}">${esc(nameOf(G.killer.id))}</span>`;
       } else {
         // Otherwise orbit above where you fell.
         $('killcam').classList.add('hidden');
@@ -3437,9 +3531,10 @@ function frame() {
       camera.fov = settings.fov; camera.updateProjectionMatrix();
     }
     if (G.landing) safely('landing', () => updateLanding(dt, t));
+    if (G.cut) safely('paracut', () => updateParaCut(dt, t));
     safely('render', () => renderer.render(scene, camera));
     renderer.clearDepth();
-    if (G.alive && !P.veh && !G.landing) safely('viewmodel', () => renderer.render(vmScene, vmCam));
+    if (G.alive && !P.veh && !G.landing && !G.cut) safely('viewmodel', () => renderer.render(vmScene, vmCam));
     safely('hud', updateHUD);
   } else {
     safely('home', () => updateHome(dt, t));

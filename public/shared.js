@@ -14,7 +14,7 @@
   const MODES = {
     ctf: { name: 'Capture the Flag', short: 'CTF', time: 300, capsToWin: 3, respawn: 5, desc: 'Steal the enemy flag and bring it home. First to 3 captures.' },
     warzone: { name: 'Warzone', short: 'WARZONE', time: 300, killsToWin: 180, respawn: 3, desc: 'Charge the enemy lines. First team to 180 eliminations.' },
-    dday: { name: 'D-Day', short: 'D-DAY', time: 600, killsToWin: 150, respawn: 4, defenders: 150, map: 'dday', roles: ['assault', 'sniper', 'medic'], desc: 'Storm the beach and eliminate all 150 defenders.' },
+    dday: { name: 'D-Day', short: 'D-DAY', time: 900, killsToWin: 300, respawn: 4, defenders: 150, paras: 150, attackers: 300, onField: 50, lives: 3, map: 'dday', roles: ['assault', 'sniper', 'medic'], desc: 'Storm the beach: 150 defenders, then 150 paratroopers. 300 attackers, 3 lives.' },
     duel: { name: '1v1 Commander', short: '1V1', time: 300, killsToWin: 5, respawn: 4, desc: 'Recruit bots, tanks and planes. First to eliminate the enemy commander 5 times.' },
   };
 
@@ -56,6 +56,7 @@
     quadmg:  { name: 'Quad Wing Guns', hidden: true, dmg: 14, rate: 0.04, auto: true, mag: 999, spread: 0.02, range: 130, sound: 'smg', av: 0.3 },
     torp:    { name: 'Torpedo',      hidden: true, vel: true, dmg: 260, splash: 4, rate: 2, mag: 1, projectile: 1, grav: 22, av: 2.2, sound: 'bomb', range: 0 },
     carpet:  { name: 'Carpet Bombs', hidden: true, vel: true, salvo: 5, dmg: 170, splash: 6, rate: 4, mag: 1, projectile: 1, grav: 22, av: 1.1, sound: 'bomb', range: 0 },
+    mine:    { name: 'Landmine',     hidden: true, dmg: 175, splash: 3, rate: 1, mag: 1, range: 0, av: 1 },
     hbomb:   { name: 'Heavy Bomb', hidden: true, vel: true, dmg: 330, splash: 9.5, rate: 2.4, mag: 1, projectile: 1, grav: 22, av: 1.3, sound: 'bomb', range: 0 },
     pbomb:   { name: 'Bomb Pair', hidden: true, vel: true, salvo: 2, dmg: 190, splash: 6.5, rate: 1.6, mag: 1, projectile: 1, grav: 22, av: 1.2, sound: 'bomb', range: 0 },
     lbomb:   { name: 'Light Bomb', hidden: true, vel: true, dmg: 150, splash: 5.5, rate: 0.9, mag: 1, projectile: 1, grav: 22, av: 1.1, sound: 'bomb', range: 0 },
@@ -211,7 +212,7 @@
       // Only used by the D-Day mode. `center` boxes are mirrored over z only, so the layout runs west to east.
       name: 'D-Day Beach', theme: 'beach', modeOnly: 'dday', noAir: true, noTrench: true, hx: 110, hz: 70, flagX: 90, spawn: [68, 74, 58],
       lanes: [-40, 0, 40], laneXs: [-70, -50, -30, -10, 10, 30, 50, 70, 90],
-      sea: { x0: -110, x1: -75 },
+      sea: { x0: -110, x1: -75 }, mines: 40, seawallX: -40,
       quarter: [],
       center: [
         // beach obstacles
@@ -315,6 +316,18 @@
     const compiled = Object.assign({}, d, { id, boxes, base: [{ x: -d.flagX, z: 0 }, { x: d.flagX, z: 0 }], pads, air, trenches });
     if (d.water) compiled.water = { x0: -d.water.x, x1: d.water.x, bridges: d.lanes.slice(), bw: d.water.bridge };
     if (d.sea) compiled.water = { x0: d.sea.x0, x1: d.sea.x1, bridges: [], bw: 0 }; // one-sided sea (D-Day)
+    // Landmines buried in the beach sand, the same for everyone (seeded). The lanes up the beach are mostly clear.
+    compiled.mines = [];
+    if (d.mines) {
+      let seed = 1337; const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+      const x0 = d.sea.x1 + 7, x1 = d.seawallX * MAP_SCALE - 5;
+      for (let i = 0; i < d.mines * 30 && compiled.mines.length < d.mines; i++) {
+        const x = x0 + rnd() * (x1 - x0), z = (rnd() - 0.5) * 2 * (d.hz - 3);
+        if (d.lanes.some((l) => Math.abs(z - l) < 5) && rnd() < 0.85) continue;
+        if (blocked(compiled, x, z, 1.2) || compiled.mines.some((m) => Math.hypot(m.x - x, m.z - z) < 4)) continue;
+        compiled.mines.push({ x, z });
+      }
+    }
     // Forward outposts: two spawn points per team, halfway to the middle on the outer lanes.
     compiled.outposts = [0, 1].map((t) => [d.lanes[0], d.lanes[d.lanes.length - 1]].map((lz) => {
       const sx = t ? 1 : -1;
@@ -509,16 +522,74 @@
         for (let t = 0; t < 2; t++) this.addBot(t, { commander: true, gun: 'rifle', name: 'Cmdr. ' + this.botName() });
       } else if (this.mode === 'dday') {
         // Attackers land on the beach and respawn; 150 defenders hold their posts and never come back.
-        for (let i = 0; i < TEAM_SIZE; i++) this.addBot(0);
+        this.pool = this.cfg.attackers; this.paraPhase = 0; this.waveT = 12;
+        this.minesGone = [];
+        for (let i = 0; i < this.cfg.onField; i++) { const b = this.addBot(0); b.oneLife = true; b.skill = Math.min(0.9, b.skill + 0.12); this.pool--; }
         const guns = ['rifle', 'rifle', 'lmg', 'lmg', 'carbine', 'dmr', 'sniper', 'smg'];
         for (const post of this.ddayPosts(this.cfg.defenders)) {
           const b = this.addBot(1, { recruited: true, gun: guns[(this.rnd() * guns.length) | 0], name: 'Defender ' + this.nextId });
-          Object.assign(b, { x: post.x, z: post.z, post, yaw: Math.PI / 2, prot: 0, cos: {} }); // plain uniforms keep 150 soldiers cheap to draw
+          Object.assign(b, { x: post.x, z: post.z, post, yaw: Math.PI / 2, prot: 0, cos: {}, skill: 0.15 + this.rnd() * 0.25 }); // dug in, but not sharpshooters // plain uniforms keep 150 soldiers cheap to draw
         }
       } else {
         for (let t = 0; t < 2; t++) for (let i = 0; i < TEAM_SIZE; i++) this.addBot(t);
         for (let t = 0; t < 2; t++) for (const p of this.map.pads[t]) this.spawnVehicle(this.padVariant(p), t, p.x, p.z, p.yaw, { pad: p });
       }
+    }
+
+    // D-Day: boat waves from the attackers' pool, and the paratrooper drop once the first 150 defenders fall.
+    // Returns true while the battle is frozen for the paratrooper cutscene.
+    ddayDirector(dt) {
+      const c = this.cfg;
+      if (this.paraPhase === 1) {
+        // Everyone holds still while the paratroopers float down.
+        const k = 1 - (this.freezeUntil - this.time) / 9;
+        for (const e of this.ents) if (e.para) e.y = e.alive ? Math.max(0, 70 * (1 - Math.min(1, k / 0.92))) : 0;
+        this.extraTime = (this.extraTime || 0) + dt;
+        if (this.time >= this.freezeUntil) { this.paraPhase = 2; for (const e of this.ents) if (e.para) { e.y = 0; e.prot = this.time + 1.5; } }
+        return true;
+      }
+      if (this.paraPhase === 0 && this.score[0] >= c.defenders) {
+        this.paraPhase = 1; this.freezeUntil = this.time + 9;
+        const guns = ['rifle', 'carbine', 'smg', 'lmg', 'rifle', 'dmr'];
+        for (const post of this.ddayPosts(c.paras)) {
+          const b = this.addBot(1, { recruited: true, gun: guns[(this.rnd() * guns.length) | 0], name: 'Para ' + this.nextId });
+          Object.assign(b, { x: post.x, z: post.z, y: 70, post, para: true, yaw: Math.PI / 2, prot: this.time + 12, cos: { hat: 'beret' }, skill: 0.15 + this.rnd() * 0.25 });
+        }
+        this.rosterDirty = true;
+        this.events.push({ k: 'para' });
+        return true;
+      }
+      this.checkMines();
+      // Boat waves: top the beach back up to 50 attackers while the pool lasts.
+      this.waveT -= dt;
+      if (this.waveT <= 0 && this.pool > 0) {
+        this.waveT = 12;
+        const on = this.ents.filter((e) => e.team === 0 && e.alive).length;
+        const n = Math.min(this.pool, Math.max(0, c.onField - on));
+        for (let i = 0; i < n; i++) { const b = this.addBot(0); b.oneLife = true; b.skill = Math.min(0.9, b.skill + 0.12); b.prot = this.time + 3; this.pool--; }
+        if (n) { this.rosterDirty = true; this.events.push({ k: 'wave', n }); }
+      }
+      return false;
+    }
+    // Anyone who steps on a mine sets it off (not while still protected by the landing).
+    checkMines() {
+      const mines = this.map.mines, edge = this.map.water.x1;
+      if (!mines.length) return;
+      for (const e of this.ents) {
+        if (!e.alive || e.veh || e.y > 0.5 || e.prot > this.time || e.x > edge + 60) continue;
+        for (let i = 0; i < mines.length; i++) {
+          const m = mines[i];
+          if (this.minesGone.includes(i) || Math.abs(m.x - e.x) > 0.9 || Math.abs(m.z - e.z) > 0.9) continue;
+          this.minesGone.push(i);
+          this.events.push({ k: 'mine', i });
+          this.explode({ wid: 'mine', owner: 0, team: -1 }, m.x, 0.2, m.z);
+        }
+      }
+    }
+    // The attack fails once the pool is empty, no attacker bot is left and every player is out of lives.
+    attackersBeaten() {
+      if (this.pool > 0) return false;
+      return !this.ents.some((e) => e.team === 0 && (e.bot ? e.alive : e.alive || e.lives === undefined || e.lives > 0));
     }
 
     // Defender positions: trench lines, around bunkers and nests, and spread through the village.
@@ -595,29 +666,34 @@
 
     bots(team) { return this.ents.filter((e) => e.bot && e.team === team); }
     humans() { return this.ents.filter((e) => !e.bot); }
-    timeLeft() { return Math.max(0, this.cfg.time - this.time); }
+    timeLeft() { return Math.max(0, this.cfg.time + (this.extraTime || 0) - this.time); } // the D-Day paratrooper cutscene doesn't eat the clock
     replaceable(team) {
       if (this.mode === 'duel') return this.bots(team).filter((b) => b.commander);
       return this.bots(team).filter((b) => !b.recruited).sort((a, b) => (a.veh ? 1 : 0) - (b.veh ? 1 : 0));
     }
 
     // Team with room for `n` humans (replacing bots), preferring the side with fewer humans.
-    teamFor(n) {
-      const opts = (this.mode === 'dday' ? [0] : [0, 1]).filter((t) => this.replaceable(t).length >= n);
-      if (!opts.length) return -1;
+    // Which team a group of n players joins. `side` (0/1) is the side they asked for: -1 if it has no room.
+    teamFor(n, side) {
       const humansOn = (t) => this.ents.filter((e) => !e.bot && e.team === t).length;
+      // D-Day defenders are extra players next to the 150 bots (up to 25 of them).
+      const room = (t) => (this.mode === 'dday' && t === 1 ? humansOn(1) + n <= TEAM_SIZE : this.replaceable(t).length >= n);
+      if (side === 0 || side === 1) return room(side) ? side : -1;
+      const opts = (this.mode === 'dday' ? [0] : [0, 1]).filter(room);
+      if (!opts.length) return -1;
       opts.sort((a, b) => humansOn(a) - humansOn(b) || this.rnd() - 0.5);
       return opts[0];
     }
 
     addHuman(cid, name, team, primary, party, secondary, cos) {
       const bot = this.replaceable(team)[0];
-      if (!bot) return null;
-      this.removeEnt(bot);
+      if (!bot && !(this.mode === 'dday' && team === 1)) return null;
+      if (bot) this.removeEnt(bot);
       const gun = PRIMARIES.includes(primary) ? primary : 'carbine';
       const e = this.makeEnt(team, { cid, name: String(name || 'Soldier').slice(0, 16), primary: gun, basePrimary: gun, weapon: gun, secondary: SECONDARIES.includes(secondary) ? secondary : 'pistol', baseSecondary: SECONDARIES.includes(secondary) ? secondary : 'pistol', cos: cleanCos(cos), party: party || null, commander: this.mode === 'duel', vehReadyT: 0 });
       e.alive = false; e.hp = 0; e.waitDeploy = true; e.respawnT = 0;
-      this.sendTo(cid, 'deploy', { vehIn: 0 });
+      if (this.mode === 'dday' && team === 0) e.lives = this.cfg.lives;
+      this.sendTo(cid, 'deploy', { vehIn: 0, lives: e.lives });
       return e;
     }
 
@@ -648,7 +724,7 @@
     // ----- Human input -----
     input(cid, m) {
       const e = this.byCid(cid);
-      if (!e || !e.alive || !m) return;
+      if (!e || !e.alive || !m || this.frozen()) return;
       const num = (v) => typeof v === 'number' && isFinite(v);
       if (!num(m.x) || !num(m.y) || !num(m.z)) return;
       const M = this.map;
@@ -702,9 +778,10 @@
       if (v && v.driver === e.id) this.destroyVehicle(v, null, 'bomb', true);
     }
 
+    frozen() { return this.time < (this.freezeUntil || 0); }
     shot(cid, m) {
       const e = this.byCid(cid);
-      if (!e || !e.alive || !m || this.over) return;
+      if (!e || !e.alive || !m || this.over || this.frozen()) return;
       const wid = m.w, w = WEAPONS[wid];
       if (!w) return;
       const v = e.veh && this.vehById(e.veh);
@@ -761,7 +838,7 @@
       t.hp -= amt;
       t.lastHit = this.time;
       this.events.push({ k: 'd', v: t.id, a: src.id, n: Math.round(amt) });
-      if (t.bot && src && src.isVeh !== true && (!t.target || this.rnd() < 0.5)) { const st = src.veh ? this.vehById(src.veh) : src; if (st) { t.target = st; t.reactT = Math.min(t.reactT, this.time + 0.25); } }
+      if (t.bot && src && src.id && src.isVeh !== true && (!t.target || this.rnd() < 0.5)) { const st = src.veh ? this.vehById(src.veh) : src; if (st) { t.target = st; t.reactT = Math.min(t.reactT, this.time + 0.25); } }
       if (t.hp <= 0) this.kill(t, src, wid, head);
     }
 
@@ -800,9 +877,10 @@
       t.respawnT = this.time + this.cfg.respawn;
       this.dropFlag(t);
       if (t.veh) { const v = this.vehById(t.veh); if (v && v.driver === t.id) v.driver = 0; t.veh = 0; }
+      if (this.mode === 'dday' && t.post) this.score[0]++; // every defender down counts, even to a mine
       if (src && src !== t && src.team !== t.team) {
         src.kills++; src.score += 100 + (head ? 25 : 0);
-        if (this.mode === 'warzone' || (this.mode === 'dday' && t.team === 1)) this.score[src.team]++;
+        if (this.mode === 'warzone') this.score[src.team]++;
         if (this.mode === 'duel') {
           this.cp[src.team] += 40;
           if (t.commander) { this.score[src.team]++; this.cp[src.team] += 150; src.score += 400; }
@@ -854,7 +932,8 @@
       this.respawn(e);
       let V = VEHICLES[vtype];
       if (V && roleFor(V.kind) !== e.kit) V = null; // wrong role for that vehicle: go on foot
-      if (this.mode === 'dday') { V = null; spawnKey = 'hq'; e.prot = this.time + (e.landed ? 6 : 11); e.landed = true; } // landing craft: protected while the boat comes in
+      if (this.mode === 'dday' && e.lives !== undefined) { if (e.lives <= 0) return; e.lives--; }
+      if (this.mode === 'dday') { V = null; spawnKey = 'hq'; if (e.team === 0) { e.prot = this.time + (e.landed ? 6 : 11); e.landed = true; } } // landing craft: protected while the boat comes in
       const at = !V || V.kind !== 'plane' ? this.spawnPoint(e, spawnKey) : null;
       if (at) { e.x = at.x; e.z = at.z; this.sendTo(cid, 'spawn', { x: e.x, y: 0, z: e.z, yaw: e.yaw }); }
       if (V && V.kind === 'aa') return this.manFlak(e, spawnKey);
@@ -1549,12 +1628,14 @@
       this.time += dt;
       this.tickN++;
       if (this.mode === 'duel') { this.cp[0] += 6 * dt; this.cp[1] += 6 * dt; this.aiCommander(dt); }
+      if (this.mode === 'dday' && this.ddayDirector(dt)) return this.sendSnap();
       for (const e of this.ents.slice()) {
         if (!e.alive) {
           if (this.time >= e.respawnT) {
-            if (e.recruited) this.removeEnt(e);
+            if (e.recruited || e.oneLife) this.removeEnt(e);
             else if (e.bot) this.respawn(e);
-            else if (!e.waitDeploy) { e.waitDeploy = true; this.sendTo(e.cid, 'deploy', { vehIn: Math.max(0, Math.ceil(e.vehReadyT - this.time)) }); }
+            else if (e.lives !== undefined && e.lives <= 0) { if (!e.outSent) { e.outSent = true; this.sendTo(e.cid, 'outlives', {}); } }
+            else if (!e.waitDeploy) { e.waitDeploy = true; this.sendTo(e.cid, 'deploy', { vehIn: Math.max(0, Math.ceil(e.vehReadyT - this.time)), lives: e.lives }); }
           }
           continue;
         }
@@ -1571,8 +1652,13 @@
       const c = this.cfg;
       if (this.mode === 'ctf' && Math.max(...this.score) >= c.capsToWin) this.finish(this.score[0] > this.score[1] ? 0 : 1);
       else if (this.mode !== 'ctf' && Math.max(...this.score) >= c.killsToWin) this.finish(this.score[0] > this.score[1] ? 0 : 1);
-      else if (this.time >= c.time) this.finish(this.mode === 'dday' ? 1 : this.score[0] === this.score[1] ? -1 : this.score[0] > this.score[1] ? 0 : 1); // D-Day: time up = the defenders held
+      else if (this.mode === 'dday' && this.attackersBeaten()) this.finish(1);
+      else if (this.timeLeft() <= 0) this.finish(this.mode === 'dday' ? 1 : this.score[0] === this.score[1] ? -1 : this.score[0] > this.score[1] ? 0 : 1); // D-Day: time up = the defenders held
 
+      this.sendSnap();
+    }
+
+    sendSnap() {
       if (this.mode === 'dday' && this.tickN % 2) return; // half-rate updates for the big D-Day battle (events carry over)
       if (this.rosterDirty) {
         this.rosterDirty = false;
@@ -1588,6 +1674,8 @@
       };
       if (this.mode === 'ctf') snap.f = this.flags.map((f) => [f.state, r2(f.x), r2(f.z), f.carrier]);
       snap.cr = this.crates.map((c) => [c.id, r2(c.x), r2(c.z)]);
+      if (this.mode === 'dday' && this.tickN % 40 === 0) snap.mx = this.minesGone;
+      if (this.mode === 'dday') snap.dd = [this.pool + this.ents.filter((e) => e.team === 0 && e.bot && e.alive).length, this.paraPhase, Math.max(0, Math.ceil((this.freezeUntil || 0) - this.time))];
       if (this.mode === 'duel') {
         snap.cp = this.cp.map((x) => Math.floor(x));
         snap.ord = this.orders;

@@ -82,9 +82,9 @@ function createMatch(mode, map) {
 }
 
 // teams: optional fixed team per member (friendly 1v1 puts the two friends on opposite sides).
-function joinMatch(entry, members, teams) {
+function joinMatch(entry, members, teams, side) {
   const m = entry.match;
-  const team0 = teams ? 0 : m.teamFor(members.length);
+  const team0 = teams ? 0 : m.teamFor(members.length, side);
   if (team0 < 0) return false;
   members.forEach((id, i) => {
     const s = sock(id);
@@ -129,7 +129,7 @@ function processQueue() {
       if (j >= 0) {
         const other = queue[j];
         queue.splice(Math.max(i, j), 1); queue.splice(Math.min(i, j), 1); i = -1;
-        joinMatch(createMatch('duel', q.map !== 'any' ? q.map : other.map), [live[0], other.members[0]], [0, 1]);
+        joinMatch(createMatch('duel', q.map !== 'any' ? q.map : other.map), [live[0], other.members[0]], q.side === 1 || other.side === 0 ? [1, 0] : [0, 1]);
         finishQueue(q, live); finishQueue(other, other.members);
         continue;
       }
@@ -137,9 +137,9 @@ function processQueue() {
       queue.splice(i--, 1);
       let target = null;
       for (const entry of matches.values()) {
-        if (entry.mode === 'duel' && !entry.match.over && entry.match.time < 45 && mapOk(q.map, entry) && entry.match.teamFor(1) >= 0) { target = entry; break; }
+        if (entry.mode === 'duel' && !entry.match.over && entry.match.time < 45 && mapOk(q.map, entry) && entry.match.teamFor(1, q.side) >= 0) { target = entry; break; }
       }
-      joinMatch(target || createMatch('duel', q.map), live);
+      joinMatch(target || createMatch('duel', q.map), live, null, q.side);
       finishQueue(q, live);
       continue;
     }
@@ -148,10 +148,10 @@ function processQueue() {
     let target = null;
     for (const entry of matches.values()) {
       const m = entry.match;
-      if (entry.mode === q.mode && !m.over && m.timeLeft() > 90 && mapOk(q.map, entry) && m.teamFor(live.length) >= 0) { target = entry; break; }
+      if (entry.mode === q.mode && !m.over && m.timeLeft() > 90 && mapOk(q.map, entry) && m.teamFor(live.length, q.side) >= 0) { target = entry; break; }
     }
     if (!target) target = createMatch(q.mode, q.map);
-    joinMatch(target, live);
+    joinMatch(target, live, null, q.side);
     finishQueue(q, live);
   }
 }
@@ -263,7 +263,8 @@ io.on('connection', (s) => {
     const members = p ? p.members.slice() : [s.id];
     if (mode === 'duel' && members.length > 2) return s.emit('note', '1v1 is for one player, or a party of two to duel each other');
     cancelQueue(p ? p.code : null, s.id);
-    const q = { members, mode, map, since: Date.now(), partyCode: p ? p.code : null };
+    const side = arg && (arg.side === 0 || arg.side === 1) ? arg.side : null; // chosen side, or null for auto
+    const q = { members, mode, map, side, since: Date.now(), partyCode: p ? p.code : null };
     queue.push(q);
     for (const id of members) { const m = sock(id); if (m) { leaveMatch(m); m.emit('queue', { mode, since: q.since }); } }
     sendParty(p);
