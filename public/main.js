@@ -13,7 +13,7 @@ const store = {
   get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
 };
-const profile = Object.assign({ name: 'Soldier' + ((Math.random() * 900 + 100) | 0), coins: 500, xp: 0, owned: ['carbine'], primary: 'carbine', mapPref: 'any' }, store.get('fl3_profile', {}));
+const profile = Object.assign({ uid: Math.random().toString(36).slice(2, 12) + Date.now().toString(36), name: 'Soldier' + ((Math.random() * 900 + 100) | 0), coins: 500, xp: 0, owned: ['carbine'], primary: 'carbine', mapPref: 'any' }, store.get('fl3_profile', {}));
 const touchDevice = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 // Phones and tablets start with lighter graphics so everything (tanks and planes included) renders smoothly.
 const settings = Object.assign({ sens: 1, fov: 80, vol: 0.7, shadows: !touchDevice, sharp: !touchDevice }, store.get('fl3_settings', {}));
@@ -60,9 +60,18 @@ function resize() {
   placeHomeCamera();
 }
 addEventListener('resize', resize);
+// If the graphics card drops the 3D view (low memory, app switching), don't stay blank:
+// wait briefly for the browser to restore it, otherwise reload (you're put back into your match).
+canvas.addEventListener('webglcontextlost', (e) => {
+  e.preventDefault();
+  console.warn('WebGL context lost');
+  centerMsg('GRAPHICS RESET', 'Recovering…', 5);
+  setTimeout(() => { if (renderer.getContext().isContextLost()) location.reload(); }, 3000);
+}, false);
+canvas.addEventListener('webglcontextrestored', () => { console.warn('WebGL context restored'); world.id = null; if (G.active && G.map) buildWorld(G.map.id); }, false);
 
 // ======================= Textures =======================
-const maxAniso = renderer.capabilities.getMaxAnisotropy();
+const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
 // Textures are drawn at 2× their logical size so edges stay crisp up close.
 function canvasTex(size, draw, srgb = true, res = 2) {
   const c = document.createElement('canvas'); c.width = c.height = size * res;
@@ -626,7 +635,7 @@ function buildWorld(mapId) {
   const sun = new THREE.DirectionalLight(th.sun[0], th.sun[1]);
   sun.position.set(-50, 90, 35); sun.target.position.set(0, 0, 0);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(4096, 4096);
+  sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, { left: -map.hx - 15, right: map.hx + 15, top: map.hz + 15, bottom: -map.hz - 15, near: 10, far: 260 });
   sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.04;
   g.add(sun, sun.target);
@@ -932,7 +941,7 @@ const net = {
   },
 };
 function syncProfile() {
-  if (socket && socket.connected) socket.emit('profile', { name: profile.name, level: FL.levelFor(profile.xp), primary: profile.primary, secondary: profile.secondary, cos: profile.cos });
+  if (socket && socket.connected) socket.emit('profile', { uid: profile.uid, name: profile.name, level: FL.levelFor(profile.xp), primary: profile.primary, secondary: profile.secondary, cos: profile.cos });
 }
 
 // ======================= Game state =======================
@@ -1039,7 +1048,12 @@ function onGame(type, d) {
     case 'end': onEnd(d); break;
   }
 }
-if (socket) for (const t of ['joined', 'you', 'spawn', 'roster', 'snap', 'end', 'veh', 'deploy']) socket.on(t, (d) => { if (!local) onGame(t, d); });
+if (socket) for (const t of ['joined', 'you', 'spawn', 'roster', 'snap', 'end', 'veh', 'deploy']) socket.on(t, (d) => {
+  // Your party leader started an online match while you were in offline Training: leave Training and join them.
+  if (t === 'joined' && local) { clearInterval(local.timer); local = null; toast('Your party is going into battle!'); }
+  if (t === 'joined') G.reconnecting = false;
+  if (!local) onGame(t, d);
+});
 
 function onRoster(list) {
   const ids = new Set();
@@ -2920,8 +2934,15 @@ function renderParty() {
 }
 
 if (socket) {
-  socket.on('connect', () => { syncProfile(); renderParty(); });
-  socket.on('disconnect', () => { $('online').textContent = 'Offline'; partyState = null; renderParty(); if (G.active && !local) { toast('Lost connection to server'); exitGame(); } });
+  socket.on('connect', () => {
+    syncProfile(); renderParty();
+    // If the server doesn't put us back into the match shortly, go back to HQ.
+    if (G.reconnecting) setTimeout(() => { if (G.reconnecting) { G.reconnecting = false; if (G.active && !local) { toast('Lost connection to the match'); exitGame(); } } }, 4000);
+  });
+  socket.on('disconnect', () => {
+    $('online').textContent = 'Reconnecting…'; partyState = null; renderParty();
+    if (G.active && !local) { G.reconnecting = true; centerMsg('RECONNECTING…', 'Hold on, putting you back in the match', 30); }
+  });
   socket.on('online', (o) => { $('online').innerHTML = `<b>●</b> ${o.players} online · ${o.inMatch} in battle`; });
   socket.on('note', (m) => toast(m));
   socket.on('party', (p) => {

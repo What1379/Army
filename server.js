@@ -40,10 +40,15 @@ function sendParty(p) {
     if (s) s.emit('party', { code: p.code, members, you: id, queue: q ? { mode: q.mode, since: q.since } : null });
   }
 }
-function leaveParty(s) {
+// Players who dropped (closed the app, lost signal) can rejoin within this window and keep their party and match.
+const GRACE_MS = 30000;
+const ghosts = new Map(); // uid -> { party, match, at }
+
+function leaveParty(s, dropped) {
   const p = partyOf(s);
   s.data.party = null;
   if (!p) return;
+  if (dropped && s.data.uid) ghosts.set(s.data.uid, Object.assign(ghosts.get(s.data.uid) || {}, { party: p.code, at: Date.now() }));
   cancelQueue(p.code, null);
   p.members = p.members.filter((id) => id !== s.id);
   if (!p.members.length) parties.delete(p.code);
@@ -90,6 +95,7 @@ function joinMatch(entry, members, teams) {
     s.data.match = entry.id;
     s.emit('joined', { mode: entry.mode, team, map: m.map.id });
     const e = m.addHuman(id, s.data.name, team, s.data.primary, s.data.party, s.data.secondary, s.data.cos);
+    e.uid = s.data.uid;
     s.emit('you', { id: e.id, team });
   });
   m.rosterDirty = true;
@@ -149,6 +155,36 @@ function processQueue() {
   }
 }
 
+// A player came back within the grace window: return them to their party and to their soldier in the match.
+function restore(s) {
+  const g = ghosts.get(s.data.uid);
+  if (!g || Date.now() - g.at > GRACE_MS) return;
+  ghosts.delete(s.data.uid);
+  const p = g.party && parties.get(g.party);
+  if (p && !p.members.includes(s.id) && p.members.length < 5) { p.members.push(s.id); s.data.party = p.code; }
+  const entry = g.match && matches.get(g.match);
+  const e = entry && !entry.match.over && entry.match.humans().find((h) => h.uid === s.data.uid && h.dcAt);
+  if (e) {
+    delete e.dcAt;
+    e.cid = s.id;
+    s.join(entry.room); s.data.match = entry.id;
+    s.emit('joined', { mode: entry.mode, team: e.team, map: entry.match.map.id });
+    s.emit('you', { id: e.id, team: e.team });
+    if (e.veh) entry.match.leaveVehicle(e);
+    if (e.alive) s.emit('spawn', { x: e.x, y: e.y, z: e.z, yaw: e.yaw });
+    else { e.waitDeploy = true; s.emit('deploy', { vehIn: Math.max(0, Math.ceil(e.vehReadyT - entry.match.time)) }); }
+    entry.match.rosterDirty = true;
+    return;
+  }
+  // The party went into a match while this player was away: send them in on their party's team.
+  const leader = p && sock(p.leader);
+  const pm = leader && leader.data.match && matches.get(leader.data.match);
+  if (pm && !pm.match.over) {
+    const le = pm.match.byCid(leader.id);
+    if (le && pm.match.replaceable(le.team).length) joinMatch(pm, [s.id], [le.team]);
+  }
+}
+
 function leaveMatch(s) {
   const entry = s.data.match && matches.get(s.data.match);
   s.data.match = null;
@@ -161,6 +197,7 @@ function leaveMatch(s) {
 setInterval(() => {
   for (const [id, entry] of matches) {
     const m = entry.match;
+    for (const h of m.humans()) if (h.dcAt && Date.now() - h.dcAt > GRACE_MS) m.removeHuman(h.cid);
     if (!m.over) m.tick(FL.TICK);
     if (m.over) {
       entry.endedAt = entry.endedAt || Date.now();
@@ -173,6 +210,7 @@ setInterval(() => {
 }, FL.TICK * 1000);
 
 setInterval(() => {
+  for (const [uid, g] of ghosts) if (Date.now() - g.at > GRACE_MS) ghosts.delete(uid);
   let inMatch = 0;
   for (const e of matches.values()) inMatch += e.match.humans().length;
   io.emit('online', { players: io.engine.clientsCount, inMatch, matches: matches.size });
@@ -188,6 +226,9 @@ io.on('connection', (s) => {
     s.data.primary = FL.PRIMARIES.includes(p.primary) ? p.primary : 'carbine';
     s.data.secondary = FL.SECONDARIES.includes(p.secondary) ? p.secondary : 'pistol';
     s.data.cos = FL.cleanCos(p.cos);
+    const firstProfile = !s.data.uid;
+    if (typeof p.uid === 'string' && /^[a-z0-9]{8,32}$/i.test(p.uid)) s.data.uid = p.uid;
+    if (firstProfile && s.data.uid) restore(s);
     sendParty(partyOf(s));
   });
 
@@ -244,7 +285,16 @@ io.on('connection', (s) => {
   s.on('order', (o) => { const e = inMatch(); const me = e && e.match.byCid(s.id); if (me) e.match.order(me.team, o); });
   s.on('leaveMatch', () => leaveMatch(s));
 
-  s.on('disconnect', () => { cancelQueue(null, s.id); leaveMatch(s); leaveParty(s); });
+  s.on('disconnect', () => {
+    cancelQueue(null, s.id);
+    const entry = s.data.match && matches.get(s.data.match);
+    const e = entry && entry.match.byCid(s.id);
+    if (e && s.data.uid && !entry.match.over) {
+      e.dcAt = Date.now();
+      ghosts.set(s.data.uid, Object.assign(ghosts.get(s.data.uid) || {}, { match: entry.id, at: Date.now() }));
+    } else leaveMatch(s);
+    leaveParty(s, true);
+  });
 });
 
 const PORT = process.env.PORT || 3000;
