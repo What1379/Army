@@ -49,6 +49,10 @@
   .nav button.play:hover { background: linear-gradient(90deg, #4aa0ff, rgba(47,140,255,.6)); }
   .nav button:disabled { opacity: .4; cursor: default; }
   .nav .back { font-size: 26px; }
+  .mapPick, .trainRow { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 16px 4px 40px; align-items: center; font-size: 13px; color: var(--dim); }
+  .mapPick button, .trainRow button { background: rgba(10,18,34,.85); border: 1px solid var(--line); border-radius: 5px; padding: 5px 10px; font-weight: 700; color: #dfe8f7; transform: skewX(-12deg); }
+  .mapPick button.sel { background: var(--blue2); border-color: #fff; }
+  .mapPick button:hover, .trainRow button:hover { background: var(--blue2); }
   .modeCard { padding: 12px 26px 12px 40px !important; }
   .modeCard .tag { font-family: Rajdhani; font-style: normal; font-size: 12px; background: var(--gold); color: #1a1200; padding: 1px 6px; border-radius: 3px; margin-left: 8px; vertical-align: middle; letter-spacing: 0; }
 
@@ -139,6 +143,8 @@
   .ammo .a small { font-size: 32px; color: var(--dim); }
   .ammo .w { font-size: 16px; color: #dfe8f7; letter-spacing: 1px; }
   .ammo .slots { font-size: 12px; color: var(--dim); margin-top: 2px; }
+  .stance { font-size: 13px; color: var(--gold); letter-spacing: 2px; height: 16px; margin-top: 2px; }
+  #nameBtn:hover { border-color: var(--blue); }
   .killfeed { position: absolute; right: 16px; top: 14px; display: flex; flex-direction: column; gap: 4px; align-items: flex-end; font-size: 14px; }
   .kf { background: var(--glass); padding: 3px 10px; border-radius: 4px; }
   .kf.me { background: rgba(255,200,61,.28); }
@@ -161,6 +167,21 @@
   .marker b { display: block; width: 28px; height: 28px; margin: 0 auto 2px; border-radius: 50%; border: 2px solid #fff; line-height: 24px; font-size: 15px; }
   .dead { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: radial-gradient(ellipse at center, rgba(0,0,0,.1), rgba(60,0,0,.45)); text-shadow: 0 2px 10px #000; }
   .dead .big { font-family: Teko; font-size: 64px; font-style: italic; color: var(--red); line-height: 1; }
+  .prompt { position: absolute; left: 50%; top: 64%; transform: translateX(-50%); background: var(--glass); padding: 8px 16px; border-radius: 8px; font-size: 18px; }
+  .vehHud { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); text-align: center; background: var(--glass); padding: 8px 18px; border-radius: 10px; min-width: 340px; }
+  .vehHud .teko { font-size: 26px; }
+  .vbar { height: 8px; background: rgba(0,0,0,.5); border-radius: 4px; overflow: hidden; margin: 4px 0 6px; }
+  .vbar i { display: block; height: 100%; background: linear-gradient(90deg, #3ddc84, #b6f5cf); }
+  #hud .recruit, #hud .recruit * { pointer-events: auto; }
+  .recruit { position: absolute; left: 50%; bottom: 96px; transform: translateX(-50%); display: flex; gap: 5px; align-items: stretch; background: var(--glass); padding: 6px; border-radius: 10px; }
+  .recruit .cp { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 10px; color: var(--gold); }
+  .recruit .cp .teko { font-size: 34px; line-height: .9; }
+  .recruit .cp small, .recruit .rb small { font-size: 10px; color: var(--dim); display: block; }
+  .recruit .rb { background: rgba(255,255,255,.08); border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; font-size: 12px; line-height: 1.2; }
+  .recruit .rb small { color: var(--gold); font-size: 12px; }
+  .recruit .rb.poor { opacity: .45; }
+  .recruit .rb.ord small { color: #9fd0ff; }
+  .recruit .army { display: flex; align-items: center; padding: 0 8px; font-size: 13px; white-space: nowrap; }
   .clickplay { position: absolute; left: 50%; top: 58%; transform: translateX(-50%); background: var(--glass); padding: 10px 18px; border-radius: 8px; font-size: 18px; }
 
   #scoreboard { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(920px, 96vw); display: grid; grid-template-columns: 1fr 1fr; gap: 12px; z-index: 5; pointer-events: none; }
@@ -196,9 +217,15 @@
   #touch .jump { right: 120px; bottom: 50px; }
   #touch .rel { right: 30px; bottom: 30px; width: 56px; height: 56px; }
   #touch .swap { right: 210px; bottom: 60px; width: 56px; height: 56px; }
+  #touch .enter { left: 50%; bottom: 150px; transform: translateX(-50%); width: 60px; height: 60px; background: rgba(61,220,132,.35); }
+  #touch .crouch { right: 210px; bottom: 140px; width: 56px; height: 56px; font-size: 11px; }
+  #touch .sprint { left: 190px; bottom: 50px; width: 56px; height: 56px; font-size: 11px; }
+  #touch .tb.on { background: rgba(255,200,61,.45); border-color: var(--gold); }
   #touch .menu { left: 50%; top: 92px; transform: translateX(-50%); width: 44px; height: 44px; }
 
   @media (max-width: 900px) {
+    .recruit { bottom: auto; top: 150px; flex-wrap: wrap; max-width: 96vw; justify-content: center; }
+    .vehHud { min-width: 0; bottom: auto; top: 110px; }
     .nav { top: 80px; width: 270px; }
     .nav button { font-size: 28px; padding-left: 26px; }
     .nav button.play { font-size: 40px; }
@@ -225,7 +252,7 @@
     <div class="logo teko">FRONT<span>LINE</span></div>
     <div class="online" id="online">Connecting…</div>
     <div class="spacer"></div>
-    <div class="chip"><div><span id="pName">Soldier</span></div><div class="lvl" id="pLvl">1</div><div class="xpbar"><i id="pXp" style="width:0"></i></div></div>
+    <button class="chip" id="nameBtn" title="Change name"><div><span id="pName">Soldier</span> <span style="color:var(--dim)">✎</span></div><div class="lvl" id="pLvl">1</div><div class="xpbar"><i id="pXp" style="width:0"></i></div></button>
     <div class="chip"><div class="coins" id="pCoins">0</div></div>
   </div>
 
@@ -239,8 +266,9 @@
   <div class="nav hidden" id="playNav">
     <button class="modeCard" data-mode="ctf"><span>CAPTURE THE FLAG<span class="tag">15 v 15</span><small>Steal the enemy flag and bring it home. First to 3.</small></span></button>
     <button class="modeCard" data-mode="warzone"><span>WARZONE<span class="tag">15 v 15</span><small>Charge the enemy lines. First team to 150 eliminations.</small></span></button>
-    <button class="modeCard" data-train="ctf"><span>TRAINING: CTF<small>Offline vs 29 bots</small></span></button>
-    <button class="modeCard" data-train="warzone"><span>TRAINING: WARZONE<small>Offline vs 29 bots</small></span></button>
+    <button class="modeCard" data-mode="duel"><span>1 V 1 COMMANDER<span class="tag">RECRUIT BOTS</span><small>Duel a player, or an AI commander if nobody's searching. Recruit soldiers, tanks and bombers.</small></span></button>
+    <div class="mapPick" id="mapPick"></div>
+    <div class="trainRow"><span>TRAINING (offline):</span><button data-train="ctf">CTF</button><button data-train="warzone">WARZONE</button><button data-train="duel">1V1</button></div>
     <button class="back" id="playBack"><span>‹ BACK</span></button>
   </div>
 
@@ -283,9 +311,12 @@
   <div class="center" id="center"></div>
   <div class="popups" id="popups"></div>
   <div class="vitals"><div class="hpnum teko" id="hpNum">100</div><div class="hpbar" id="hpBar"><i id="hpFill" style="width:100%"></i></div></div>
-  <div class="ammo"><div class="a" id="ammoNum">25<small> / ∞</small></div><div class="w" id="wName">RECRUIT CARBINE</div><div class="slots" id="wSlots">[1] Primary · [2] Sidearm</div></div>
+  <div class="ammo"><div class="a" id="ammoNum">25<small> / ∞</small></div><div class="w" id="wName">RECRUIT CARBINE</div><div class="slots" id="wSlots">[1] Primary · [2] Sidearm</div><div class="stance" id="stance"></div></div>
   <div class="dead hidden" id="deadScr"><div class="big">ELIMINATED</div><div id="deadBy" style="font-size:18px"></div><div id="deadT" class="teko" style="font-size:34px;margin-top:8px"></div></div>
   <div class="clickplay hidden" id="clickplay">Click to fight · <kbd>Esc</kbd> for menu</div>
+  <div class="prompt hidden" id="prompt"></div>
+  <div class="vehHud hidden" id="vehHud"><div id="vehName" class="teko"></div><div class="vbar"><i id="vehHp"></i></div><div id="vehWpn"></div><div id="vehInfo" class="note"></div><div id="vehWarn" class="hidden" style="color:var(--red)">LEAVING THE BATTLEFIELD: TURNING BACK</div></div>
+  <div class="recruit hidden" id="recruit"></div>
 </div>
 <div id="scoreboard" class="hidden"></div>
 
@@ -297,6 +328,9 @@
   <button class="tb jump" id="tJump">JUMP</button>
   <button class="tb rel" id="tRel">R</button>
   <button class="tb swap" id="tSwap">⇄</button>
+  <button class="tb crouch" id="tCrouch">DUCK</button>
+  <button class="tb enter hidden" id="tEnter">E</button>
+  <button class="tb sprint" id="tSprint">RUN</button>
   <button class="tb menu" id="tMenu">☰</button>
 </div>
 
@@ -316,14 +350,26 @@
   <div class="field"><label>Mouse sensitivity</label><input type="range" id="sSens" min="0.2" max="3" step="0.05"><span id="sSensV"></span></div>
   <div class="field"><label>Field of view</label><input type="range" id="sFov" min="60" max="105" step="1"><span id="sFovV"></span></div>
   <div class="field"><label>Volume</label><input type="range" id="sVol" min="0" max="1" step="0.05"><span id="sVolV"></span></div>
+  <div class="field"><label>Sharp graphics</label><input type="checkbox" id="sSharp" style="justify-self:start;width:20px;height:20px"><span></span></div>
   <div class="field"><label>Shadows</label><input type="checkbox" id="sShadow" style="justify-self:start;width:20px;height:20px"><span></span></div>
   <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn blue" id="sDone">DONE</button></div>
+</div></div>
+
+<div class="modal hidden" id="nameM"><div class="mbox">
+  <h2 id="nameTitle">CHANGE NAME</h2>
+  <div class="note" style="margin-bottom:10px">This is what your friends and enemies see above your head and in the kill feed.</div>
+  <div class="row"><input id="nameIn" maxlength="16" style="flex:1"><button class="btn blue" id="nameSave">SAVE</button></div>
 </div></div>
 
 <div class="modal hidden" id="howM"><div class="mbox">
   <h2>FIELD MANUAL</h2>
   <ul>
-    <li><kbd>W A S D</kbd> move · <kbd>Shift</kbd> sprint · <kbd>Space</kbd> jump</li>
+    <li><kbd>W A S D</kbd> move · <kbd>Shift</kbd> sprint · <kbd>C</kbd> duck (hold) · <kbd>Space</kbd> jump</li>
+    <li>Duck while sprinting to <b>slide</b>. Ducking makes you a smaller target and steadies your aim.</li>
+    <li><kbd>E</kbd> near a tank or plane at your base to get in (a bot driver hops out for you). <b>Tank:</b> W/S drive, A/D turn, mouse aims the turret, left click cannon, right click machine gun. <b>Plane:</b> hold W to take off, mouse steers, left click wing guns, right click or Space drops bombs, E bails out with a parachute.</li>
+    <li>Rifles barely scratch armor. Use the <b>Thumper RPG</b>, a tank cannon or bombs against vehicles.</li>
+    <li><b>1v1 Commander:</b> you earn command points over time and for kills. Press <kbd>4</kbd>–<kbd>9</kbd> to recruit soldiers, a tank crew or a bomber. Press <kbd>G</kbd> to order your army to follow you, attack or defend. Commanders wear heavy armor (half damage). Eliminate the enemy commander 5 times to win.</li>
+    <li>Friends in your party have a <b style="color:var(--gold)">★ gold name</b> above their heads and gold dots on the minimap.</li>
     <li><kbd>Left click</kbd> fire · <kbd>Right click</kbd> aim down sights</li>
     <li><kbd>R</kbd> reload · <kbd>1</kbd>/<kbd>2</kbd> or scroll to switch gun · <kbd>Q</kbd> quick swap</li>
     <li><kbd>Tab</kbd> scoreboard · <kbd>Esc</kbd> pause</li>

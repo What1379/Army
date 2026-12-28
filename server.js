@@ -9,7 +9,8 @@ const app = express();
 app.use(express.static(path.join(__dirname, 'public')));
 app.use('/vendor/three', express.static(path.join(__dirname, 'node_modules/three/build')));
 const server = http.createServer(app);
-const io = new Server(server);
+// Generous timeout so a tab that stalls briefly (loading, alt-tab) isn't dropped from its party.
+const io = new Server(server, { pingTimeout: 60000 });
 
 const parties = new Map();  // code -> { code, leader, members: [socketId] }
 const matches = new Map();  // id -> { id, mode, match, room }
@@ -61,12 +62,13 @@ function cancelQueue(partyCode, sid) {
   }
 }
 
-function createMatch(mode) {
+function createMatch(mode, map) {
   const id = 'm' + matchSeq++;
   const room = 'match:' + id;
   const entry = { id, mode, room };
   entry.match = new FL.Match({
     mode,
+    map: FL.MAPS[map] ? map : null,
     broadcast: (type, data) => io.to(room).emit(type, data),
     send: (cid, type, data) => { const s = sock(cid); if (s) s.emit(type, data); },
   });
@@ -74,41 +76,76 @@ function createMatch(mode) {
   return entry;
 }
 
-function joinMatch(entry, members) {
+// teams: optional fixed team per member (friendly 1v1 puts the two friends on opposite sides).
+function joinMatch(entry, members, teams) {
   const m = entry.match;
-  const team = m.teamFor(members.length);
-  if (team < 0) return false;
-  for (const id of members) {
+  const team0 = teams ? 0 : m.teamFor(members.length);
+  if (team0 < 0) return false;
+  members.forEach((id, i) => {
     const s = sock(id);
-    if (!s) continue;
+    if (!s) return;
+    const team = teams ? teams[i] : team0;
     leaveMatch(s);
     s.join(entry.room);
     s.data.match = entry.id;
-    s.emit('joined', { mode: entry.mode, team });
-    const e = m.addHuman(id, s.data.name, team, s.data.primary);
+    s.emit('joined', { mode: entry.mode, team, map: m.map.id });
+    const e = m.addHuman(id, s.data.name, team, s.data.primary, s.data.party);
     s.emit('you', { id: e.id, team });
-  }
+  });
   m.rosterDirty = true;
   return true;
+}
+
+const mapOk = (want, entry) => !want || want === 'any' || entry.match.map.id === want;
+
+function finishQueue(q, live) {
+  for (const id of live) { const s = sock(id); if (s) s.emit('queue', null); }
+  if (q.partyCode) sendParty(parties.get(q.partyCode));
 }
 
 function processQueue() {
   const now = Date.now();
   for (let i = 0; i < queue.length; i++) {
     const q = queue[i];
+    const live = q.members.filter((id) => sock(id));
+    if (!live.length) { queue.splice(i--, 1); continue; }
+    if (q.mode === 'duel') {
+      // Two friends in a party: a private 1v1 against each other.
+      if (live.length === 2) {
+        queue.splice(i--, 1);
+        joinMatch(createMatch('duel', q.map), live, [0, 1]);
+        finishQueue(q, live);
+        continue;
+      }
+      // Two players searching on their own: pair them up.
+      const j = queue.findIndex((o, k) => k !== i && o.mode === 'duel' && o.members.length === 1 && sock(o.members[0]) && (q.map === 'any' || o.map === 'any' || o.map === q.map));
+      if (j >= 0) {
+        const other = queue[j];
+        queue.splice(Math.max(i, j), 1); queue.splice(Math.min(i, j), 1); i = -1;
+        joinMatch(createMatch('duel', q.map !== 'any' ? q.map : other.map), [live[0], other.members[0]], [0, 1]);
+        finishQueue(q, live); finishQueue(other, other.members);
+        continue;
+      }
+      if (now - q.since < 6000) continue; // give a human opponent a few seconds to show up
+      queue.splice(i--, 1);
+      let target = null;
+      for (const entry of matches.values()) {
+        if (entry.mode === 'duel' && !entry.match.over && entry.match.time < 45 && mapOk(q.map, entry) && entry.match.teamFor(1) >= 0) { target = entry; break; }
+      }
+      joinMatch(target || createMatch('duel', q.map), live);
+      finishQueue(q, live);
+      continue;
+    }
     if (now - q.since < 2500) continue; // a short search so friends queuing together land in the same match
     queue.splice(i--, 1);
-    const live = q.members.filter((id) => sock(id));
-    if (!live.length) continue;
     let target = null;
     for (const entry of matches.values()) {
       const m = entry.match;
-      if (entry.mode === q.mode && !m.over && m.timeLeft() > 90 && m.teamFor(live.length) >= 0) { target = entry; break; }
+      if (entry.mode === q.mode && !m.over && m.timeLeft() > 90 && mapOk(q.map, entry) && m.teamFor(live.length) >= 0) { target = entry; break; }
     }
-    if (!target) target = createMatch(q.mode);
+    if (!target) target = createMatch(q.mode, q.map);
     joinMatch(target, live);
-    for (const id of live) { const s = sock(id); if (s) s.emit('queue', null); }
-    if (q.partyCode) sendParty(parties.get(q.partyCode));
+    finishQueue(q, live);
   }
 }
 
@@ -173,13 +210,16 @@ io.on('connection', (s) => {
   });
   s.on('party:leave', () => leaveParty(s));
 
-  s.on('queue', (mode) => {
+  s.on('queue', (arg) => {
+    const mode = typeof arg === 'string' ? arg : arg && arg.mode;
+    const map = arg && FL.MAPS[arg.map] ? arg.map : 'any';
     if (!FL.MODES[mode]) return;
     const p = partyOf(s);
     if (p && p.leader !== s.id) return s.emit('note', 'Only the party leader can start matchmaking');
     const members = p ? p.members.slice() : [s.id];
+    if (mode === 'duel' && members.length > 2) return s.emit('note', '1v1 is for one player, or a party of two to duel each other');
     cancelQueue(p ? p.code : null, s.id);
-    const q = { members, mode, since: Date.now(), partyCode: p ? p.code : null };
+    const q = { members, mode, map, since: Date.now(), partyCode: p ? p.code : null };
     queue.push(q);
     for (const id of members) { const m = sock(id); if (m) { leaveMatch(m); m.emit('queue', { mode, since: q.since }); } }
     sendParty(p);
@@ -188,6 +228,17 @@ io.on('connection', (s) => {
 
   s.on('in', (m) => { const e = s.data.match && matches.get(s.data.match); if (e) e.match.input(s.id, m); });
   s.on('shot', (m) => { const e = s.data.match && matches.get(s.data.match); if (e) e.match.shot(s.id, m); });
+  const inMatch = () => s.data.match && matches.get(s.data.match);
+  s.on('enter', (vid) => { const e = inMatch(); if (e) e.match.enterVehicle(s.id, vid); });
+  s.on('exit', () => { const e = inMatch(); if (e) e.match.exitVehicle(s.id); });
+  s.on('crash', () => { const e = inMatch(); if (e) e.match.crash(s.id); });
+  s.on('recruit', (kind) => {
+    const e = inMatch(); if (!e) return;
+    const me = e.match.byCid(s.id); if (!me) return;
+    const err = e.match.recruit(me.team, kind);
+    if (err) s.emit('note', err);
+  });
+  s.on('order', (o) => { const e = inMatch(); const me = e && e.match.byCid(s.id); if (me) e.match.order(me.team, o); });
   s.on('leaveMatch', () => leaveMatch(s));
 
   s.on('disconnect', () => { cancelQueue(null, s.id); leaveMatch(s); leaveParty(s); });
