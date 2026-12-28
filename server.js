@@ -103,7 +103,7 @@ function joinMatch(entry, members, teams) {
 }
 
 // 'any' means any land map: ocean matches (with ships) are only joined by players who picked Ocean Front.
-const mapOk = (want, entry) => (!want || want === 'any') ? !entry.match.map.water : entry.match.map.id === want;
+const mapOk = (want, entry) => entry.match.map.modeOnly ? true : (!want || want === 'any') ? !entry.match.map.water : entry.match.map.id === want;
 
 function finishQueue(q, live) {
   for (const id of live) { const s = sock(id); if (s) s.emit('queue', null); }

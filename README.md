@@ -5,6 +5,7 @@ A browser-based first-person army shooter. Team up with friends in a party, queu
 ## Modes
 - **Capture the Flag:** grab the enemy flag by running over it and bring it to your own flag. Your flag has to be at home to score. Touch your dropped flag to return it; otherwise it returns on its own after 20 seconds. First to 3 captures, or the most captures after 5 minutes.
 - **Warzone:** an all-out charge. Every elimination scores a point. First team to 180, or the most after 5 minutes.
+- **D-Day:** you, your party and bot allies (25 attackers) storm a defended beach. **150 defenders** hold bunkers, trenches, machine-gun nests and a village, and they don't respawn: eliminate all 150 to win before the 10-minute timer runs out. Every life starts with a **landing-craft cinematic**: the boat sails in under shellfire, the ramp drops, the squad charges out, and the camera drops into your soldier (the first landing is longer; click or tap to skip). Only the Assault, Sniper and Medic roles, no vehicles. Also in offline Training.
 - **1v1 Commander:** duel another player, or an AI commander if nobody else is searching (within about 6 seconds). Command points build up over time and from kills (40 each, 150 for the enemy commander, 120 for a vehicle). Spend them to recruit:
 
   | Key | Recruit | Cost |

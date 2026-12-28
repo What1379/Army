@@ -14,6 +14,7 @@
   const MODES = {
     ctf: { name: 'Capture the Flag', short: 'CTF', time: 300, capsToWin: 3, respawn: 5, desc: 'Steal the enemy flag and bring it home. First to 3 captures.' },
     warzone: { name: 'Warzone', short: 'WARZONE', time: 300, killsToWin: 180, respawn: 3, desc: 'Charge the enemy lines. First team to 180 eliminations.' },
+    dday: { name: 'D-Day', short: 'D-DAY', time: 600, killsToWin: 150, respawn: 4, defenders: 150, map: 'dday', roles: ['assault', 'sniper', 'medic'], desc: 'Storm the beach and eliminate all 150 defenders.' },
     duel: { name: '1v1 Commander', short: '1V1', time: 300, killsToWin: 5, respawn: 4, desc: 'Recruit bots, tanks and planes. First to eliminate the enemy commander 5 times.' },
   };
 
@@ -205,6 +206,32 @@
       pads: [['tank', -105, -40], ['tank', -105, 40]],
       ships: [['gunboat', -42, -24], ['gunboat', -42, 24], ['destroyer', -40, 0], ['battleship', -30, -32], ['carrier', -30, -66]],
     },
+    dday: {
+      // Beach landing: sea on the west, a beach full of obstacles, a seawall, then bunkers, trenches and a village.
+      // Only used by the D-Day mode. `center` boxes are mirrored over z only, so the layout runs west to east.
+      name: 'D-Day Beach', theme: 'beach', modeOnly: 'dday', noAir: true, noTrench: true, hx: 110, hz: 70, flagX: 90, spawn: [68, 74, 58],
+      lanes: [-40, 0, 40], laneXs: [-70, -50, -30, -10, 10, 30, 50, 70, 90],
+      sea: { x0: -110, x1: -75 },
+      quarter: [],
+      center: [
+        // beach obstacles
+        [-68, -12, 1.6, 1.6, 1.4, 'hedgehog'], [-64, -28, 1.6, 1.6, 1.4, 'hedgehog'], [-60, -6, 1.6, 1.6, 1.4, 'hedgehog'], [-56, -20, 1.6, 1.6, 1.4, 'hedgehog'],
+        [-52, -33, 1.6, 1.6, 1.4, 'hedgehog'], [-66, -50, 1.6, 1.6, 1.4, 'hedgehog'], [-58, -57, 1.6, 1.6, 1.4, 'hedgehog'], [-70, -30, 1.6, 1.6, 1.4, 'hedgehog'],
+        [-62, -64, 1.6, 1.6, 1.4, 'hedgehog'], [-48, -16, 1.6, 1.6, 1.4, 'hedgehog'], [-72, -60, 1.6, 1.6, 1.4, 'hedgehog'], [-54, -46, 1.6, 1.6, 1.4, 'hedgehog'],
+        [-50, -10, 0.6, 8, 0.9, 'wire'], [-50, -24, 0.6, 8, 0.9, 'wire'], [-50, -55, 0.6, 10, 0.9, 'wire'], [-46, -64, 0.6, 6, 0.9, 'wire'],
+        [-58, -46, 6, 3.5, 2.4, 'wreck'], [-66, -20, 7, 4, 1.4, 'pwreck'],
+        // seawall with gaps at the lanes
+        [-40, -57, 2, 26, 2.2, 'concrete'], [-40, -20, 2, 32, 2.2, 'concrete'],
+        // bluff: bunkers, trenches, nests
+        [-25, -15, 6, 6, 3, 'pillbox'], [-25, -54, 6, 6, 3, 'pillbox'], [2, -28, 6, 6, 3, 'pillbox'], [25, -12, 6, 6, 3, 'pillbox'], [30, -56, 6, 6, 3, 'pillbox'],
+        [-13.7, -20, 0.9, 32, 1.3, 'trench'], [-10.3, -20, 0.9, 32, 1.3, 'trench'], [-13.7, -57, 0.9, 26, 1.3, 'trench'], [-10.3, -57, 0.9, 26, 1.3, 'trench'],
+        [16.3, -20, 0.9, 32, 1.3, 'trench'], [19.7, -20, 0.9, 32, 1.3, 'trench'], [16.3, -57, 0.9, 26, 1.3, 'trench'], [19.7, -57, 0.9, 26, 1.3, 'trench'],
+        [40, -22, 1, 5, 1.1, 'sandbag'], [46, -46, 5, 1, 1.1, 'sandbag'], [8, -8, 5, 1, 1.1, 'sandbag'], [55, -28, 1, 5, 1.1, 'sandbag'], [-35, -30, 3, 3, 1, 'rubble'],
+        // village
+        [72, -15, 10, 8, 6, 'building'], [86, -32, 12, 10, 7, 'building'], [70, -52, 8, 8, 5, 'building'], [98, -14, 8, 10, 6, 'building'], [92, -58, 10, 8, 6, 'building'],
+      ],
+      pads: [],
+    },
     town: {
       name: 'Mountain Pass', theme: 'snow', hx: 90, hz: 60, flagX: 68, spawn: [76, 86, 22],
       lanes: [-30, 0, 30], laneXs: [-60, -40, -20, 0, 20, 40, 60],
@@ -226,7 +253,7 @@
       hx: d0.hx * S, hz: d0.hz * S, flagX: d0.flagX * S, spawn: [d0.spawn[0] * S, d0.spawn[1] * S, d0.spawn[2] * S],
       lanes: d0.lanes.map((z) => z * S), laneXs: d0.laneXs.map((x) => x * S),
       quarter: sc(d0.quarter), center: sc(d0.center), pads: d0.pads.map(([t, x, z]) => [t, x * S, z * S]),
-      water: d0.water ? { x: d0.water.x * S, bridge: d0.water.bridge } : null, ships: (d0.ships || []).map(([t, x, z]) => [t, x * S, z * S]),
+      water: d0.water ? { x: d0.water.x * S, bridge: d0.water.bridge } : null, sea: d0.sea ? { x0: d0.sea.x0 * S, x1: d0.sea.x1 * S } : null, ships: (d0.ships || []).map(([t, x, z]) => [t, x * S, z * S]),
     });
   }
 
@@ -250,7 +277,7 @@
     const lanesSorted = d.lanes.slice().sort((a, b) => a - b);
     const edges = [-d.hz + 4, ...lanesSorted.flatMap((l) => [l - 5, l + 5]), d.hz - 4];
     const probe = { boxes: boxes.slice() };
-    for (const sx of [-1, 1]) {
+    for (const sx of d.noTrench ? [] : [-1, 1]) {
       const tx = sx * (d.water ? d.water.x + 6 : d.flagX * 0.3); // on the shore when there's an ocean
       for (let i = 0; i < edges.length; i += 2) {
         const z0 = edges[i], z1 = edges[i + 1];
@@ -279,16 +306,15 @@
     const air = [0, 1].map((t) => ({ x: (t ? 1 : -1) * (d.hx + 45), z0: -(d.hz - 6), z1: d.hz - 6 }));
     const pads = [0, 1].map((t) => [
       ...d.pads.filter(([type]) => type === 'tank').map(([type, x, z]) => ({ type, x: t ? -x : x, z, yaw: t ? Math.PI / 2 : -Math.PI / 2 })),
-      { type: 'plane', x: air[t].x, z: air[t].z0 + 6, yaw: Math.PI, air: true },
-      { type: 'plane', x: air[t].x + (t ? 1 : -1) * 14, z: air[t].z0 + 6, yaw: Math.PI, air: true },
-      { type: 'plane', x: air[t].x, z: air[t].z0 + 24, yaw: Math.PI, air: true },
-      { type: 'plane', x: air[t].x + (t ? 1 : -1) * 14, z: air[t].z0 + 24, yaw: Math.PI, air: true },
-      { type: 'plane', x: air[t].x, z: air[t].z0 + 42, yaw: Math.PI, air: true },
-      { type: 'plane', x: air[t].x + (t ? 1 : -1) * 14, z: air[t].z0 + 42, yaw: Math.PI, air: true },
+      ...(d.noAir ? [] : [0, 24, 42].flatMap((dz) => [
+        { type: 'plane', x: air[t].x, z: air[t].z0 + 6 + dz, yaw: Math.PI, air: true },
+        { type: 'plane', x: air[t].x + (t ? 1 : -1) * 14, z: air[t].z0 + 6 + dz, yaw: Math.PI, air: true },
+      ])),
     ]);
     for (let t = 0; t < 2; t++) for (const [type, x, z] of d.ships) pads[t].push({ type, x: t ? -x : x, z, yaw: t ? Math.PI / 2 : -Math.PI / 2, ship: true });
     const compiled = Object.assign({}, d, { id, boxes, base: [{ x: -d.flagX, z: 0 }, { x: d.flagX, z: 0 }], pads, air, trenches });
     if (d.water) compiled.water = { x0: -d.water.x, x1: d.water.x, bridges: d.lanes.slice(), bw: d.water.bridge };
+    if (d.sea) compiled.water = { x0: d.sea.x0, x1: d.sea.x1, bridges: [], bw: 0 }; // one-sided sea (D-Day)
     // Forward outposts: two spawn points per team, halfway to the middle on the outer lanes.
     compiled.outposts = [0, 1].map((t) => [d.lanes[0], d.lanes[d.lanes.length - 1]].map((lz) => {
       const sx = t ? 1 : -1;
@@ -316,7 +342,7 @@
   for (const id of Object.keys(MAP_DEFS)) MAPS[id] = compileMap(id);
   const MAP_IDS = Object.keys(MAPS);
   // Normal (land) maps. Ocean Front, with its ships, is only played when someone picks it.
-  const LAND_MAP_IDS = MAP_IDS.filter((id) => !MAPS[id].water);
+  const LAND_MAP_IDS = MAP_IDS.filter((id) => !MAPS[id].water && !MAPS[id].modeOnly);
 
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
@@ -456,7 +482,7 @@
       this.mode = opts.mode in MODES ? opts.mode : 'ctf';
       this.cfg = MODES[this.mode];
       this.rnd = opts.rnd || Math.random;
-      this.map = MAPS[opts.map] || MAPS[LAND_MAP_IDS[(this.rnd() * LAND_MAP_IDS.length) | 0]];
+      this.map = this.cfg.map ? MAPS[this.cfg.map] : MAPS[opts.map] && !MAPS[opts.map].modeOnly ? MAPS[opts.map] : MAPS[LAND_MAP_IDS[(this.rnd() * LAND_MAP_IDS.length) | 0]];
       this.broadcast = opts.broadcast;
       this.sendTo = opts.send;
       this.ents = [];
@@ -481,10 +507,37 @@
       this.flags = [0, 1].map((t) => ({ team: t, state: 0, x: B[t].x, z: B[t].z, carrier: 0, dropT: 0 }));
       if (this.mode === 'duel') {
         for (let t = 0; t < 2; t++) this.addBot(t, { commander: true, gun: 'rifle', name: 'Cmdr. ' + this.botName() });
+      } else if (this.mode === 'dday') {
+        // Attackers land on the beach and respawn; 150 defenders hold their posts and never come back.
+        for (let i = 0; i < TEAM_SIZE; i++) this.addBot(0);
+        const guns = ['rifle', 'rifle', 'lmg', 'lmg', 'carbine', 'dmr', 'sniper', 'smg'];
+        for (const post of this.ddayPosts(this.cfg.defenders)) {
+          const b = this.addBot(1, { recruited: true, gun: guns[(this.rnd() * guns.length) | 0], name: 'Defender ' + this.nextId });
+          Object.assign(b, { x: post.x, z: post.z, post, yaw: Math.PI / 2, prot: 0, cos: {} }); // plain uniforms keep 150 soldiers cheap to draw
+        }
       } else {
         for (let t = 0; t < 2; t++) for (let i = 0; i < TEAM_SIZE; i++) this.addBot(t);
         for (let t = 0; t < 2; t++) for (const p of this.map.pads[t]) this.spawnVehicle(this.padVariant(p), t, p.x, p.z, p.yaw, { pad: p });
       }
+    }
+
+    // Defender positions: trench lines, around bunkers and nests, and spread through the village.
+    ddayPosts(n) {
+      const M = this.map, out = [], S = MAP_SCALE;
+      const zones = [
+        { w: 0.3, x: () => (this.rnd() < 0.5 ? -12 : 18) * S, z: () => (this.rnd() - 0.5) * 2 * M.hz * 0.95 },
+        { w: 0.25, x: () => (-30 + this.rnd() * 60) * S, z: () => (this.rnd() - 0.5) * 2 * M.hz * 0.9 },
+        { w: 0.45, x: () => (30 + this.rnd() * 70) * S, z: () => (this.rnd() - 0.5) * 2 * M.hz * 0.9 },
+      ];
+      for (let i = 0; i < n * 40 && out.length < n; i++) {
+        let r = this.rnd(), zn = zones[0];
+        for (const z of zones) { if (r < z.w) { zn = z; break; } r -= z.w; }
+        const x = zn.x(), z = zn.z();
+        if (blocked(M, x, z, 0.9) || inWater(M, x, z)) continue;
+        if (out.some((o) => Math.hypot(o.x - x, o.z - z) < 2.2)) continue;
+        out.push({ x, z });
+      }
+      return out;
     }
 
     padVariant(p) {
@@ -550,7 +603,7 @@
 
     // Team with room for `n` humans (replacing bots), preferring the side with fewer humans.
     teamFor(n) {
-      const opts = [0, 1].filter((t) => this.replaceable(t).length >= n);
+      const opts = (this.mode === 'dday' ? [0] : [0, 1]).filter((t) => this.replaceable(t).length >= n);
       if (!opts.length) return -1;
       const humansOn = (t) => this.ents.filter((e) => !e.bot && e.team === t).length;
       opts.sort((a, b) => humansOn(a) - humansOn(b) || this.rnd() - 0.5);
@@ -749,7 +802,7 @@
       if (t.veh) { const v = this.vehById(t.veh); if (v && v.driver === t.id) v.driver = 0; t.veh = 0; }
       if (src && src !== t && src.team !== t.team) {
         src.kills++; src.score += 100 + (head ? 25 : 0);
-        if (this.mode === 'warzone') this.score[src.team]++;
+        if (this.mode === 'warzone' || (this.mode === 'dday' && t.team === 1)) this.score[src.team]++;
         if (this.mode === 'duel') {
           this.cp[src.team] += 40;
           if (t.commander) { this.score[src.team]++; this.cp[src.team] += 150; src.score += 400; }
@@ -765,7 +818,7 @@
       if (e.bot) {
         e.mag = WEAPONS[e.primary].mag; e.reloadT = 0; e.lane = (this.rnd() * 3) | 0;
         // On these big maps bots often come back at a forward outpost.
-        if (this.mode !== 'duel' && !e.commander && this.rnd() < 0.5) { const at = this.spawnPoint(e, this.rnd() < 0.5 ? 'op0' : 'op1'); if (at) { e.x = at.x; e.z = at.z; } }
+        if (this.mode !== 'duel' && this.mode !== 'dday' && !e.commander && this.rnd() < 0.5) { const at = this.spawnPoint(e, this.rnd() < 0.5 ? 'op0' : 'op1'); if (at) { e.x = at.x; e.z = at.z; } }
       }
       else this.sendTo(e.cid, 'spawn', { x: e.x, y: 0, z: e.z, yaw: e.yaw });
     }
@@ -794,12 +847,14 @@
       if (!e || !e.waitDeploy || this.over) return;
       e.waitDeploy = false;
       if (ROLES[kit]) e.kit = kit;
+      if (this.cfg.roles && !this.cfg.roles.includes(e.kit)) e.kit = 'assault';
       e.primary = e.kit === 'sniper' ? (SNIPER_GUNS.includes(gun) ? gun : 'srecruit') : e.basePrimary;
       e.secondary = e.kit === 'grenadier' ? 'pistol' : e.baseSecondary; // grenadiers carry a pistol
       e.weapon = e.primary;
       this.respawn(e);
       let V = VEHICLES[vtype];
       if (V && roleFor(V.kind) !== e.kit) V = null; // wrong role for that vehicle: go on foot
+      if (this.mode === 'dday') { V = null; spawnKey = 'hq'; e.prot = this.time + (e.landed ? 6 : 11); e.landed = true; } // landing craft: protected while the boat comes in
       const at = !V || V.kind !== 'plane' ? this.spawnPoint(e, spawnKey) : null;
       if (at) { e.x = at.x; e.z = at.z; this.sendTo(cid, 'spawn', { x: e.x, y: 0, z: e.z, yaw: e.yaw }); }
       if (V && V.kind === 'aa') return this.manFlak(e, spawnKey);
@@ -1142,6 +1197,13 @@
 
     botGoal(b) {
       const enemy = 1 - b.team, sx = b.team === 0 ? 1 : -1, M = this.map, B = M.base;
+      if (b.post && !(b.target && Math.hypot(b.target.x - b.x, b.target.z - b.z) < 12)) return this.route(b, b.post.x, b.post.z);
+      if (this.mode === 'dday' && b.team === 0) {
+        // Attackers push toward the nearest defender still standing.
+        let best = null, bd = 1e9;
+        for (const e of this.ents) if (e.team === 1 && e.alive) { const d = Math.hypot(e.x - b.x, e.z - b.z); if (d < bd) { bd = d; best = e; } }
+        if (best) return this.route(b, best.x - 6 + (b.id % 5), best.z + (b.id % 7) - 3);
+      }
       if (this.mode === 'duel') {
         const my = this.commanderOf(b.team), foe = this.commanderOf(enemy);
         if (b.commander) {
@@ -1509,8 +1571,9 @@
       const c = this.cfg;
       if (this.mode === 'ctf' && Math.max(...this.score) >= c.capsToWin) this.finish(this.score[0] > this.score[1] ? 0 : 1);
       else if (this.mode !== 'ctf' && Math.max(...this.score) >= c.killsToWin) this.finish(this.score[0] > this.score[1] ? 0 : 1);
-      else if (this.time >= c.time) this.finish(this.score[0] === this.score[1] ? -1 : this.score[0] > this.score[1] ? 0 : 1);
+      else if (this.time >= c.time) this.finish(this.mode === 'dday' ? 1 : this.score[0] === this.score[1] ? -1 : this.score[0] > this.score[1] ? 0 : 1); // D-Day: time up = the defenders held
 
+      if (this.mode === 'dday' && this.tickN % 2) return; // half-rate updates for the big D-Day battle (events carry over)
       if (this.rosterDirty) {
         this.rosterDirty = false;
         this.broadcast('roster', this.ents.map((e) => ({ id: e.id, name: e.name, team: e.team, bot: !!e.bot, p: e.party || null, c: e.commander ? 1 : 0, r: e.recruited ? 1 : 0, cos: e.cos || null })));

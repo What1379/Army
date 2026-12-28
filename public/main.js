@@ -523,6 +523,7 @@ const THEMES = {
   grass: { sky: '#a9c4dc', fog: [70, 300], ground: TEX.grass, lane: TEX.dirt, hemi: ['#dbe8ff', '#4a4030', 1.0], sun: ['#fff3dc', 2.4], deco: 'pine', roof: '#5d5850' },
   sand:  { sky: '#e6d3ab', fog: [80, 340], ground: TEX.sand, lane: TEX.track, hemi: ['#fff1d6', '#6b5233', 1.1], sun: ['#ffe9c4', 2.7], deco: 'rocks', roof: '#a08a68' },
   ocean: { sky: '#9fd3ef', fog: [90, 380], ground: TEX.sand, lane: TEX.track, hemi: ['#f2fbff', '#6b5233', 1.1], sun: ['#fff4dc', 2.6], deco: 'palms', roof: '#a08a68' },
+  beach: { sky: '#b4c4cf', fog: [80, 330], ground: TEX.sand, lane: TEX.dirt, hemi: ['#e8eef4', '#5b4a33', 1.05], sun: ['#fff0d8', 2.3], deco: 'rocks', roof: '#6b5a48' },
   snow:  { sky: '#c4ced8', fog: [45, 230], ground: TEX.snow, lane: TEX.slush, hemi: ['#e6eef8', '#5a6070', 1.15], sun: ['#f4f6ff', 1.8], deco: 'snowpine', roof: '#eef2f6', snow: true },
 };
 // Small seeded random generator so map decoration looks the same for everyone.
@@ -557,6 +558,26 @@ function specialBox(b, th) {
   g.position.set(b.x, 0, b.z);
   const rnd = prng(Math.round(b.x * 31 + b.z * 17 + b.h * 7));
   switch (b.kind) {
+    case 'hedgehog': {
+      // Czech hedgehog: three crossed steel beams.
+      const steel = new THREE.MeshStandardMaterial({ color: '#4a4440', metalness: 0.6, roughness: 0.6 });
+      for (let i = 0; i < 3; i++) { const bm = new THREE.Mesh(box(0.22, 2.3, 0.22), steel); bm.position.y = 0.75; bm.rotation.set(i === 0 ? 0.95 : i === 1 ? -0.95 : 0, rnd() * 0.3, i === 2 ? 0.95 : 0); bm.castShadow = true; g.add(bm); }
+      return g;
+    }
+    case 'wire': {
+      // Barbed wire on wooden stakes.
+      const along = b.d > b.w, len = Math.max(b.w, b.d);
+      for (let k = -len / 2; k <= len / 2; k += 2) { const st = M(box(0.1, 1, 0.1), '#5b4630'); st.position.set(along ? 0 : k, 0.5, along ? k : 0); g.add(st); }
+      for (const y of [0.35, 0.65, 0.9]) { const w = M(box(along ? 0.04 : len, 0.04, along ? len : 0.04), '#5a5a58', { metalness: 0.7 }); w.position.y = y; g.add(w); }
+      return g;
+    }
+    case 'pillbox': {
+      // Concrete bunker with a dark firing slit.
+      const bx = new THREE.Mesh(boxGeo(b.w, b.h, b.d, 2.5), MATS.concrete); bx.position.y = b.h / 2; bx.castShadow = bx.receiveShadow = true; g.add(bx);
+      const top = new THREE.Mesh(boxGeo(b.w + 0.6, 0.5, b.d + 0.6, 2.5), MATS.concrete); top.position.y = b.h + 0.2; top.castShadow = true; g.add(top);
+      const slit = M(box(0.05, 0.35, b.d * 0.7), '#111'); slit.position.set(-b.w / 2 - 0.01, b.h * 0.65, 0); g.add(slit);
+      return g;
+    }
     case 'hay': {
       // Round bales lying on their side, stacked to the box size.
       const r = Math.min(b.h / 2, 0.75), along = b.w >= b.d, len = along ? b.w : b.d, n = Math.max(1, Math.round(len / 1.6)), rows = Math.max(1, Math.round(b.h / (r * 2)));
@@ -671,13 +692,14 @@ function buildWorld(mapId) {
   const laneLen = map.laneXs[map.laneXs.length - 1] - map.laneXs[0] + 40;
   th.lane.repeat.set(laneLen / 4, 1.5);
   const laneMat = mat(th.lane, { polygonOffset: true, polygonOffsetFactor: -2 });
-  for (const z of map.lanes) {
+  for (const z of map.sea ? [] : map.lanes) {
     const strip = new THREE.Mesh(new THREE.PlaneGeometry(laneLen, 6), laneMat);
     strip.rotation.x = -Math.PI / 2; strip.position.set(0, 0.01, z); strip.receiveShadow = true; g.add(strip);
   }
   let ci = 0;
   const roofMat = new THREE.MeshStandardMaterial({ color: th.roof, roughness: 0.9 });
   for (const b of map.boxes) {
+    if (map.sea && b.kind === 'wall' && b.x < -map.hx) continue; // open sea behind the landing beach (still solid)
     const special = specialBox(b, th);
     if (special) { g.add(special); if (special.userData.smoke) world.smokers.push(special.position.clone()); continue; }
     const m = b.kind === 'container' ? MATS.container[ci++ % 3] : MATS[b.kind];
@@ -695,7 +717,21 @@ function buildWorld(mapId) {
   for (const tr of map.trenches) {
     const f = new THREE.Mesh(new THREE.PlaneGeometry(2.6, tr.z1 - tr.z0), mudMat); f.rotation.x = -Math.PI / 2; f.position.set(tr.x, 0.02, (tr.z0 + tr.z1) / 2); f.receiveShadow = true; g.add(f);
   }
-  if (map.water) {
+  if (map.sea) {
+    // D-Day: open sea to the west of the beach, out to the horizon.
+    const x1 = map.water.x1, ww = 420, wd = map.hz * 2 + 400;
+    const sea = new THREE.Mesh(new THREE.PlaneGeometry(ww, wd, 60, 40), new THREE.MeshStandardMaterial({ color: '#3d6f86', roughness: 0.3, metalness: 0.15, transparent: true, opacity: 0.95 }));
+    sea.rotation.x = -Math.PI / 2; sea.position.set(x1 - ww / 2, 0.12, 0); g.add(sea);
+    world.sea = sea; world.seaBase = sea.geometry.attributes.position.array.slice();
+    const surf = new THREE.Mesh(new THREE.PlaneGeometry(4, wd), new THREE.MeshBasicMaterial({ color: '#e9f2f4', transparent: true, opacity: 0.6 }));
+    surf.rotation.x = -Math.PI / 2; surf.position.set(x1 + 1, 0.14, 0); g.add(surf);
+    // Grass inland, behind the seawall.
+    const grass = new THREE.Mesh(new THREE.PlaneGeometry(map.hx + 200, wd), mat(TEX.grass, { polygonOffset: true, polygonOffsetFactor: -1 }));
+    TEX.grass.repeat.set(60, 80);
+    grass.rotation.x = -Math.PI / 2; grass.position.set(-54 + (map.hx + 200) / 2, 0.01, 0); grass.receiveShadow = true; g.add(grass);
+    // Warships offshore, shelling the coast.
+    for (let i = 0; i < 4; i++) { const sh = makeShip(0, i % 2 ? 'destroyer' : 'battleship'); sh.position.set(x1 - 120 - i * 25, 0, -120 + i * 80); sh.rotation.y = Math.PI / 2 * (i % 2 ? 1 : -1); g.add(sh); }
+  } else if (map.water) {
     const W = map.water, ww = W.x1 - W.x0, wd = map.hz * 2;
     // Beaches along both shores.
     for (const x of [W.x0, W.x1]) {
@@ -756,7 +792,9 @@ function buildWorld(mapId) {
       const r = new THREE.Mesh(new THREE.DodecahedronGeometry(2 + Math.random() * 4, 0), i % 3 ? rockMat : duneMat);
       r.position.set(Math.cos(a) * rx, i % 3 ? 1.5 : -1, Math.sin(a) * rz);
       r.scale.set(1 + Math.random() * 2, i % 3 ? 0.6 + Math.random() : 0.5, 1 + Math.random() * 2);
-      r.rotation.y = Math.random() * 6; g.add(r);
+      r.rotation.y = Math.random() * 6;
+      if (map.sea && r.position.x < map.water.x1 + 10) continue; // nothing sticking out of the D-Day sea
+      g.add(r);
     }
   } else {
     const leaf = th.deco === 'snowpine' ? '#e9eef2' : '#2f4a24';
@@ -1019,6 +1057,7 @@ const curW = () => Wp.slots[Wp.cur];
 const input = { keys: new Set(), fire: false, aim: false, locked: false, mx: 0, my: 0, stick: { x: 0, y: 0 }, touchAim: false, touchCrouch: false, touchSprint: false };
 
 function enterGame(mode, team, mapId) {
+  if (G.landing) { scene.remove(G.landing.boat); G.landing = null; $('landing').classList.add('hidden'); }
   const map = buildWorld(mapId);
   clearGameObjects();
   Object.assign(G, { active: true, mode, team, map, myId: 0, roster: new Map(), snaps: [], offset: null, stats: new Map(), score: [0, 0], flags: null, over: false, paused: false, alive: false, killer: null, feed: [], endData: null, cp: [0, 0], rc: [0, 0] });
@@ -1046,7 +1085,10 @@ function enterGame(mode, team, mapId) {
     ctf: ['CAPTURE THE FLAG', 'Steal the enemy flag. Defend your own.'],
     warzone: ['CHARGE!', 'First team to ' + FL.MODES.warzone.killsToWin + ' eliminations wins'],
     duel: ['1V1 COMMANDER', 'Press B to recruit · G gives orders · Eliminate the enemy commander 5 times'],
+    dday: ['D-DAY', 'Storm the beach · Eliminate all ' + FL.MODES.dday.defenders + ' defenders'],
   }[mode];
+  $('ddLeft').classList.toggle('hidden', mode !== 'dday');
+  G.landedOnce = false;
   centerMsg(intro[0], intro[1] + ' · ' + map.name, 4);
   Snd.horn(true);
 }
@@ -1103,6 +1145,7 @@ function onGame(type, d) {
       Wp.reloadEnd = 0;
       $('deadScr').classList.add('hidden');
       $('deploy').classList.add('hidden'); G.deploying = false;
+      if (G.mode === 'dday') startLanding();
       break;
     case 'roster': onRoster(d); break;
     case 'snap': onSnap(d); break;
@@ -1327,6 +1370,7 @@ function updateViews(dt, t) {
     if (v.veh) { m.visible = false; continue; } // inside a tank or plane
     if (v.id === G.myId) { m.visible = !G.alive; if (G.alive) continue; }
     m.visible = v.alive || now() - (v.deadAt || 0) < 4;
+    if (m.visible && G.mode === 'dday' && Math.hypot(v.x - camera.position.x, v.z - camera.position.z) > 150) m.visible = false; // 175 soldiers: skip far ones
     if (!m.visible) continue;
     m.position.set(v.x, v.y, v.z);
     m.rotation.y = v.yaw;
@@ -2054,7 +2098,7 @@ function updatePlayer(dt) {
   const t = now();
   const w = WEAPONS[curW()];
   if (Wp.reloadEnd && t >= Wp.reloadEnd) { Wp.mag[curW()] = w.mag; Wp.reloadEnd = 0; }
-  const controlling = G.alive && !G.paused && (input.locked || isTouch);
+  const controlling = G.alive && !G.paused && !G.landing && (input.locked || isTouch);
   if (P.veh && G.alive) { updateDrive(dt, controlling); vm.group.visible = false; return; }
   // Movement
   let ix = 0, iz = 0;
@@ -2403,6 +2447,7 @@ function updateHUD() {
   $('wSlots').textContent = `[1] ${WEAPONS[Wp.slots[0]].name} · [2] ${WEAPONS[Wp.slots[1]].name}`;
   $('stance').textContent = P.slideT > 0 ? 'SLIDING' : P.crouch ? 'CROUCHED' : P.sprintK > 0.5 ? 'SPRINTING' : '';
   $('sc0').textContent = G.score[0]; $('sc1').textContent = G.score[1];
+  if (G.mode === 'dday') $('ddLeft').textContent = Math.max(0, FL.MODES.dday.defenders - G.score[0]) + ' DEFENDERS LEFT';
   const tl = G.timeLeft || 0; $('hTime').textContent = Math.floor(tl / 60) + ':' + String(tl % 60).padStart(2, '0');
   if (G.mode === 'ctf' && G.flags) {
     const st = (f, i) => f[0] === 0 ? 'At base' : f[0] === 1 ? `Taken by ${esc(nameOf(f[3]))}` : 'Dropped';
@@ -2612,7 +2657,9 @@ function showDeploy(d) {
 }
 function renderDeploy() {
   // Roles first: they decide which vehicles you can take.
-  $('dRoles').innerHTML = FL.ROLE_IDS.map((id) => { const R = FL.ROLES[id]; return `<button class="drole ${profile.role === id ? 'sel' : ''}" data-r="${id}" title="${R.desc}"><span>${R.icon}</span>${R.name.toUpperCase()}</button>`; }).join('');
+  const allowed = FL.MODES[G.mode].roles;
+  if (allowed && !allowed.includes(profile.role)) profile.role = 'assault';
+  $('dRoles').innerHTML = FL.ROLE_IDS.filter((id) => !allowed || allowed.includes(id)).map((id) => { const R = FL.ROLES[id]; return `<button class="drole ${profile.role === id ? 'sel' : ''}" data-r="${id}" title="${R.desc}"><span>${R.icon}</span>${R.name.toUpperCase()}</button>`; }).join('');
   $('dRoles').querySelectorAll('[data-r]').forEach((b) => (b.onclick = () => {
     Snd.ui(); profile.role = b.dataset.r;
     const k = profile.lastVeh !== 'foot' && FL.VEHICLES[profile.lastVeh] ? FL.VEHICLES[profile.lastVeh].kind : null;
@@ -2624,13 +2671,15 @@ function renderDeploy() {
   }));
   $('dRoleDesc').textContent = FL.ROLES[profile.role].desc;
   const canUse = (id) => FL.roleFor(FL.VEHICLES[id].kind) === profile.role;
-  const opts = ['foot', ...FL.VEH_IDS.filter((id) => ownsVeh(id) && canUse(id) && (!isShip(id) || G.map.water))];
+  if (allowed) profile.lastVeh = 'foot';
+  const opts = allowed ? ['foot'] : ['foot', ...FL.VEH_IDS.filter((id) => ownsVeh(id) && canUse(id) && (!isShip(id) || G.map.water))];
   $('dVeh').innerHTML = opts.map((id) => {
     if (id === 'foot') return `<button class="dcard ${profile.lastVeh === 'foot' ? 'sel' : ''}" data-v="foot"><div class="di">✪</div><div class="dn">ON FOOT</div><div class="ds">${WEAPONS[profile.primary].cls}</div></button>`;
     const V = FL.VEHICLES[id];
     return `<button class="dcard ${profile.lastVeh === id ? 'sel' : ''}" data-v="${id}"><div class="di">${V.kind === 'plane' ? '✈' : '▣'}</div><div class="dn">${V.name.toUpperCase()}</div><div class="ds">${V.hp} HP · ${WEAPONS[V.main].name}</div><div class="dcd"></div></button>`;
   }).join('');
-  if (opts.length === 1) $('dVeh').insertAdjacentHTML('beforeend', '<div class="note" style="grid-column:1/-1">Pick the <b>Driver</b> role for tanks or the <b>Pilot</b> role for planes.</div>');
+  if (allowed) $('dVeh').insertAdjacentHTML('beforeend', '<div class="note" style="grid-column:1/-1">D-Day: you land on the beach by boat. No vehicles.</div>');
+  else if (opts.length === 1) $('dVeh').insertAdjacentHTML('beforeend', '<div class="note" style="grid-column:1/-1">Pick the <b>Driver</b> role for tanks or the <b>Pilot</b> role for planes.</div>');
   $('dVeh').querySelectorAll('[data-v]').forEach((b) => (b.onclick = () => { Snd.ui(); profile.lastVeh = b.dataset.v; saveProfile(); renderDeploy(); drawSpawnMap(); }));
   updateDeploy();
 }
@@ -2671,6 +2720,7 @@ $('dGo').onclick = doDeploy;
 // ----- Spawn map: click where to deploy -----
 function spawnOptions() {
   const map = G.map, t = G.team, opts = [];
+  if (G.mode === 'dday') { G.spawnSel = 'hq'; return [{ key: 'hq', label: 'BEACH LANDING', x: map.water.x1 + 8, z: 0, on: true, color: TEAM_HEX[0] }]; }
   const planeSel = profile.lastVeh !== 'foot' && isPlane(profile.lastVeh) && G.vehReadyAt <= now();
   if (profile.lastVeh !== 'foot' && isShip(profile.lastVeh) && map.water && G.vehReadyAt <= now()) {
     const W = map.water;
@@ -3270,6 +3320,87 @@ const frameErrors = new Set();
 function safely(part, fn) {
   try { fn(); } catch (e) { if (!frameErrors.has(part + e.message)) { frameErrors.add(part + e.message); console.error('[frame:' + part + ']', e); } }
 }
+// ----- D-Day landing cinematic -----
+// A landing boat full of your squad heads for the beach, the ramp drops, everyone charges out,
+// and the camera flies into your soldier: then you're in control. Shorter after the first landing.
+function makeLandingBoat() {
+  const g = new THREE.Group(), steel = '#56604f';
+  const floor = M(box(3.4, 0.3, 9), steel); floor.position.y = 0.1; g.add(floor);
+  for (const sx of [-1, 1]) { const side = M(box(0.2, 1.9, 9), steel); side.position.set(sx * 1.7, 1, 0); g.add(side); }
+  const back = M(box(3.4, 1.9, 0.2), steel); back.position.set(0, 1, 4.5); g.add(back);
+  const cox = M(box(1, 1.3, 1), '#3c4438'); cox.position.set(1.2, 2.2, 4); g.add(cox);
+  const ramp = new THREE.Group(); ramp.position.set(0, 0.2, -4.5);
+  const rp = M(box(3.4, 2.1, 0.2), '#606a58'); rp.position.y = 1.05; ramp.add(rp);
+  g.add(ramp);
+  const squad = [];
+  for (let i = 0; i < 8; i++) { const s = makeSoldier(0, i === 0 ? profile.cos : null); s.position.set((i % 2 ? 0.7 : -0.7), 0.25, -2.6 + ((i / 2) | 0) * 1.6); g.add(s); squad.push(s); }
+  g.userData = { ramp, squad };
+  return g;
+}
+function startLanding() {
+  const full = !G.landedOnce; G.landedOnce = true;
+  const shore = G.map.water.x1, dur = full ? 10 : 5;
+  const boat = makeLandingBoat(); scene.add(boat);
+  // The boat lands on the waterline straight in front of where you'll stand.
+  G.landing = { el: 0, dur, boat, z: P.z, from: shore - (full ? 75 : 30), to: shore - 2.5, splashT: 0 };
+  boat.rotation.y = -Math.PI / 2;
+  $('landing').classList.remove('hidden', 'flash');
+  $('hud').classList.add('hidden');
+  $('landSub').textContent = full ? 'Hold on... ramp drops on the beach' : 'Reinforcements landing';
+  if (document.pointerLockElement && isTouch) document.exitPointerLock();
+}
+// Click or tap skips to the last moment (the camera dropping into your soldier).
+for (const ev of ['mousedown', 'touchstart']) document.addEventListener(ev, () => { const L = G.landing; if (L && L.el > 0.8 && L.el / L.dur < 0.88) L.el = L.dur * 0.9; });
+function endLanding() {
+  const L = G.landing; if (!L) return;
+  scene.remove(L.boat); G.landing = null;
+  $('landing').classList.add('hidden');
+  $('hud').classList.remove('hidden');
+  centerMsg('GO! GO! GO!', 'Push up the beach', 2);
+  Snd.horn(true);
+}
+function updateLanding(dt, t) {
+  const L = G.landing; L.el += dt; // frame time, so a slow frame can't skip the cinematic
+  const k = L.el / L.dur, ease = (x) => x * x * (3 - 2 * x);
+  if (k >= 1 || !G.alive) return endLanding();
+  const boat = L.boat, u = boat.userData, me = u.squad[0];
+  // 0-60%: sail in, bobbing. 60-70%: ramp drops. 70-90%: charge out. 90-100%: camera into your soldier.
+  const sail = ease(Math.min(1, k / 0.6));
+  boat.position.set(lerp(L.from, L.to, sail), Math.sin(t * 2.2) * 0.12 * (1 - sail * 0.7), L.z);
+  boat.rotation.z = Math.sin(t * 1.7) * 0.03 * (1 - sail);
+  u.ramp.rotation.x = -Math.PI / 2 * ease(Math.max(0, Math.min(1, (k - 0.6) / 0.1)));
+  const run = Math.max(0, Math.min(1, (k - 0.68) / 0.22));
+  u.squad.forEach((s, i) => {
+    const r = Math.max(0, Math.min(1, run * 1.4 - i * 0.05));
+    if (r <= 0) { s.position.y = 0.25 + Math.sin(t * 2 + i) * 0.03; return; }
+    s.position.z = lerp(-2.6 + ((i / 2) | 0) * 1.6, -8 - r * (i === 0 ? 0 : 10) - i, r); s.position.y = 0.25 * (1 - r);
+    const leg = s.userData.legs; if (leg) { leg[0].rotation.x = Math.sin(t * 12 + i) * 0.7; leg[1].rotation.x = -Math.sin(t * 12 + i) * 0.7; }
+  });
+  // Shells splash around the boat on the way in.
+  L.splashT -= dt;
+  if (k < 0.65 && L.splashT <= 0) {
+    L.splashT = 0.45 + Math.random() * 0.5;
+    const v = new THREE.Vector3(boat.position.x + (Math.random() - 0.3) * 30, 0.2, L.z + (Math.random() - 0.5) * 30);
+    for (let i = 0; i < 5; i++) sprite(smokeTex, v.clone().add(new THREE.Vector3((Math.random() - 0.5) * 1.5, Math.random() * 2, (Math.random() - 0.5) * 1.5)), 1.6, 1.1, { color: '#eef6ff', opacity: 0.85, grow: 2.2, rise: 5 });
+    Snd.boom(boat.position.distanceTo(v) * 1.5);
+  }
+  // Camera: behind and above the boat, then down behind your soldier, then into their eyes.
+  const meW = new THREE.Vector3(); me.getWorldPosition(meW);
+  const eye = new THREE.Vector3(P.x, P.y + 1.62, P.z);
+  const behind = new THREE.Vector3(boat.position.x - 11, 4.2, L.z + 2.5);
+  const shoulder = new THREE.Vector3(meW.x - 2.6, meW.y + 2.1, meW.z + 0.6);
+  let cam;
+  if (k < 0.7) cam = behind;
+  else if (k < 0.9) cam = behind.clone().lerp(shoulder, ease((k - 0.7) / 0.2));
+  else cam = shoulder.clone().lerp(eye, ease((k - 0.9) / 0.1));
+  camera.position.copy(cam);
+  if (k < 0.9) camera.lookAt(boat.position.x + 30, 1.2, L.z);
+  else { camera.rotation.set(P.pitch, P.yaw, 0); }
+  me.visible = k < 0.94;
+  if (k > 0.9 && !L.flashed) { L.flashed = true; $('landing').classList.add('flash'); }
+  camera.fov = settings.fov; camera.updateProjectionMatrix();
+}
+
 function frame() {
   requestAnimationFrame(frame);
   const t = now(), dt = Math.min(0.05, t - last); last = t;
@@ -3305,9 +3436,10 @@ function frame() {
       }
       camera.fov = settings.fov; camera.updateProjectionMatrix();
     }
+    if (G.landing) safely('landing', () => updateLanding(dt, t));
     safely('render', () => renderer.render(scene, camera));
     renderer.clearDepth();
-    if (G.alive && !P.veh) safely('viewmodel', () => renderer.render(vmScene, vmCam));
+    if (G.alive && !P.veh && !G.landing) safely('viewmodel', () => renderer.render(vmScene, vmCam));
     safely('hud', updateHUD);
   } else {
     safely('home', () => updateHome(dt, t));
