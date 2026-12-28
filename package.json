@@ -2,12 +2,13 @@
   "name": "frontline",
   "version": "1.0.0",
   "private": true,
-  "description": "FRONTLINE: buy troops, deploy them, watch the battle. 1v1 rooms with friends or vs CPU.",
+  "description": "FRONTLINE: 15v15 first-person army shooter with parties, CTF and Warzone, bots fill empty slots.",
   "scripts": {
     "start": "node server.js"
   },
   "dependencies": {
     "express": "^4.21.2",
-    "socket.io": "^4.8.1"
+    "socket.io": "^4.8.1",
+    "three": "^0.170.0"
   }
 }

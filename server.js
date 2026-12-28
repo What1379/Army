@@ -1,113 +1,196 @@
-// FRONTLINE server: serves the game and runs 1v1 rooms over socket.io.
+// FRONTLINE server: parties, matchmaking (bots fill empty slots), and authoritative 15v15 matches.
 const path = require('path');
 const http = require('http');
 const express = require('express');
 const { Server } = require('socket.io');
-const G = require('./public/game.js');
+const FL = require('./public/shared.js');
 
 const app = express();
 app.use(express.static(path.join(__dirname, 'public')));
+app.use('/vendor/three', express.static(path.join(__dirname, 'node_modules/three/build')));
 const server = http.createServer(app);
 const io = new Server(server);
 
-const rooms = new Map(); // code -> { code, players: [{ id, name }], hostId, runner }
+const parties = new Map();  // code -> { code, leader, members: [socketId] }
+const matches = new Map();  // id -> { id, mode, match, room }
+const queue = [];           // { members: [socketId], mode, since, partyCode }
+let matchSeq = 1;
 
-function makeCode() {
+const sock = (id) => io.sockets.sockets.get(id);
+function code5() {
   const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   let c;
-  do { c = Array.from({ length: 5 }, () => abc[(Math.random() * abc.length) | 0]).join(''); } while (rooms.has(c));
+  do { c = Array.from({ length: 5 }, () => abc[(Math.random() * abc.length) | 0]).join(''); } while (parties.has(c));
   return c;
 }
+function cleanName(n) { return String(n || 'Soldier').replace(/[^\w \-.]/g, '').trim().slice(0, 16) || 'Soldier'; }
 
-function cleanName(n) {
-  return String(n || 'Commander').replace(/[^\w \-]/g, '').trim().slice(0, 16) || 'Commander';
-}
-
-function lobby(room) {
-  io.to(room.code).emit('lobby', {
-    code: room.code,
-    hostId: room.hostId,
-    players: room.players.map((p) => ({ id: p.id, name: p.name })),
-    playing: !!room.runner,
+// ---------- Parties ----------
+function partyOf(s) { return s && s.data.party ? parties.get(s.data.party) : null; }
+function sendParty(p) {
+  if (!p) return;
+  const members = p.members.map((id) => {
+    const s = sock(id);
+    return { id, name: s ? s.data.name : '?', level: s ? s.data.level : 1, primary: s ? s.data.primary : 'carbine', leader: id === p.leader };
   });
-}
-
-function startMatch(room) {
-  if (room.runner) room.runner.stop();
-  const ids = room.players.map((p) => p.id);
-  room.runner = new G.MatchRunner(room.players.map((p) => p.name), (side, ev, data) => {
-    io.to(ids[side]).emit(ev, data);
-  });
-  room.sides = ids;
-  io.to(room.code).emit('matchStart');
-  room.runner.start();
-}
-
-function leave(socket) {
-  const code = socket.data.room;
-  if (!code) return;
-  socket.data.room = null;
-  socket.leave(code);
-  const room = rooms.get(code);
-  if (!room) return;
-  room.players = room.players.filter((p) => p.id !== socket.id);
-  if (room.runner) {
-    room.runner.stop();
-    room.runner = null;
-    io.to(code).emit('opponentLeft');
+  const q = queue.find((q) => q.partyCode === p.code);
+  for (const id of p.members) {
+    const s = sock(id);
+    if (s) s.emit('party', { code: p.code, members, you: id, queue: q ? { mode: q.mode, since: q.since } : null });
   }
-  if (!room.players.length) { rooms.delete(code); return; }
-  if (room.hostId === socket.id) room.hostId = room.players[0].id;
-  lobby(room);
+}
+function leaveParty(s) {
+  const p = partyOf(s);
+  s.data.party = null;
+  if (!p) return;
+  cancelQueue(p.code, null);
+  p.members = p.members.filter((id) => id !== s.id);
+  if (!p.members.length) parties.delete(p.code);
+  else { if (p.leader === s.id) p.leader = p.members[0]; sendParty(p); }
+  s.emit('party', null);
 }
 
-io.on('connection', (socket) => {
-  socket.on('create', ({ name } = {}) => {
-    leave(socket);
-    const code = makeCode();
-    const room = { code, players: [{ id: socket.id, name: cleanName(name) }], hostId: socket.id, runner: null };
-    rooms.set(code, room);
-    socket.data.room = code;
-    socket.join(code);
-    lobby(room);
+// ---------- Matchmaking ----------
+function cancelQueue(partyCode, sid) {
+  for (let i = queue.length - 1; i >= 0; i--) {
+    const q = queue[i];
+    if ((partyCode && q.partyCode === partyCode) || (sid && q.members.includes(sid))) {
+      queue.splice(i, 1);
+      for (const id of q.members) { const s = sock(id); if (s) s.emit('queue', null); }
+    }
+  }
+}
+
+function createMatch(mode) {
+  const id = 'm' + matchSeq++;
+  const room = 'match:' + id;
+  const entry = { id, mode, room };
+  entry.match = new FL.Match({
+    mode,
+    broadcast: (type, data) => io.to(room).emit(type, data),
+    send: (cid, type, data) => { const s = sock(cid); if (s) s.emit(type, data); },
+  });
+  matches.set(id, entry);
+  return entry;
+}
+
+function joinMatch(entry, members) {
+  const m = entry.match;
+  const team = m.teamFor(members.length);
+  if (team < 0) return false;
+  for (const id of members) {
+    const s = sock(id);
+    if (!s) continue;
+    leaveMatch(s);
+    s.join(entry.room);
+    s.data.match = entry.id;
+    s.emit('joined', { mode: entry.mode, team });
+    const e = m.addHuman(id, s.data.name, team, s.data.primary);
+    s.emit('you', { id: e.id, team });
+  }
+  m.rosterDirty = true;
+  return true;
+}
+
+function processQueue() {
+  const now = Date.now();
+  for (let i = 0; i < queue.length; i++) {
+    const q = queue[i];
+    if (now - q.since < 2500) continue; // a short search so friends queuing together land in the same match
+    queue.splice(i--, 1);
+    const live = q.members.filter((id) => sock(id));
+    if (!live.length) continue;
+    let target = null;
+    for (const entry of matches.values()) {
+      const m = entry.match;
+      if (entry.mode === q.mode && !m.over && m.timeLeft() > 90 && m.teamFor(live.length) >= 0) { target = entry; break; }
+    }
+    if (!target) target = createMatch(q.mode);
+    joinMatch(target, live);
+    for (const id of live) { const s = sock(id); if (s) s.emit('queue', null); }
+    if (q.partyCode) sendParty(parties.get(q.partyCode));
+  }
+}
+
+function leaveMatch(s) {
+  const entry = s.data.match && matches.get(s.data.match);
+  s.data.match = null;
+  if (!entry) return;
+  s.leave(entry.room);
+  entry.match.removeHuman(s.id);
+}
+
+// ---------- Game loop ----------
+setInterval(() => {
+  for (const [id, entry] of matches) {
+    const m = entry.match;
+    if (!m.over) m.tick(FL.TICK);
+    if (m.over) {
+      entry.endedAt = entry.endedAt || Date.now();
+      if (Date.now() - entry.endedAt < 3000) continue;
+      for (const e of m.humans()) { const s = sock(e.cid); if (s) { s.leave(entry.room); s.data.match = null; } }
+      matches.delete(id);
+    } else if (!m.humans().length) matches.delete(id);
+  }
+  processQueue();
+}, FL.TICK * 1000);
+
+setInterval(() => {
+  let inMatch = 0;
+  for (const e of matches.values()) inMatch += e.match.humans().length;
+  io.emit('online', { players: io.engine.clientsCount, inMatch, matches: matches.size });
+}, 3000);
+
+// ---------- Sockets ----------
+io.on('connection', (s) => {
+  s.data.name = 'Soldier'; s.data.level = 1; s.data.primary = 'carbine';
+
+  s.on('profile', (p = {}) => {
+    s.data.name = cleanName(p.name);
+    s.data.level = Math.max(1, Math.min(999, p.level | 0));
+    s.data.primary = FL.PRIMARIES.includes(p.primary) ? p.primary : 'carbine';
+    sendParty(partyOf(s));
   });
 
-  socket.on('join', ({ code, name } = {}) => {
-    code = String(code || '').toUpperCase().trim();
-    const room = rooms.get(code);
-    if (!room) return socket.emit('fail', 'Room ' + code + ' not found');
-    if (room.players.some((p) => p.id === socket.id)) return lobby(room);
-    if (room.players.length >= 2) return socket.emit('fail', 'Room is full');
-    leave(socket);
-    room.players.push({ id: socket.id, name: cleanName(name) });
-    socket.data.room = code;
-    socket.join(code);
-    lobby(room);
+  s.on('party:create', () => {
+    leaveParty(s);
+    const p = { code: code5(), leader: s.id, members: [s.id] };
+    parties.set(p.code, p);
+    s.data.party = p.code;
+    sendParty(p);
   });
-
-  socket.on('start', () => {
-    const room = rooms.get(socket.data.room);
-    if (!room || room.hostId !== socket.id) return;
-    if (room.players.length < 2) return socket.emit('fail', 'Waiting for a second player');
-    startMatch(room);
+  s.on('party:join', (code) => {
+    const p = parties.get(String(code || '').toUpperCase().trim());
+    if (!p) return s.emit('note', 'Party not found');
+    if (p.members.includes(s.id)) return sendParty(p);
+    if (p.members.length >= 5) return s.emit('note', 'Party is full (5 max)');
+    leaveParty(s);
+    cancelQueue(null, s.id);
+    cancelQueue(p.code, null);
+    p.members.push(s.id);
+    s.data.party = p.code;
+    sendParty(p);
   });
+  s.on('party:leave', () => leaveParty(s));
 
-  socket.on('act', (a) => {
-    const room = rooms.get(socket.data.room);
-    if (!room || !room.runner) return;
-    const side = room.sides.indexOf(socket.id);
-    if (side >= 0) room.runner.action(side, a);
+  s.on('queue', (mode) => {
+    if (!FL.MODES[mode]) return;
+    const p = partyOf(s);
+    if (p && p.leader !== s.id) return s.emit('note', 'Only the party leader can start matchmaking');
+    const members = p ? p.members.slice() : [s.id];
+    cancelQueue(p ? p.code : null, s.id);
+    const q = { members, mode, since: Date.now(), partyCode: p ? p.code : null };
+    queue.push(q);
+    for (const id of members) { const m = sock(id); if (m) { leaveMatch(m); m.emit('queue', { mode, since: q.since }); } }
+    sendParty(p);
   });
+  s.on('queue:cancel', () => { const p = partyOf(s); cancelQueue(p ? p.code : null, s.id); sendParty(p); });
 
-  socket.on('toLobby', () => {
-    const room = rooms.get(socket.data.room);
-    if (!room) return;
-    if (room.runner && room.runner.match.phase === 'over') { room.runner.stop(); room.runner = null; }
-    lobby(room);
-  });
+  s.on('in', (m) => { const e = s.data.match && matches.get(s.data.match); if (e) e.match.input(s.id, m); });
+  s.on('shot', (m) => { const e = s.data.match && matches.get(s.data.match); if (e) e.match.shot(s.id, m); });
+  s.on('leaveMatch', () => leaveMatch(s));
 
-  socket.on('leave', () => leave(socket));
-  socket.on('disconnect', () => leave(socket));
+  s.on('disconnect', () => { cancelQueue(null, s.id); leaveMatch(s); leaveParty(s); });
 });
 
 const PORT = process.env.PORT || 3000;

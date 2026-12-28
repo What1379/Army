@@ -1,50 +1,49 @@
-# FRONTLINE — tactical army battler
+# FRONTLINE — 15 v 15 first-person battlezone
 
-Buy troops, deploy them on your half of the battlefield, then watch them fight it out. Play against the CPU, or create a room and battle a friend 1v1.
+A browser-based first-person army shooter. Team up with friends in a party, queue for **Capture the Flag** or **Warzone**, and fight in 15 v 15 battles. Empty slots are always filled by bots, so a match starts even when nobody else is searching. Earn coins every match and spend them in the **Armory** on better guns.
 
-## How a match works
-- Each side has **2 bunkers and 1 HQ**. Destroy the enemy HQ to win. After 7 rounds, whoever destroyed more buildings wins (then whoever has more building HP left).
-- **Deploy phase** (60s first round, 45s after): pick a troop in the shop, then tap your zone to buy and place it. Drag to move, right-click or drag it off your zone to pull it back into reserve. Troops left in reserve don't fight.
-- When both players press **Ready** (or the timer runs out), the **battle** plays out automatically. Watch at 1×, 2× or 4×, or skip.
-- Building damage carries over between rounds. **Surviving troops come back** for the next round.
-- **Coins every round:** base pay (rises each round), 40% of the value of enemy troops you killed, and a bonus for building damage.
+## Modes
+- **Capture the Flag:** grab the enemy flag by running over it and bring it to your own flag. Your flag has to be at home to score. Touch your dropped flag to return it; otherwise it returns on its own after 20 seconds. First to 3 captures, or the most captures after 10 minutes.
+- **Warzone:** an all-out charge. Every elimination scores a point. First team to 150, or the most after 8 minutes.
+- **Training:** either mode offline against 29 bots. No server needed.
 
-## Getting better troops
-- **Tech II** (150) and **Tech III** (320) unlock stronger troops.
-- **Training** raises a troop type to Lv2 (+25%) and Lv3 (+55%) HP and damage, for every troop of that type you own.
-- You can have 16 troops at most. Selling one refunds half its price.
+## Home screen
+Laid out like Rocket League's garage menu: big menu on the left (Play, Armory, Field Manual, Settings), your soldier and your party's soldiers on platforms, the party panel on the right, and the matchmaking bar at the bottom.
 
-| Troop | Tech | Cost | Role |
-|---|---|---|---|
-| Rifleman | I | 30 | Cheap all-rounder, hits aircraft |
-| Shotgunner | I | 45 | Fast close-range brawler |
-| Field Medic | I | 55 | Heals nearby friendly units |
-| Machine Gunner | I | 75 | High fire rate, hits aircraft |
-| Sniper | II | 90 | Very long range, fragile |
-| Grenadier | II | 95 | Splash damage |
-| Bazooka Trooper | II | 100 | Wrecks armor and bunkers |
-| Flamethrower | II | 110 | Short-range splash |
-| Demolition Expert | II | 120 | Ignores troops, rushes buildings |
-| Recon Jeep | II | 130 | Fast armored car |
-| Flak Cannon | III | 150 | Triple damage against aircraft |
-| Howitzer | III | 230 | Long-range splash, can't fire up close |
-| Battle Tank | III | 260 | Heavy armor, big cannon |
-| Gunship | III | 300 | Flies over the river; only anti-air hits it |
+- **Party:** press *Create party* and share the 5-letter code. Friends enter it and press *Join* (max 5). The leader presses *Play*, and everyone lands on the same team.
+- **Matchmaking:** a search lasts about 2.5 seconds. You join a running match of that mode with room on one team, or a new match starts. Players always replace bots, and bots take over when a player leaves.
 
-Small-arms fire does reduced damage to armor (vehicles and buildings). Bazookas do bonus damage to it.
+## Armory
+| Gun | Price | Notes |
+|---|---|---|
+| Recruit Carbine | free | Starter full-auto rifle |
+| M9 Sidearm | free | Always your secondary |
+| Viper SMG | 800 | Very fast fire rate, short range, faster movement |
+| Breacher 12G | 1,000 | 9-pellet shotgun |
+| Ranger AR | 1,500 | Accurate full-auto rifle |
+| Marksman DMR | 2,200 | Semi-auto, 2.4× zoom |
+| Longbow .50 | 3,000 | Scoped bolt-action sniper, one-shot body hits |
+| Hammer LMG | 3,500 | 100-round belt, slower movement |
+| Thumper RPG | 5,000 | Rocket with splash damage |
+
+Coins: 10 per elimination, 50 per flag capture, plus 150 for a win (90 draw, 60 loss). Coins, XP, level and owned guns are saved in the browser.
+
+## Controls
+`WASD` move · `Shift` sprint · `Space` jump · `Left click` fire · `Right click` aim · `R` reload · `1`/`2`/`Q`/scroll switch gun · `Tab` scoreboard · `Esc` pause.
+Phones and tablets get on-screen controls (move stick, drag to look, fire/aim/jump/reload/swap).
 
 ## Run it
 ```bash
 npm install
 npm start
 ```
-Then open `http://localhost:3000`. For a friend on the same Wi-Fi, give them `http://<your-computer's-LAN-IP>:3000`. You make a room, they enter the 5-letter code (or open the invite link), and you press **Start battle**.
-
-To play over the internet, deploy this folder to any Node host that supports WebSockets (Render, Railway, Fly.io). Build command `npm install`, start command `npm start`. It uses the `PORT` the host provides.
-
-Opening `public/index.html` straight from your files works for CPU battles only.
+Open `http://localhost:3000`. Friends on the same Wi-Fi use `http://<your-computer's-LAN-IP>:3000`.
+To play over the internet, deploy this folder to any Node host with WebSockets (Render, Railway, Fly.io). Build command `npm install`, start command `npm start`.
 
 ## Code
-- `public/game.js`: rules, troop stats, the battle simulation, match flow and the CPU commander. Shared by the browser and the server.
-- `server.js`: Express + socket.io rooms. The server runs each battle's simulation itself to decide the result. Clients replay the same deterministic simulation to animate it.
-- `public/client.js`: menus, deployment UI, rendering, effects and sound.
+- `public/shared.js`: map, guns, physics/collision, raycasts, and the match simulation including the bot AI. The server runs it for online matches, and the browser runs it for Training.
+- `server.js`: Express + socket.io parties, matchmaking, and a 20 Hz loop for each match.
+- `public/main.js`: Three.js rendering, home screen, armory, first-person controls, shooting, netcode interpolation, HUD and sound.
+- `public/index.html`: UI layout and styles.
+
+Netcode: each client moves its own soldier and decides its own hits. The server checks fire rate, range and team, then applies the damage. It runs bots, flags, rockets and scoring itself. This is built for friendly matches, so there is no anti-cheat.
