@@ -89,7 +89,7 @@ function joinMatch(entry, members, teams) {
     s.join(entry.room);
     s.data.match = entry.id;
     s.emit('joined', { mode: entry.mode, team, map: m.map.id });
-    const e = m.addHuman(id, s.data.name, team, s.data.primary, s.data.party);
+    const e = m.addHuman(id, s.data.name, team, s.data.primary, s.data.party, s.data.secondary);
     s.emit('you', { id: e.id, team });
   });
   m.rosterDirty = true;
@@ -186,6 +186,7 @@ io.on('connection', (s) => {
     s.data.name = cleanName(p.name);
     s.data.level = Math.max(1, Math.min(999, p.level | 0));
     s.data.primary = FL.PRIMARIES.includes(p.primary) ? p.primary : 'carbine';
+    s.data.secondary = FL.SECONDARIES.includes(p.secondary) ? p.secondary : 'pistol';
     sendParty(partyOf(s));
   });
 
@@ -232,6 +233,7 @@ io.on('connection', (s) => {
   s.on('enter', (vid) => { const e = inMatch(); if (e) e.match.enterVehicle(s.id, vid); });
   s.on('exit', () => { const e = inMatch(); if (e) e.match.exitVehicle(s.id); });
   s.on('crash', () => { const e = inMatch(); if (e) e.match.crash(s.id); });
+  s.on('deploy', (d) => { const e = inMatch(); if (!e) return; const o = d && typeof d === 'object' ? d : { veh: d }; e.match.deploy(s.id, o.veh, o.spawn, o.role); });
   s.on('recruit', (kind) => {
     const e = inMatch(); if (!e) return;
     const me = e.match.byCid(s.id); if (!me) return;

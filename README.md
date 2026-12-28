@@ -21,14 +21,24 @@ A browser-based first-person army shooter. Team up with friends in a party, queu
 
 ## Maps
 Pick one in the Play menu, or **Any** for a random map.
-- **Green Fields:** the original grassland with containers, crates and a central ruin.
-- **Desert Outpost:** a large, open desert with sandstone rocks. Good for tanks and bombers.
-- **Ruined Town:** a snowy town with tall buildings and narrow streets.
+- **Green Farm:** farmland with red barns, a silo, hay bales, fences and crop fields. Burned-out tanks, a crashed plane and rubble are scattered around as cover.
+- **Desert Flats:** a huge, completely flat desert with no cover at all. Tanks, planes and snipers rule here.
+- **Mountain Pass:** snowy cliffs and ridges split the lanes, boulders and wrecks provide cover, and a mountain range surrounds the pass. Planes that fly into a cliff crash.
+
+## Roles
+Picked on the deploy screen before every life.
+| Role | Perks |
+|---|---|
+| Assault | 120 health |
+| Sniper | Headshots ×2.3, steadier and more zoomed scopes, and bots only spot you within 45 m unless you've just fired |
+| Medic | Heals nearby teammates (8 HP/s within 6 m); your own health starts coming back after 2.5 s instead of 5 s |
+| Driver | The only role that can drive tanks. Your tank takes 20% less damage and repairs itself when not under fire |
+| Pilot | The only role that can fly planes. Your own plane has 25% more armor, and bombs and rockets reload 30% faster |
 
 ## Vehicles
-On the 15v15 maps, each base has **2 tanks and 1 fighter-bomber** on pads. They respawn 30–40 s after being destroyed. Bots drive and fly them when nobody else does. Walk up and press `E`; if a bot is driving, it hops out for you.
+On the 15v15 maps, each base has **2 tanks and 1 fighter-bomber** on pads. They respawn 30–40 s after being destroyed. Bots drive and fly them when nobody else does. Shot-down planes catch fire, spiral down and explode where they crash, damaging enemies underneath (the kill counts for whoever shot it down). Walk up and press `E`; if a bot is driving, it hops out for you.
 - **Tank** (1,400 HP): `W/S` drive, `A/D` turn, the mouse aims the turret, left click fires the cannon (splash), right click fires the coaxial machine gun.
-- **Fighter-bomber** (520 HP): hold `W` to roll down the pad and pull back to take off. The mouse steers, `W/S` sets the throttle, left click fires the wing guns, and right click or `Space` drops a bomb. Press `E` to bail out with a parachute. Hitting the ground or a building wrecks the plane.
+- **Fighter-bomber** (520 HP): starts on the air base runway, and take-off is automatic. The mouse steers, `W/S` sets the throttle, left click fires the wing guns, and right click or `Space` drops a bomb. Press `E` to bail out with a parachute. Hitting the ground or a building wrecks the plane.
 - Rifles barely scratch armor. The **Thumper RPG**, tank cannons and bombs do real damage to vehicles.
 
 ## Home screen
@@ -39,19 +49,79 @@ Laid out like Rocket League's garage menu: big menu on the left (Play, Armory, F
 - **Matchmaking:** a search lasts about 2.5 seconds. You join a running match of that mode with room on one team, or a new match starts. Players always replace bots, and bots take over when a player leaves.
 
 ## Armory
+**Primary**
 | Gun | Price | Notes |
 |---|---|---|
 | Recruit Carbine | free | Starter full-auto rifle |
-| M9 Sidearm | free | Always your secondary |
 | Viper SMG | 800 | Very fast fire rate, short range, faster movement |
-| Breacher 12G | 1,000 | 9-pellet shotgun |
+| Breacher 12G | 1,000 | 9-pellet pump shotgun |
+| Scout Carbine | 1,200 | Hard-hitting semi-auto, 1.8× zoom |
 | Ranger AR | 1,500 | Accurate full-auto rifle |
 | Marksman DMR | 2,200 | Semi-auto, 2.4× zoom |
+| Tempest Burst | 2,600 | 3-round burst per trigger pull |
 | Longbow .50 | 3,000 | Scoped bolt-action sniper, one-shot body hits |
 | Hammer LMG | 3,500 | 100-round belt, slower movement |
-| Thumper RPG | 5,000 | Rocket with splash damage |
+| Reaper Auto-12 | 4,000 | Full-auto shotgun |
+| Bulldog Launcher | 4,500 | Lobbed grenades that arc and explode; hurts vehicles |
+| Thumper RPG | 5,000 | Rocket with splash; best anti-vehicle weapon |
+| Thunder Minigun | 6,500 | 200 rounds, spins up before firing, very slow movement |
+| Goliath AMR | 7,500 | 6× scoped anti-materiel rifle; damages vehicles |
 
-Coins: 10 per elimination, 50 per flag capture, plus 150 for a win (90 draw, 60 loss). Coins, XP, level and owned guns are saved in the browser.
+**Secondary**
+| Gun | Price | Notes |
+|---|---|---|
+| M9 Sidearm | free | Reliable semi-auto pistol |
+| Magnum .44 | 900 | 6-shot revolver, 55 damage per shot |
+| Stinger MP | 1,100 | Full-auto machine pistol |
+
+**Tanks and planes** (Tanks / Planes tabs)
+| Vehicle | Price | Notes |
+|---|---|---|
+| Battle Tank | free | All-round: 1,400 HP, cannon + machine gun |
+| Jackal Light Tank | 3,000 | Fast (47 km/h), quick-firing light cannon, 850 HP |
+| Mammoth Heavy Tank | 6,000 | 2,400 HP, huge cannon, slow |
+| Fighter-Bomber | free | Wing guns + one bomb at a time |
+| Falcon Interceptor | 4,000 | Very fast, cannon pods, air-to-ground rockets |
+| Thunderbolt Bomber | 7,000 | 1,100 HP, drops a salvo of three bombs |
+
+## Deploy screen
+When a match starts and after every death, you choose how to go in: **on foot**, or in **one of your own tanks or planes**. Then tap the **spawn map** to choose where: **HQ**, one of two forward **outposts**, or next to a **party friend** (if they're not under fire). Planes always start on your team's **air base**. Your personal vehicle is ready again 45 s after it's destroyed. You auto-deploy after 20 s if you don't choose. Bases also keep their shared tanks and planes (a random mix of all the models) for anyone to grab with `E`.
+
+## Air bases
+Each team has an air base behind its wall, with a runway, hangars and a control tower. Planes (your own and the shared ones) start there. Take-off is automatic: the plane rolls down the runway and lifts off once it's fast enough. Hold `S` to brake. Bot pilots take off from there too.
+
+## Mobile
+Phones and tablets get lighter graphics by default (no shadows, normal resolution), which you can change in Settings. Green on-screen markers show friendly tanks and planes you can take, and red markers show enemy armor and aircraft. In a vehicle, the buttons switch to FIRE (main gun), ALT (hold for the machine gun, bombs or rockets) and EXIT. In a tank the stick drives and dragging aims. In a plane the stick flies (left/right turn, up/down climb/dive), dragging steers too, and throttle is automatic. Double-tap zoom, pinch zoom and the long-press magnifier are blocked on the game controls, so rapid taps on FIRE no longer zoom the page.
+
+## Coins, quests and rewards
+Coins, XP, owned guns, quests and career stats are saved in the browser.
+- **Daily login bonus:** 100 coins, plus 50 for each day in a row (up to 400).
+- **Daily quests:** 3 a day from a pool of 15, such as eliminations, headshots, flag captures, vehicle kills, kills with a gun class, supply crates, killstreaks, long shots, kills while ducking, bombs and 1v1 wins. Rewards run 100–640 coins. You get one free reroll a day, and new quests arrive at midnight.
+- **Milestones:** permanent tiered goals (eliminations, victories, headshots, captures, vehicles, matches, crates, recruits) worth up to 5,000 coins per tier.
+- **In a match:**
+
+  | Source | Coins |
+  |---|---|
+  | Elimination | 10 |
+  | Headshot | +5 |
+  | Killstreak of 5 / 10 / 15 | +25 / 75 / 150 |
+  | Vehicle destroyed | 40 |
+  | Flag capture | 60 |
+  | Flag return | 15 |
+  | Enemy commander (1v1) | 60 |
+  | **Supply crate** | 50 + full heal and ammo |
+
+  Supply crates drop around the middle of the map about every 45 seconds. Look for the gold light beam.
+- **At the end of a match:**
+
+  | Source | Coins |
+  |---|---|
+  | Win / draw / loss | 150 / 90 / 60 |
+  | First win of the day | +250 |
+  | MVP (top score in the match) | +100 |
+  | Each level gained | +250 |
+
+  If you leave early, you keep what you'd earned so far.
 
 ## Controls
 `E` enter/exit vehicle · `WASD` move · `Shift` sprint · `C` duck (hold; duck while sprinting to slide) · `Space` jump · `Left click` fire · `Right click` aim · `R` reload · `1`/`2`/`Q`/scroll switch gun · `Tab` scoreboard · `Esc` pause.

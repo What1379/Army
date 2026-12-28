@@ -14,12 +14,14 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
 };
 const profile = Object.assign({ name: 'Soldier' + ((Math.random() * 900 + 100) | 0), coins: 500, xp: 0, owned: ['carbine'], primary: 'carbine', mapPref: 'any' }, store.get('fl3_profile', {}));
-const settings = Object.assign({ sens: 1, fov: 80, vol: 0.7, shadows: true, sharp: true }, store.get('fl3_settings', {}));
+const touchDevice = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+// Phones and tablets start with lighter graphics so everything (tanks and planes included) renders smoothly.
+const settings = Object.assign({ sens: 1, fov: 80, vol: 0.7, shadows: !touchDevice, sharp: !touchDevice }, store.get('fl3_settings', {}));
 // Sharp: render at least 1.5× (supersampled on regular screens, native on Retina).
 const pixelRatio = () => (settings.sharp ? Math.min(2, Math.max(devicePixelRatio, 1.5)) : Math.min(devicePixelRatio, 1.25));
 const saveProfile = () => { store.set('fl3_profile', profile); syncProfile(); renderTopbar(); };
 const saveSettings = () => store.set('fl3_settings', settings);
-const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+const isTouch = touchDevice;
 
 // ======================= Renderer =======================
 const canvas = $('gl');
@@ -137,6 +139,34 @@ const TEX = {
     g.fillStyle = '#9ba3a9'; g.fillRect(0, 0, s, s);
     noise(g, s, 3000, ['#8b939a', '#b3bac0', '#7d858c', '#d6dce1'], 1, 4);
   }),
+  barn: canvasTex(256, (g, s) => {
+    g.fillStyle = '#8e2f23'; g.fillRect(0, 0, s, s);
+    for (let i = 0; i < 16; i++) { g.fillStyle = i % 2 ? 'rgba(0,0,0,.12)' : 'rgba(255,255,255,.05)'; g.fillRect(i * 16, 0, 3, s); }
+    noise(g, s, 900, ['#7a281e', '#a3392b', '#6b2219'], 1, 3);
+    g.strokeStyle = '#efe7d6'; g.lineWidth = 10; g.strokeRect(5, 5, s - 10, s - 10);
+    g.beginPath(); g.moveTo(10, 10); g.lineTo(s - 10, s - 10); g.moveTo(s - 10, 10); g.lineTo(10, s - 10); g.stroke();
+  }),
+  hay: canvasTex(256, (g, s) => {
+    g.fillStyle = '#d6b45a'; g.fillRect(0, 0, s, s);
+    g.strokeStyle = 'rgba(150,115,40,.5)'; g.lineWidth = 2;
+    for (let i = 0; i < 260; i++) { const x = Math.random() * s, y = Math.random() * s; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (Math.random() - 0.5) * 30, y + (Math.random() - 0.5) * 8); g.stroke(); }
+    g.fillStyle = 'rgba(120,80,30,.5)'; g.fillRect(0, s * 0.3, s, 5); g.fillRect(0, s * 0.68, s, 5);
+  }),
+  wood: canvasTex(256, (g, s) => {
+    g.fillStyle = '#8a6a44'; g.fillRect(0, 0, s, s);
+    for (let i = 0; i < 30; i++) { g.strokeStyle = `rgba(60,40,20,${0.15 + Math.random() * 0.2})`; g.lineWidth = 1 + Math.random() * 2; g.beginPath(); const y = Math.random() * s; g.moveTo(0, y); g.lineTo(s, y + (Math.random() - 0.5) * 10); g.stroke(); }
+  }),
+  crops: canvasTex(256, (g, s) => {
+    g.fillStyle = '#6d5a35'; g.fillRect(0, 0, s, s);
+    for (let i = 0; i < 16; i++) { g.fillStyle = i % 2 ? '#7f9a3a' : '#5f7a2a'; g.fillRect(i * 16 + 3, 0, 9, s); }
+    noise(g, s, 1200, ['#8fae46', '#4f6a22'], 1, 3);
+  }),
+  cliff: canvasTex(256, (g, s) => {
+    g.fillStyle = '#6b6f73'; g.fillRect(0, 0, s, s);
+    noise(g, s, 4000, ['#5b5f63', '#7c8085', '#4e5256', '#8a8e92'], 2, 6);
+    g.strokeStyle = 'rgba(30,30,35,.35)'; g.lineWidth = 3;
+    for (let i = 0; i < 12; i++) { g.beginPath(); let x = Math.random() * s, y = 0; g.moveTo(x, y); while (y < s) { x += (Math.random() - 0.5) * 30; y += 20 + Math.random() * 20; g.lineTo(x, y); } g.stroke(); }
+  }),
   rock: canvasTex(256, (g, s) => {
     g.fillStyle = '#b5885a'; g.fillRect(0, 0, s, s);
     for (let i = 0; i < 9; i++) { g.fillStyle = i % 2 ? 'rgba(120,80,45,.25)' : 'rgba(230,190,140,.2)'; g.fillRect(0, i * s / 9 + Math.random() * 6, s, 6 + Math.random() * 10); }
@@ -164,9 +194,10 @@ const smokeTex = canvasTex(128, (g, s) => {
 function mat(map, extra = {}) { return new THREE.MeshStandardMaterial(Object.assign({ map, roughness: 0.9, metalness: 0.05 }, extra)); }
 const MATS = {
   crate: mat(TEX.crate), concrete: mat(TEX.concrete), wall: mat(TEX.wall), building: mat(TEX.building), sandbag: mat(TEX.sandbag), rock: mat(TEX.rock),
+  barn: mat(TEX.barn), hay: mat(TEX.hay), fence: mat(TEX.wood), cliff: mat(TEX.cliff, { flatShading: true }),
   container: [mat(containerTex('#8a3b24'), { metalness: 0.3, roughness: 0.6 }), mat(containerTex('#3b5a3a'), { metalness: 0.3, roughness: 0.6 }), mat(containerTex('#2f4a6b'), { metalness: 0.3, roughness: 0.6 })],
 };
-const TEX_SCALE = { crate: 0, concrete: 2.5, wall: 3.5, building: 4, sandbag: 1.1, container: 2.6, rock: 3 };
+const TEX_SCALE = { crate: 0, concrete: 2.5, wall: 3.5, building: 4, sandbag: 1.1, container: 2.6, rock: 3, barn: 4, hay: 1.4, fence: 2, cliff: 6 };
 
 // Box geometry with UVs scaled to world size so textures don't stretch.
 function boxGeo(w, h, d, scale) {
@@ -196,6 +227,14 @@ const GUNSPEC = {
   sniper:  { L: 0.62, bar: 0.5,  stock: 0.28, mag: 0.08, acc: '#3a4a30', scope: 0.3 },
   lmg:     { L: 0.56, bar: 0.36, stock: 0.22, mag: 0,    acc: '#2a2a2a', box: true },
   rocket:  { tube: true },
+  revolver: { L: 0.24, bar: 0.1,  stock: 0,    mag: 0,    acc: '#5a4030', drum: 0.05 },
+  mpistol: { L: 0.22, bar: 0.05, stock: 0,    mag: 0.17, acc: '#1f1f1f' },
+  scout:   { L: 0.5,  bar: 0.3,  stock: 0.22, mag: 0.1,  acc: '#5d6a3a', scope: 0.1 },
+  burst:   { L: 0.46, bar: 0.24, stock: 0.2,  mag: 0.15, acc: '#2b3b4b', scope: 0.1 },
+  auto12:  { L: 0.5,  bar: 0.26, stock: 0.2,  mag: 0,    acc: '#3a3a3a', box: true, barR: 0.022 },
+  gl:      { L: 0.4,  bar: 0.26, stock: 0.2,  mag: 0,    acc: '#4b5a33', drum: 0.08, barR: 0.042 },
+  minigun: { L: 0.5,  bar: 0.42, stock: 0,    mag: 0,    acc: '#2a2a2a', box: true, mini: true },
+  amr:     { L: 0.72, bar: 0.62, stock: 0.3,  mag: 0.1,  acc: '#2f3328', scope: 0.34, barR: 0.022 },
 };
 function makeGun(id) {
   const s = GUNSPEC[id], g = new THREE.Group(), metal = '#2a2d31';
@@ -210,7 +249,16 @@ function makeGun(id) {
     const L = s.L;
     const rec = M(box(0.06, 0.085, L), metal); rec.position.set(0, 0.03, -L / 2 + 0.08); g.add(rec);
     const hg = M(box(0.066, 0.065, L * 0.38), s.acc); hg.position.set(0, 0.025, -L + 0.08 + L * 0.19); g.add(hg);
-    const bar = M(cyl(0.013, 0.013, s.bar, 8), '#1c1d20'); bar.rotation.x = Math.PI / 2; bar.position.set(0, 0.035, -(L - 0.08) - s.bar / 2); g.add(bar);
+    if (s.mini) {
+      // Six spinning barrels around the axis.
+      const spin = new THREE.Group(); spin.position.set(0, 0.035, -(L - 0.08) - s.bar / 2);
+      for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; const b = M(cyl(0.011, 0.011, s.bar, 6), '#1c1d20'); b.rotation.x = Math.PI / 2; b.position.set(Math.cos(a) * 0.03, Math.sin(a) * 0.03, 0); spin.add(b); }
+      g.add(spin); g.userData.spin = spin;
+    } else {
+      const r = s.barR || 0.013;
+      const bar = M(cyl(r, r, s.bar, 10), '#1c1d20'); bar.rotation.x = Math.PI / 2; bar.position.set(0, 0.035, -(L - 0.08) - s.bar / 2); g.add(bar);
+    }
+    if (s.drum) { const dr = M(cyl(s.drum, s.drum, 0.09, 10), s.acc); dr.rotation.x = Math.PI / 2; dr.position.set(0, 0.0, -L * 0.25); g.add(dr); }
     if (s.stock) { const st = M(box(0.05, 0.09, s.stock), s.acc); st.position.set(0, 0.01, 0.08 + s.stock / 2); g.add(st); }
     const grip = M(box(0.04, 0.1, 0.05), metal); grip.position.set(0, -0.055, 0.04); grip.rotation.x = 0.25; g.add(grip);
     if (s.mag) { const mg = M(box(0.035, s.mag, 0.06), metal); mg.position.set(0, -0.02 - s.mag / 2, -L * 0.3); mg.rotation.x = -0.1; g.add(mg); }
@@ -394,6 +442,94 @@ const THEMES = {
   sand:  { sky: '#e6d3ab', fog: [80, 340], ground: TEX.sand, lane: TEX.track, hemi: ['#fff1d6', '#6b5233', 1.1], sun: ['#ffe9c4', 2.7], deco: 'rocks', roof: '#a08a68' },
   snow:  { sky: '#c4ced8', fog: [45, 230], ground: TEX.snow, lane: TEX.slush, hemi: ['#e6eef8', '#5a6070', 1.15], sun: ['#f4f6ff', 1.8], deco: 'snowpine', roof: '#eef2f6', snow: true },
 };
+// Small seeded random generator so map decoration looks the same for everyone.
+function prng(seed) { let x = (seed >>> 0) || 1; return () => ((x = (x * 1664525 + 1013904223) >>> 0) / 4294967296); }
+
+// Meshes for map pieces that aren't plain boxes (collision still uses the box).
+function specialBox(b, th) {
+  const g = new THREE.Group();
+  g.position.set(b.x, 0, b.z);
+  const rnd = prng(Math.round(b.x * 31 + b.z * 17 + b.h * 7));
+  switch (b.kind) {
+    case 'hay': {
+      // Round bales lying on their side, stacked to the box size.
+      const r = Math.min(b.h / 2, 0.75), along = b.w >= b.d, len = along ? b.w : b.d, n = Math.max(1, Math.round(len / 1.6)), rows = Math.max(1, Math.round(b.h / (r * 2)));
+      for (let row = 0; row < rows; row++) for (let i = 0; i < n; i++) {
+        const bale = new THREE.Mesh(cyl(r, r, Math.min(along ? b.d : b.w, 1.6), 16), MATS.hay);
+        bale.rotation[along ? 'x' : 'z'] = Math.PI / 2;
+        const o = -len / 2 + (i + 0.5) * (len / n);
+        bale.position.set(along ? o : 0, r + row * r * 2, along ? 0 : o);
+        bale.castShadow = bale.receiveShadow = true; g.add(bale);
+      }
+      return g;
+    }
+    case 'fence': {
+      const along = b.w >= b.d, len = along ? b.w : b.d;
+      for (let i = 0; i <= Math.round(len / 1.5); i++) { const post = new THREE.Mesh(box(0.15, b.h, 0.15), MATS.fence); const o = -len / 2 + i * 1.5; post.position.set(along ? o : 0, b.h / 2, along ? 0 : o); post.castShadow = true; g.add(post); }
+      for (const y of [0.4, 0.85]) { const rail = new THREE.Mesh(box(along ? len : 0.08, 0.12, along ? 0.08 : len), MATS.fence); rail.position.y = y; rail.castShadow = true; g.add(rail); }
+      return g;
+    }
+    case 'silo': {
+      const body = new THREE.Mesh(cyl(b.w / 2, b.w / 2, b.h, 20), new THREE.MeshStandardMaterial({ color: '#b8bcc0', metalness: 0.5, roughness: 0.45 }));
+      body.position.y = b.h / 2; body.castShadow = true; g.add(body);
+      const dome = new THREE.Mesh(new THREE.SphereGeometry(b.w / 2, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#8e2f23', roughness: 0.6 }));
+      dome.position.y = b.h; g.add(dome);
+      return g;
+    }
+    case 'cliff': {
+      // Jagged rock: a box with its vertices pushed around, plus a snow cap.
+      const geo = new THREE.BoxGeometry(b.w, b.h, b.d, 4, 4, 4).toNonIndexed();
+      const pos = geo.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const y = pos.getY(i), taper = 1 - Math.max(0, (y / b.h + 0.5)) * 0.35;
+        pos.setX(i, pos.getX(i) * taper + (rnd() - 0.5) * 0.8); pos.setZ(i, pos.getZ(i) * taper + (rnd() - 0.5) * 0.8);
+        if (y > -b.h / 2 + 0.1) pos.setY(i, y + (rnd() - 0.5) * 1.2);
+      }
+      geo.computeVertexNormals();
+      const rock = new THREE.Mesh(geo, MATS.cliff); rock.position.y = b.h / 2; rock.castShadow = rock.receiveShadow = true; g.add(rock);
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(b.w * 0.66, 0.6, b.d * 0.66), new THREE.MeshStandardMaterial({ color: '#f3f6f9', roughness: 0.9 }));
+      cap.position.y = b.h + 0.1; g.add(cap);
+      return g;
+    }
+    case 'boulder': {
+      const r = new THREE.Mesh(new THREE.DodecahedronGeometry(1, 0), new THREE.MeshStandardMaterial({ color: '#777b80', roughness: 1, flatShading: true }));
+      r.scale.set(b.w / 2, b.h / 2, b.d / 2); r.position.y = b.h / 2; r.rotation.y = rnd() * 6; r.castShadow = r.receiveShadow = true; g.add(r);
+      if (th.snow) { const sn = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 6, 0, Math.PI * 2, 0, Math.PI / 3), new THREE.MeshStandardMaterial({ color: '#f3f6f9' })); sn.scale.set(b.w / 2.4, b.h / 3, b.d / 2.4); sn.position.y = b.h * 0.55; g.add(sn); }
+      return g;
+    }
+    case 'wreck': {
+      // Burned-out tank.
+      const t = makeTank(rnd() < 0.5 ? 0 : 1, 'tank');
+      t.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); o.material.color.setHex(0x2b2a28); o.material.roughness = 1; } });
+      t.userData.turret.rotation.y = 0.6 + rnd(); t.userData.gunPivot.rotation.x = -0.12;
+      t.rotation.y = b.w >= b.d ? Math.PI / 2 : 0; t.rotation.z = 0.06;
+      g.add(t); g.userData.smoke = true;
+      return g;
+    }
+    case 'pwreck': {
+      // Crashed plane: broken fuselage, a snapped wing, a tail fin.
+      const dark = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 1 });
+      const fus = new THREE.Mesh(cyl(0.6, 0.4, 5, 12), dark('#3a3d3a')); fus.rotation.set(Math.PI / 2, 0, 0.15); fus.position.set(0, 0.55, 0); fus.rotation.z = 0.3; g.add(fus);
+      const wing = new THREE.Mesh(box(4.5, 0.16, 1.7), dark('#454843')); wing.position.set(-1.6, 0.3, -0.6); wing.rotation.set(0.1, 0.4, -0.2); g.add(wing);
+      const wing2 = new THREE.Mesh(box(2.6, 0.16, 1.6), dark('#454843')); wing2.position.set(2.2, 0.15, 1.2); wing2.rotation.set(-0.1, -0.7, 0.35); g.add(wing2);
+      const fin = new THREE.Mesh(box(0.12, 1.3, 1.1), dark('#2f312e')); fin.position.set(0.4, 0.9, 2.4); fin.rotation.z = 0.5; g.add(fin);
+      for (const m of [fus, wing, wing2, fin]) { m.castShadow = true; m.receiveShadow = true; }
+      if (b.w >= b.d) g.rotation.y = Math.PI / 2;
+      g.userData.smoke = true;
+      return g;
+    }
+    case 'rubble': {
+      const mats = ['#6f6b64', '#5c5852', '#807a71', '#4d4a45'].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 1, flatShading: true }));
+      for (let i = 0; i < 14; i++) {
+        const sz = 0.3 + rnd() * 0.8, p = new THREE.Mesh(box(sz * (1 + rnd()), sz * 0.6, sz), mats[i % 4]);
+        p.position.set((rnd() - 0.5) * b.w, sz * 0.3 + rnd() * (b.h - sz * 0.3) * 0.6, (rnd() - 0.5) * b.d); p.rotation.set(rnd() * 3, rnd() * 3, rnd() * 3);
+        p.castShadow = p.receiveShadow = true; g.add(p);
+      }
+      return g;
+    }
+  }
+  return null;
+}
 const world = { id: null, group: null, flags: [], rings: [], banners: [], snow: null };
 // Builds (or reuses) the 3D battlefield for a map. Returns the compiled map.
 function buildWorld(mapId) {
@@ -401,7 +537,7 @@ function buildWorld(mapId) {
   if (world.id === map.id) return map;
   if (world.group) { scene.remove(world.group); world.group.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }
   const g = new THREE.Group();
-  Object.assign(world, { id: map.id, group: g, flags: [], rings: [], banners: [], snow: null });
+  Object.assign(world, { id: map.id, group: g, flags: [], rings: [], banners: [], snow: null, smokers: [] });
   const th = THEMES[map.theme];
   scene.background = new THREE.Color(th.sky);
   scene.fog = new THREE.Fog(th.sky, th.fog[0], th.fog[1]);
@@ -429,17 +565,38 @@ function buildWorld(mapId) {
   let ci = 0;
   const roofMat = new THREE.MeshStandardMaterial({ color: th.roof, roughness: 0.9 });
   for (const b of map.boxes) {
+    const special = specialBox(b, th);
+    if (special) { g.add(special); if (special.userData.smoke) world.smokers.push(special.position.clone()); continue; }
     const m = b.kind === 'container' ? MATS.container[ci++ % 3] : MATS[b.kind];
     const mesh = new THREE.Mesh(boxGeo(b.w, b.h, b.d, TEX_SCALE[b.kind]), m);
     mesh.position.set(b.x, b.h / 2, b.z);
     mesh.castShadow = true; mesh.receiveShadow = true;
     g.add(mesh);
-    if (b.kind === 'building' || (th.snow && b.kind !== 'wall')) {
+    if (b.kind === 'building' || b.kind === 'barn' || (th.snow && b.kind !== 'wall' && b.kind !== 'sandbag')) {
       const roof = new THREE.Mesh(box(b.w + 0.4, b.kind === 'building' ? 0.25 : 0.12, b.d + 0.4), b.kind === 'building' ? roofMat : new THREE.MeshStandardMaterial({ color: '#f2f5f8', roughness: 0.95 }));
       roof.position.set(b.x, b.h + 0.06, b.z); roof.castShadow = true; g.add(roof);
     }
   }
+  if (map.theme === 'grass') {
+    // Farmland: crop fields between the lanes.
+    const cropMat = mat(TEX.crops, { polygonOffset: true, polygonOffsetFactor: -1 });
+    TEX.crops.repeat.set(4, 3);
+    for (const [x, z, w, d] of [[-60, -44, 26, 14], [60, 44, 26, 14], [-60, 44, 26, 14], [60, -44, 26, 14], [-20, 16, 18, 10], [20, -16, 18, 10], [-75, 16, 14, 10], [75, -16, 14, 10]]) {
+      const f = new THREE.Mesh(new THREE.PlaneGeometry(w, d), cropMat); f.rotation.x = -Math.PI / 2; f.position.set(x, 0.012, z); f.receiveShadow = true; g.add(f);
+    }
+  }
   // Scenery outside the walls.
+  if (th.snow) {
+    // Mountain range around the pass.
+    const rockMat = new THREE.MeshStandardMaterial({ color: '#6f757b', roughness: 1, flatShading: true });
+    const snowMat = new THREE.MeshStandardMaterial({ color: '#f3f6f9', roughness: 0.9, flatShading: true });
+    for (let i = 0; i < 46; i++) {
+      const a = (i / 46) * Math.PI * 2, rx = map.hx + 30 + Math.random() * 50, rz = map.hz + 30 + Math.random() * 40;
+      const hgt = 35 + Math.random() * 55, rad = 18 + Math.random() * 22;
+      const mtn = new THREE.Mesh(new THREE.ConeGeometry(rad, hgt, 7), rockMat); mtn.position.set(Math.cos(a) * rx, hgt / 2 - 2, Math.sin(a) * rz); mtn.rotation.y = Math.random() * 6; g.add(mtn);
+      const cap = new THREE.Mesh(new THREE.ConeGeometry(rad * 0.38, hgt * 0.38, 7), snowMat); cap.position.set(mtn.position.x, hgt - 2 - hgt * 0.19 + 0.5, mtn.position.z); cap.rotation.y = mtn.rotation.y; g.add(cap);
+    }
+  }
   if (th.deco === 'rocks') {
     const rockMat = new THREE.MeshStandardMaterial({ color: '#b08458', roughness: 1, flatShading: true });
     const duneMat = new THREE.MeshStandardMaterial({ color: '#d6b67e', roughness: 1 });
@@ -475,7 +632,34 @@ function buildWorld(mapId) {
       const b = makeFlag(t); b.position.set((t ? 1 : -1) * (map.spawn[1] + 2), 0, z); b.scale.setScalar(1.6); g.add(b);
       world.banners.push(b);
     }
+    // Air base behind the wall: runway, hangars, control tower.
+    const A = map.air[t], sx = t ? 1 : -1, rl = A.z1 - A.z0;
+    const runway = new THREE.Mesh(new THREE.PlaneGeometry(16, rl), new THREE.MeshStandardMaterial({ color: '#3b3d40', roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -2 }));
+    runway.rotation.x = -Math.PI / 2; runway.position.set(A.x, 0.02, (A.z0 + A.z1) / 2); runway.receiveShadow = true; g.add(runway);
+    for (let z = A.z0 + 8; z < A.z1 - 4; z += 9) {
+      const dash = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 4.5), new THREE.MeshBasicMaterial({ color: '#e8e8e8' }));
+      dash.rotation.x = -Math.PI / 2; dash.position.set(A.x, 0.04, z); g.add(dash);
+    }
+    const apron = new THREE.Mesh(new THREE.PlaneGeometry(22, 30), new THREE.MeshStandardMaterial({ color: '#55585b', roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -1 }));
+    apron.rotation.x = -Math.PI / 2; apron.position.set(A.x + sx * 17, 0.015, A.z0 + 14); g.add(apron);
+    for (const hz of [A.z0 + 34, A.z0 + 58]) {
+      const hangar = new THREE.Mesh(new THREE.CylinderGeometry(7, 7, 14, 16, 1, false, 0, Math.PI), new THREE.MeshStandardMaterial({ color: '#7d8178', metalness: 0.3, roughness: 0.6, side: THREE.DoubleSide }));
+      hangar.rotation.z = Math.PI / 2; hangar.rotation.y = Math.PI / 2; hangar.position.set(A.x + sx * 24, 0, hz); hangar.castShadow = true; g.add(hangar);
+    }
+    const tower = M(box(4, 12, 4), '#8d8a80'); tower.position.set(A.x + sx * 22, 6, A.z0 + 80 > A.z1 ? A.z1 - 10 : A.z0 + 80); g.add(tower);
+    const cab = M(box(5.5, 3, 5.5), '#6fa3c4', { metalness: 0.5, roughness: 0.2 }); cab.position.set(tower.position.x, 13.5, tower.position.z); g.add(cab);
+    const sock = makeFlag(t); sock.position.set(A.x - sx * 12, 0, A.z0 + 20); g.add(sock); world.banners.push(sock);
+    // Outposts: forward spawn points (sandbags + team flag).
+    for (const o of map.outposts[t]) {
+      for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * Math.PI * 2;
+        if (Math.abs(a - (t ? Math.PI : 0)) < 0.5) continue; // opening toward the front
+        const bag = M(box(1.4, 0.7, 0.7), '#a38b5c'); bag.position.set(o.x + Math.cos(a) * 4, 0.35, o.z + Math.sin(a) * 4); bag.rotation.y = -a + Math.PI / 2; g.add(bag);
+      }
+      const f = makeFlag(t); f.position.set(o.x, 0, o.z); g.add(f); world.banners.push(f);
+    }
     for (const pd of map.pads[t]) {
+      if (pd.air) continue;
       const big = pd.type === 'plane';
       const slab = new THREE.Mesh(box(big ? 11 : 7, 0.06, big ? 11 : 7), new THREE.MeshStandardMaterial({ color: '#6b6b66', roughness: 0.9 }));
       slab.position.set(pd.x, 0.03, pd.z); slab.receiveShadow = true; g.add(slab);
@@ -546,6 +730,8 @@ function updateFx(dt) {
     s.position.y += u.rise * dt;
   }
   fx.shake *= Math.pow(0.02, dt);
+  // Wrecks smoulder.
+  for (const p of world.smokers || []) if (Math.random() < dt * 1.2) sprite(smokeTex, p.clone().add(new THREE.Vector3((Math.random() - 0.5) * 2, 1.5, (Math.random() - 0.5) * 2)), 1.2, 3, { color: '#3a3836', opacity: 0.45, grow: 3, rise: 1.6 });
   if (world.snow) {
     const pos = world.snow.geometry.attributes.position, c = camera.position;
     world.snow.position.set(Math.round(c.x / 4) * 4, 0, Math.round(c.z / 4) * 4);
@@ -612,7 +798,7 @@ const Snd = {
     const o = this.out(vol, pan);
     const P = {
       pistol: [0.12, 3200, 0.55, 150], rifle: [0.17, 2500, 0.65, 120], smg: [0.1, 3600, 0.45, 160], shotgun: [0.38, 1500, 0.95, 85],
-      dmr: [0.26, 2200, 0.75, 110], sniper: [0.65, 1300, 1, 70], lmg: [0.15, 2100, 0.65, 110], rocket: [0.55, 700, 0.6, 60],
+      dmr: [0.26, 2200, 0.75, 110], sniper: [0.65, 1300, 1, 70], lmg: [0.15, 2100, 0.65, 110], rocket: [0.55, 700, 0.6, 60], gl: [0.22, 900, 0.55, 95],
     }[kind] || [0.15, 2500, 0.6, 120];
     this.noise(o, P[0], 'lowpass', P[1] * far, P[2]);
     this.thump(o, P[3] * 1.6, P[3] * 0.5, Math.min(0.25, P[0]), P[2] * 0.7);
@@ -650,6 +836,7 @@ const net = {
       if (type === 'in') m.input('me', data);
       else if (type === 'shot') m.shot('me', data);
       else if (type === 'enter') m.enterVehicle('me', data);
+      else if (type === 'deploy') m.deploy('me', data && data.veh, data && data.spawn, data && data.role);
       else if (type === 'exit') m.exitVehicle('me');
       else if (type === 'crash') m.crash('me');
       else if (type === 'order') { const e = m.byCid('me'); if (e) m.order(e.team, data); }
@@ -658,18 +845,18 @@ const net = {
   },
 };
 function syncProfile() {
-  if (socket && socket.connected) socket.emit('profile', { name: profile.name, level: FL.levelFor(profile.xp), primary: profile.primary });
+  if (socket && socket.connected) socket.emit('profile', { name: profile.name, level: FL.levelFor(profile.xp), primary: profile.primary, secondary: profile.secondary });
 }
 
 // ======================= Game state =======================
 const G = {
   active: false, mode: 'ctf', team: 0, myId: 0, roster: new Map(), snaps: [], offset: null, views: new Map(),
   stats: new Map(), score: [0, 0], timeLeft: 0, flags: null, over: false, paused: false, alive: false, deadAt: 0, killer: null,
-  lastFired: new Map(), feed: [], scoreboard: false, endData: null, map: null, vviews: new Map(), cp: [0, 0], ord: ['attack', 'attack'], rc: [0, 0],
+  lastFired: new Map(), feed: [], scoreboard: false, endData: null, earn: {}, streak: 0, crates: [], map: null, vviews: new Map(), cp: [0, 0], ord: ['attack', 'attack'], rc: [0, 0],
 };
 const P = { x: 0, y: 0, z: 0, vx: 0, vz: 0, vy: 0, yaw: 0, pitch: 0, onGround: true, ads: 0, bob: 0, sendT: 0, crouch: false, cro: 0, slideT: 0, wasSprint: false, sprintK: 0, veh: null, chute: false };
 const SLIDE = 0.7;
-const Wp = { slots: ['carbine', 'pistol'], cur: 0, mag: {}, reloadEnd: 0, nextFire: 0, held: false, fired: false, bloom: 0, recoil: 0, kick: 0, swapEnd: 0 };
+const Wp = { slots: ['carbine', 'pistol'], cur: 0, mag: {}, reloadEnd: 0, nextFire: 0, held: false, fired: false, bloom: 0, recoil: 0, kick: 0, swapEnd: 0, burstLeft: 0, spinT: 0 };
 const curW = () => Wp.slots[Wp.cur];
 
 const input = { keys: new Set(), fire: false, aim: false, locked: false, mx: 0, my: 0, stick: { x: 0, y: 0 }, touchAim: false, touchCrouch: false, touchSprint: false };
@@ -679,7 +866,8 @@ function enterGame(mode, team, mapId) {
   clearGameObjects();
   Object.assign(G, { active: true, mode, team, map, myId: 0, roster: new Map(), snaps: [], offset: null, stats: new Map(), score: [0, 0], flags: null, over: false, paused: false, alive: false, killer: null, feed: [], endData: null, cp: [0, 0], rc: [0, 0] });
   P.veh = null; P.chute = false;
-  Wp.slots = [profile.primary, 'pistol']; Wp.cur = 0; Wp.reloadEnd = 0; Wp.nextFire = 0; Wp.recoil = 0; Wp.bloom = 0;
+  G.earn = {}; G.streak = 0; G.bestStreak = 0; G.crates = [];
+  Wp.slots = [profile.primary, profile.secondary || 'pistol']; Wp.cur = 0; Wp.reloadEnd = 0; Wp.nextFire = 0; Wp.recoil = 0; Wp.bloom = 0; Wp.burstLeft = 0; Wp.spinT = 0;
   for (const w of Wp.slots) Wp.mag[w] = WEAPONS[w].mag;
   for (const r of world.rings || []) r.visible = mode === 'ctf';
   for (const f of world.flags) f.visible = mode === 'ctf';
@@ -702,7 +890,6 @@ function enterGame(mode, team, mapId) {
   }[mode];
   centerMsg(intro[0], intro[1] + ' · ' + map.name, 4);
   Snd.horn(true);
-  if (!isTouch) requestLock();
 }
 
 function clearGameObjects() {
@@ -712,6 +899,8 @@ function clearGameObjects() {
   G.vviews.clear();
   for (const r of fx.rockets.values()) scene.remove(r);
   fx.rockets.clear();
+  for (const m of crateMeshes.values()) scene.remove(m);
+  crateMeshes.clear();
 }
 
 function exitGame() {
@@ -727,6 +916,7 @@ function exitGame() {
 }
 
 function leaveMatch() {
+  if (!G.over) { const r = bankMatch(false); saveProfile(); if (r.total) toast(`Banked ${r.total} coins from this match`); }
   if (!local && socket) socket.emit('leaveMatch');
   exitGame();
 }
@@ -736,7 +926,7 @@ function startTraining(mode) {
   const m = new FL.Match({ mode, map: profile.mapPref !== 'any' ? profile.mapPref : null, broadcast: (t, d) => onGame(t, d), send: (cid, t, d) => onGame(t, d) });
   local = { match: m, timer: 0 };
   onGame('joined', { mode, team: 0, map: m.map.id });
-  const e = m.addHuman('me', profile.name, 0, profile.primary);
+  const e = m.addHuman('me', profile.name, 0, profile.primary, null, profile.secondary);
   onGame('you', { id: e.id, team: 0 });
   local.timer = setInterval(() => { if (local && !local.match.over) local.match.tick(FL.TICK); }, FL.TICK * 1000);
 }
@@ -745,6 +935,7 @@ function onGame(type, d) {
   switch (type) {
     case 'joined': enterGame(d.mode, d.team, d.map); break;
     case 'veh': onVehMsg(d); break;
+    case 'deploy': showDeploy(d); break;
     case 'you': G.myId = d.id; G.team = d.team; break;
     case 'spawn':
       Object.assign(P, { x: d.x, y: d.y, z: d.z, yaw: d.yaw, pitch: 0, vx: 0, vz: 0, vy: 0 });
@@ -752,13 +943,14 @@ function onGame(type, d) {
       for (const w of Wp.slots) Wp.mag[w] = WEAPONS[w].mag;
       Wp.reloadEnd = 0;
       $('deadScr').classList.add('hidden');
+      $('deploy').classList.add('hidden'); G.deploying = false;
       break;
     case 'roster': onRoster(d); break;
     case 'snap': onSnap(d); break;
     case 'end': onEnd(d); break;
   }
 }
-if (socket) for (const t of ['joined', 'you', 'spawn', 'roster', 'snap', 'end', 'veh']) socket.on(t, (d) => { if (!local) onGame(t, d); });
+if (socket) for (const t of ['joined', 'you', 'spawn', 'roster', 'snap', 'end', 'veh', 'deploy']) socket.on(t, (d) => { if (!local) onGame(t, d); });
 
 function onRoster(list) {
   const ids = new Set();
@@ -787,6 +979,7 @@ function onSnap(s) {
   s.map = new Map(s.e.map((a) => [a[0], a]));
   s.vmap = new Map((s.v || []).map((a) => [a[0], a]));
   if (s.cp) { G.cp = s.cp; G.ord = s.ord; G.rc = s.rc; }
+  G.crates = s.cr || [];
   const off = s.t - t;
   G.offset = G.offset === null || Math.abs(off - G.offset) > 1 ? off : lerp(G.offset, off, 0.05);
   G.snaps.push(s);
@@ -832,16 +1025,30 @@ function handleEvent(ev) {
     }
     case 'r': {
       const v = G.views.get(ev.id);
-      if (v && ev.id !== me && ev.w !== 'bomb') { const sp = Snd.spatial(muzzleOf(v)); Snd.gun(ev.w === 'vcannon' ? 'cannon' : 'rocket', sp.d, sp.pan); }
+      if (v && ev.id !== me && !(FL.WEAPONS[ev.w] || {}).vel) { const sp = Snd.spatial(muzzleOf(v)); Snd.gun(/cannon/.test(ev.w) ? 'cannon' : ev.w === 'gl' ? 'gl' : 'rocket', sp.d, sp.pan); }
       if (v) G.lastFired.set(ev.id, now());
       break;
     }
     case 'x': explosion(ev.p, ev.r); break;
-    case 'vx': explosion(ev.p, 9); if (ev.v === (P.veh && P.veh.id)) P.veh = null; break;
+    case 'vx':
+      if (ev.fall) { explosion(ev.p, 3); if (G.vviews.get(ev.v) && G.vviews.get(ev.v).team !== G.team && ev.a === me) popup('PLANE SHOT DOWN!'); }
+      else explosion(ev.p, ev.impact ? 11 : 9);
+      if (ev.v === (P.veh && P.veh.id)) P.veh = null;
+      if (ev.a === me) { const vv = G.vviews.get(ev.v); if (vv && vv.team !== G.team) { earn('veh', 40, 'VEHICLE DESTROYED'); questEvent('vehkill'); } }
+      break;
+    case 'cs': popup('SUPPLY CRATE DROPPED'); break;
+    case 'pk':
+      if (ev.id === me) {
+        earn('crates', 50, 'SUPPLY CRATE');
+        questEvent('crate');
+        for (const w of Wp.slots) Wp.mag[w] = WEAPONS[w].mag;
+        Snd.tone(660, 990, 0.2, 0.15, 'triangle');
+      }
+      break;
     case 'vd': if (ev.a === me) hitmark(false); break;
     case 'rc': {
       const R = FL.RECRUITS[ev.r];
-      if (ev.t === G.team) popup('RECRUITED: ' + R.name.toUpperCase());
+      if (ev.t === G.team) { popup('RECRUITED: ' + R.name.toUpperCase()); questEvent('recruit'); }
       else if (R.veh) centerMsg('ENEMY ' + (R.veh === 'tank' ? 'TANK' : 'BOMBER') + ' INCOMING', 'Get a rocket trooper on it', 2.5);
       if (G.mode === 'duel') renderRecruitBar();
       break;
@@ -861,8 +1068,23 @@ function handleEvent(ev) {
       if (ev.a === me && ev.v !== me) {
         popup(`+${ev.h ? 125 : 100}  ${ev.h ? 'HEADSHOT · ' : ''}ELIMINATED ${nameOf(ev.v).toUpperCase()}`);
         Snd.kill();
+        const vv = G.views.get(ev.v), dist = vv ? Math.hypot(vv.x - P.x, vv.z - P.z) : 0;
+        const W = WEAPONS[ev.w] || {};
+        earn('kills', 10);
+        if (ev.h) { earn('heads', 5); questEvent('head'); }
+        G.streak++; G.bestStreak = Math.max(G.bestStreak, G.streak);
+        if (G.streak === 5) earn('streak', 25, 'KILLSTREAK ×5');
+        if (G.streak === 10) earn('streak', 75, 'KILLSTREAK ×10');
+        if (G.streak === 15) earn('streak', 150, 'KILLSTREAK ×15');
+        questEvent('streak', G.streak);
+        questEvent('kill', 1, { cls: W.hidden ? 'Vehicle' : W.cls });
+        if (W.hidden) questEvent('vkill');
+        if (dist >= 60) questEvent('long');
+        if (P.crouch && !P.veh) questEvent('duck');
+        const r = G.roster.get(ev.v);
+        if (r && r.c && G.mode === 'duel') earn('cmdr', 60, 'COMMANDER DOWN');
       }
-      if (ev.v === me) G.killer = { id: ev.a, w: ev.w, h: ev.h };
+      if (ev.v === me) { G.killer = { id: ev.a, w: ev.w, h: ev.h }; G.streak = 0; questEvent('death'); }
       const v = G.views.get(ev.v);
       if (v) v.deadAt = now();
       break;
@@ -881,11 +1103,12 @@ function flagEvent(ev) {
   } else if (ev.a === 'cap') {
     centerMsg(mine ? 'ENEMY CAPTURED YOUR FLAG' : 'FLAG CAPTURED!', `${who} scored`, 3);
     Snd.horn(!mine);
-    if (ev.id === G.myId) popup('+500  FLAG CAPTURE');
+    if (ev.id === G.myId) { popup('+500  FLAG CAPTURE'); earn('caps', 60); questEvent('cap'); }
   } else if (ev.a === 'drop') {
     centerMsg(mine ? 'YOUR FLAG WAS DROPPED' : 'ENEMY FLAG DROPPED', mine ? 'Touch it to return it' : 'Grab it!', 2);
   } else if (ev.a === 'ret') {
     centerMsg(mine ? 'YOUR FLAG RETURNED' : 'ENEMY FLAG RETURNED', '', 1.8);
+    if (ev.id === G.myId) earn('ret', 15, 'FLAG RETURNED');
   }
 }
 
@@ -947,6 +1170,7 @@ function updateViews(dt, t) {
     if (v.firing && v.alive && v.id !== G.myId && Math.random() < 0.5) sprite(glowTex, muzzleOf(v), 0.45, 0.04, { add: true });
   }
   updateVehicleViews(a, b, k, dt, t);
+  updateCrates(t);
   // Flags
   if (G.mode === 'ctf' && G.flags) {
     G.flags.forEach((f, i) => {
@@ -972,17 +1196,19 @@ function updateViews(dt, t) {
     const kind = FL.WEAPON_IDS[r[7]];
     if (!m) {
       m = new THREE.Group();
-      if (kind === 'bomb') {
+      if (kind === 'gl') {
+        m.add(M(new THREE.SphereGeometry(0.09, 10, 8), '#3d4a2a'));
+      } else if (kind === 'bomb' || kind === 'salvo') {
         const body = M(cyl(0.22, 0.22, 1.1, 10), '#3a3d32'); body.rotation.x = Math.PI / 2; m.add(body);
         const fin = M(box(0.7, 0.05, 0.3), '#3a3d32'); fin.position.z = 0.6; m.add(fin);
       } else {
-        const body = M(cyl(0.06, 0.06, 0.5, 8), kind === 'vcannon' ? '#c8a040' : '#5a5a4a'); body.rotation.x = Math.PI / 2; m.add(body);
+        const body = M(cyl(0.06, 0.06, 0.5, 8), /cannon/.test(kind) ? '#c8a040' : '#5a5a4a'); body.rotation.x = Math.PI / 2; m.add(body);
         const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false })); glow.scale.setScalar(kind === 'vcannon' ? 1.2 : 0.8); glow.position.z = 0.3; m.add(glow);
       }
       m.userData.kind = kind;
       scene.add(m); fx.rockets.set(r[0], m);
     }
-    const grav = kind === 'bomb' ? FL.WEAPONS.bomb.grav : 0;
+    const grav = (FL.WEAPONS[kind] && FL.WEAPONS[kind].grav) || 0;
     m.position.set(r[1] + r[4] * age, r[2] + r[5] * age - 0.5 * grav * age * age, r[3] + r[6] * age);
     m.lookAt(m.position.x + r[4], m.position.y + r[5] - grav * age, m.position.z + r[6]);
     if (kind === 'rocket' && Math.random() < 0.6) sprite(smokeTex, m.position, 0.6, 0.8, { color: '#bdbdbd', opacity: 0.5, grow: 1.4, rise: 0.4 });
@@ -1015,7 +1241,7 @@ function buildViewmodel() {
   g.add(gun);
   const sleeveR = M(box(0.1, 0.1, 0.42), st.cloth); sleeveR.position.set(0.05, -0.1, 0.22); sleeveR.rotation.x = 0.3; g.add(sleeveR);
   const handR = M(box(0.08, 0.09, 0.1), '#c99573'); handR.position.set(0.0, -0.06, 0.04); g.add(handR);
-  const fwd = curW() === 'pistol' ? -0.1 : curW() === 'rocket' ? -0.45 : -GUNSPEC[curW()].L * 0.65;
+  const fwd = WEAPONS[curW()].slot === 'secondary' ? -0.1 : curW() === 'rocket' ? -0.45 : -GUNSPEC[curW()].L * 0.65;
   const sleeveL = M(box(0.1, 0.1, 0.5), st.cloth); sleeveL.position.set(-0.14, -0.12, fwd + 0.25); sleeveL.rotation.set(0.25, -0.5, 0); g.add(sleeveL);
   const handL = M(box(0.08, 0.08, 0.1), '#c99573'); handL.position.set(-0.03, -0.035, fwd); g.add(handL);
   const flash = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }));
@@ -1029,8 +1255,8 @@ function buildViewmodel() {
 
 // ======================= Vehicles =======================
 const CAMO = [{ hull: '#4f6274', dark: '#36444f' }, { hull: '#6e5a3e', dark: '#4c3e2a' }];
-function makeTank(team) {
-  const c = CAMO[team], g = new THREE.Group();
+function makeTank(team, type = 'tank') {
+  const c = CAMO[team], g = new THREE.Group(), heavy = type === 'htank', light = type === 'ltank';
   const hull = M(box(3.4, 1.1, 5.2), c.hull); hull.position.y = 0.95; g.add(hull);
   const glacis = M(box(3.3, 0.5, 1.2), c.hull); glacis.position.set(0, 1.2, -2.6); glacis.rotation.x = -0.5; g.add(glacis);
   for (const sx of [-1.65, 1.65]) {
@@ -1043,14 +1269,22 @@ function makeTank(team) {
   const hatch = M(cyl(0.42, 0.42, 0.18, 14), c.hull); hatch.position.set(0.5, 0.92, 0.4); turret.add(hatch);
   const gunPivot = new THREE.Group(); gunPivot.position.set(0, 0.45, -1.2); turret.add(gunPivot);
   const mantlet = M(box(0.9, 0.6, 0.5), c.dark); gunPivot.add(mantlet);
-  const barrel = M(cyl(0.12, 0.14, 3.3, 10), '#2a2c2e'); barrel.rotation.x = Math.PI / 2; barrel.position.z = -1.8; gunPivot.add(barrel);
+  const barrel = M(cyl(light ? 0.08 : heavy ? 0.17 : 0.12, light ? 0.1 : heavy ? 0.19 : 0.14, light ? 3.6 : 3.3, 10), '#2a2c2e'); barrel.rotation.x = Math.PI / 2; barrel.position.z = -1.8; gunPivot.add(barrel);
+  if (heavy) {
+    for (const sx of [-1.75, 1.75]) { const sk = M(box(0.12, 0.7, 5.4), c.dark); sk.position.set(sx * 1.08, 0.9, 0); g.add(sk); }
+    const bustle = M(box(2.0, 0.6, 1.0), c.dark); bustle.position.set(0, 0.45, 1.6); turret.add(bustle);
+  }
+  if (light) { const ant = M(cyl(0.02, 0.02, 1.6, 4), '#222'); ant.position.set(-0.8, 1.6, 0.8); turret.add(ant); }
   const brake = M(cyl(0.2, 0.2, 0.35, 10), '#2a2c2e'); brake.rotation.x = Math.PI / 2; brake.position.z = -3.4; gunPivot.add(brake);
   const muzzle = new THREE.Object3D(); muzzle.position.z = -3.65; gunPivot.add(muzzle);
+  g.scale.setScalar(FL.VEHICLES[type].scale || 1);
   g.userData = { turret, gunPivot, muzzle };
   return g;
 }
-function makePlane(team) {
+function makePlane(team, type = 'plane') {
+  if (type === 'jet') return makeJet(team);
   const c = CAMO[team], g = new THREE.Group(), body = new THREE.Group(); g.add(body);
+  if (type === 'bomber') body.scale.setScalar(1.45);
   const fus = M(cyl(0.6, 0.35, 7, 14), c.hull); fus.rotation.x = Math.PI / 2; body.add(fus);
   const nose = M(cyl(0.45, 0.6, 0.8, 14), '#2a2c2e'); nose.rotation.x = Math.PI / 2; nose.position.z = -3.8; body.add(nose);
   const canopy = M(new THREE.SphereGeometry(0.5, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2), '#9fc3d8', { metalness: 0.6, roughness: 0.15 }); canopy.position.set(0, 0.45, -0.6); canopy.scale.set(0.9, 0.9, 1.8); body.add(canopy);
@@ -1070,7 +1304,26 @@ function makePlane(team) {
   g.userData = { body, prop, muzzle };
   return g;
 }
-function makeVehicle(type, team) { return type === 'tank' ? makeTank(team) : makePlane(team); }
+function makeJet(team) {
+  const c = CAMO[team], g = new THREE.Group(), body = new THREE.Group(); g.add(body);
+  const fus = M(cyl(0.5, 0.45, 7.5, 12), '#7f8a93'); fus.rotation.x = Math.PI / 2; body.add(fus);
+  const nose = M(new THREE.ConeGeometry(0.5, 1.6, 12), '#5d666e'); nose.rotation.x = -Math.PI / 2; nose.position.z = -4.5; body.add(nose);
+  const canopy = M(new THREE.SphereGeometry(0.45, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), '#9fc3d8', { metalness: 0.6, roughness: 0.15 }); canopy.position.set(0, 0.4, -1.8); canopy.scale.set(0.9, 0.9, 2.2); body.add(canopy);
+  const wingShape = new THREE.Shape(); wingShape.moveTo(0, -1.5); wingShape.lineTo(4.2, 1.6); wingShape.lineTo(4.2, 2.3); wingShape.lineTo(0, 2.3); wingShape.closePath();
+  for (const sx of [1, -1]) {
+    const w = new THREE.Mesh(new THREE.ExtrudeGeometry(wingShape, { depth: 0.12, bevelEnabled: false }), new THREE.MeshStandardMaterial({ color: '#76818a', roughness: 0.6 }));
+    w.rotation.x = Math.PI / 2; w.scale.x = sx; w.position.set(0, 0, -0.2); w.castShadow = true; body.add(w);
+    const r = new THREE.Mesh(new THREE.CircleGeometry(0.4, 20), new THREE.MeshBasicMaterial({ color: TEAM_HEX[team] })); r.rotation.x = -Math.PI / 2; r.position.set(sx * 2.4, 0.08, 1.2); body.add(r);
+  }
+  const fin = M(box(0.1, 1.5, 1.4), c.dark); fin.position.set(0, 0.8, 3.1); fin.rotation.x = 0.35; body.add(fin);
+  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: '#ffb060', blending: THREE.AdditiveBlending, transparent: true, depthWrite: false })); glow.scale.setScalar(1.4); glow.position.z = 3.9; body.add(glow);
+  const muzzle = new THREE.Object3D(); muzzle.position.set(0, -0.3, -5.2); body.add(muzzle);
+  g.rotation.order = 'YXZ';
+  g.userData = { body, prop: new THREE.Group(), muzzle };
+  return g;
+}
+const isPlane = (type) => FL.VEHICLES[type].kind === 'plane';
+function makeVehicle(type, team) { return isPlane(type) ? makePlane(team, type) : makeTank(team, type); }
 
 // Remote (and own) vehicles from snapshots.
 function updateVehicleViews(a, b, k, dt, t) {
@@ -1082,6 +1335,7 @@ function updateVehicleViews(a, b, k, dt, t) {
     let v = G.vviews.get(id);
     if (!v) {
       v = { id, type, team, model: makeVehicle(type, team), wreck: false };
+      v.model.userData.type = type;
       scene.add(v.model); G.vviews.set(id, v);
     }
     const teleport = Math.hypot(vb[3] - va[3], vb[5] - va[5]) > 20;
@@ -1089,13 +1343,13 @@ function updateVehicleViews(a, b, k, dt, t) {
     Object.assign(v, {
       x: lerp(va[3], vb[3], kk), y: lerp(va[4], vb[4], kk), z: lerp(va[5], vb[5], kk),
       yaw: angLerp(va[6], vb[6], kk), tyaw: angLerp(va[7], vb[7], kk), tp: lerp(va[8], vb[8], kk), roll: lerp(va[9], vb[9], kk),
-      hp: vb[10], driver: vb[11], alive: !!vb[12],
+      hp: vb[10], driver: vb[11], alive: !!vb[12], falling: !!vb[13],
     });
     const mine = P.veh && P.veh.id === id;
     if (mine) Object.assign(v, { x: P.veh.x, y: P.veh.y, z: P.veh.z, yaw: P.veh.yaw, tyaw: P.veh.tyaw, tp: P.veh.tp, roll: P.veh.roll, driver: G.myId });
     const m = v.model, u = m.userData;
     m.position.set(v.x, v.y, v.z);
-    if (type === 'tank') {
+    if (!isPlane(type)) {
       m.rotation.y = v.yaw;
       u.turret.rotation.y = v.tyaw - v.yaw;
       u.gunPivot.rotation.x = v.tp;
@@ -1104,12 +1358,43 @@ function updateVehicleViews(a, b, k, dt, t) {
       m.position.y = v.y + 1.1;
       if (v.driver || v.y > 1) u.prop.rotation.z += dt * 40;
     }
+    if (v.model.userData.type !== type) { scene.remove(m); v.model = makeVehicle(type, team); v.model.userData.type = type; scene.add(v.model); v.type = type; continue; }
     if (!v.alive && !v.wreck) { v.wreck = true; m.traverse((o) => { if (o.isMesh && o.material.color) { o.material = o.material.clone(); o.material.color.multiplyScalar(0.25); } }); }
-    if (v.alive && v.wreck) { scene.remove(m); v.model = makeVehicle(type, team); scene.add(v.model); v.wreck = false; }
-    if (!v.alive && Math.random() < 0.15) sprite(smokeTex, new THREE.Vector3(v.x, v.y + 1.5, v.z), 1.5, 2, { color: '#2e2c2a', opacity: 0.6, grow: 3, rise: 2 });
+    if (v.alive && v.wreck) { scene.remove(m); v.model = makeVehicle(type, team); v.model.userData.type = type; scene.add(v.model); v.wreck = false; }
+    if (v.falling) {
+      // Shot down: on fire, trailing black smoke.
+      const p = new THREE.Vector3(v.x, v.y + 1.2, v.z);
+      for (let i = 0; i < 2; i++) sprite(glowTex, p.clone().add(new THREE.Vector3((Math.random() - 0.5) * 2, (Math.random() - 0.5), (Math.random() - 0.5) * 2)), 1.6 + Math.random(), 0.25, { add: true, color: Math.random() < 0.5 ? '#ff8a2a' : '#ffcc55', grow: 1 });
+      sprite(smokeTex, p, 1.6, 2.4, { color: '#1e1c1a', opacity: 0.8, grow: 4, rise: 0.6 });
+    } else if (!v.alive && Math.random() < 0.15) sprite(smokeTex, new THREE.Vector3(v.x, v.y + 1.5, v.z), 1.5, 2, { color: '#2e2c2a', opacity: 0.6, grow: 3, rise: 2 });
     else if (v.alive && v.hp < FL.VEHICLES[type].hp * 0.35 && Math.random() < 0.2) sprite(smokeTex, new THREE.Vector3(v.x, v.y + 1.6, v.z), 0.8, 1.2, { color: '#3a3a3a', opacity: 0.5, grow: 1.5, rise: 1.5 });
   }
   for (const [id, v] of G.vviews) if (!seen.has(id)) { scene.remove(v.model); G.vviews.delete(id); }
+}
+
+const crateTex = canvasTex(128, (g, s) => {
+  g.fillStyle = '#3f6b3a'; g.fillRect(0, 0, s, s);
+  g.strokeStyle = '#2a4626'; g.lineWidth = 10; g.strokeRect(5, 5, s - 10, s - 10);
+  g.fillStyle = '#f4f4f4'; g.fillRect(s * 0.4, s * 0.2, s * 0.2, s * 0.6); g.fillRect(s * 0.2, s * 0.4, s * 0.6, s * 0.2);
+});
+const crateMeshes = new Map();
+function updateCrates(t) {
+  const seen = new Set();
+  for (const [id, x, z] of G.crates) {
+    seen.add(id);
+    let m = crateMeshes.get(id);
+    if (!m) {
+      m = new THREE.Group();
+      const c = new THREE.Mesh(box(1, 1, 1), new THREE.MeshStandardMaterial({ map: crateTex, roughness: 0.8 })); c.castShadow = true; c.position.y = 0.7; m.add(c);
+      const beam = new THREE.Mesh(cyl(0.35, 0.35, 40, 10, true), new THREE.MeshBasicMaterial({ color: '#ffd45a', transparent: true, opacity: 0.25, blending: THREE.AdditiveBlending, depthWrite: false }));
+      beam.position.y = 20; m.add(beam);
+      m.userData.crate = c;
+      scene.add(m); crateMeshes.set(id, m);
+    }
+    m.position.set(x, 0, z);
+    m.userData.crate.rotation.y = t * 1.2; m.userData.crate.position.y = 0.7 + Math.sin(t * 2.5) * 0.12;
+  }
+  for (const [id, m] of crateMeshes) if (!seen.has(id)) { scene.remove(m); crateMeshes.delete(id); }
 }
 
 function vehMuzzle(v) {
@@ -1129,10 +1414,13 @@ function onVehMsg(d) {
     return;
   }
   P.veh = { id: d.id, type: d.type, x: d.x, y: d.y, z: d.z, yaw: d.yaw, tyaw: d.tyaw, tp: d.tp || 0, roll: 0, speed: d.speed || 0, nextMain: 0, nextAlt: 0 };
-  P.yaw = d.type === 'plane' ? d.yaw : d.tyaw; P.pitch = d.type === 'plane' ? d.tp || 0 : 0;
+  P.yaw = isPlane(d.type) ? d.yaw : d.tyaw; P.pitch = isPlane(d.type) ? d.tp || 0 : 0;
   input.fire = false; input.aim = false;
   $('vehHud').classList.remove('hidden');
-  centerMsg(FL.VEHICLES[d.type].name.toUpperCase(), d.type === 'tank' ? 'W/S drive · A/D turn · Mouse aims · Left click cannon · Right click MG · E exit' : 'Mouse steers · W/S throttle · Left click guns · Right click / Space bomb · E bail out', 3.5);
+  const hint = isTouch
+    ? (!isPlane(d.type) ? 'Stick drives · drag to aim · FIRE cannon · hold ALT for machine gun' : 'Take-off is automatic · stick or drag to steer · FIRE guns · ALT for bombs/rockets')
+    : (!isPlane(d.type) ? 'W/S drive · A/D turn · Mouse aims · Left click cannon · Right click MG · E exit' : 'Take-off is automatic · Mouse steers · W/S throttle · Left click guns · Right click / Space bomb · E bail out');
+  centerMsg(FL.VEHICLES[d.type].name.toUpperCase(), hint, 4);
   Snd.tone(180, 120, 0.4, 0.15, 'sawtooth');
 }
 
@@ -1142,7 +1430,7 @@ function nearestVehicle() {
     if (!v.alive || v.team !== G.team) continue;
     if (v.driver) { const r = G.roster.get(v.driver); if (!r || !r.bot) continue; }
     const d = Math.hypot(v.x - P.x, v.z - P.z);
-    if (d < (v.type === 'plane' ? 7 : 5.5) && Math.abs(v.y - P.y) < 4 && d < bd) { bd = d; best = v; }
+    if (d < (isPlane(v.type) ? 7 : 5.5) && Math.abs(v.y - P.y) < 4 && d < bd) { bd = d; best = v; }
   }
   return best;
 }
@@ -1151,7 +1439,10 @@ function toggleVehicle() {
   if (!G.alive || G.over) return;
   if (P.veh) { net.send('exit'); return; }
   const v = nearestVehicle();
-  if (v) net.send('enter', v.id);
+  if (!v) return;
+  const need = FL.roleFor(FL.VEHICLES[v.type].kind);
+  if (need !== G.kit) { toast(`Only the ${FL.ROLES[need].name} role can use that`); return; }
+  net.send('enter', v.id);
 }
 
 function crashVehicle() {
@@ -1164,9 +1455,12 @@ function crashVehicle() {
 // Drive / fly your own vehicle. The client moves it; the server trusts and relays it.
 function updateDrive(dt, controlling) {
   const pv = P.veh, V = FL.VEHICLES[pv.type], k = input.keys, t = now(), map = G.map;
-  const thr = controlling ? (k.has('KeyW') ? 1 : 0) - (k.has('KeyS') ? 1 : 0) - input.stick.y : 0;
+  const plane = isPlane(pv.type);
+  const keysThr = controlling ? (k.has('KeyW') ? 1 : 0) - (k.has('KeyS') ? 1 : 0) : 0;
+  // In a plane the on-screen stick flies (up/down = climb/dive); on the ground it drives.
+  const thr = plane ? keysThr : controlling ? keysThr - input.stick.y : 0;
   const turn = controlling ? (k.has('KeyA') ? 1 : 0) - (k.has('KeyD') ? 1 : 0) - input.stick.x : 0;
-  if (pv.type === 'tank') {
+  if (!isPlane(pv.type)) {
     const target = thr > 0 ? V.speed * thr : V.speed * 0.5 * thr;
     pv.speed = lerp(pv.speed, target, Math.min(1, dt * 2.2));
     pv.yaw += turn * V.turn * dt * (pv.speed < -0.2 ? -1 : 1);
@@ -1180,10 +1474,12 @@ function updateDrive(dt, controlling) {
   } else {
     const grounded = pv.y < 0.6;
     if (grounded) {
-      pv.speed = Math.max(0, pv.speed + (thr > 0 ? 16 : thr < 0 ? -20 : -4) * dt);
-      P.pitch = Math.max(0, Math.min(0.45, P.pitch));
-      if (pv.speed < V.minSpeed) P.pitch = Math.min(P.pitch, 0);
+      // Automatic take-off: roll down the runway (hold S to brake) and lift off once fast enough.
+      pv.speed = Math.max(0, pv.speed + (thr < 0 ? -20 : 15) * dt);
+      if (pv.speed >= V.minSpeed) P.pitch = Math.max(0.22, Math.min(0.45, P.pitch));
+      else P.pitch = 0;
     } else {
+      if (controlling && isTouch) P.pitch -= input.stick.y * 1.1 * dt;
       const cruise = thr > 0 ? V.maxSpeed : thr < 0 ? V.minSpeed : 38;
       pv.speed = Math.max(V.minSpeed, Math.min(V.maxSpeed, lerp(pv.speed, cruise, dt * 0.8)));
       P.pitch = Math.max(-1.1, Math.min(1.1, P.pitch));
@@ -1191,7 +1487,7 @@ function updateDrive(dt, controlling) {
     const prevYaw = pv.yaw;
     P.yaw += turn * 1.1 * dt;
     // Leaving the battlefield: the plane banks back toward it.
-    const out = Math.abs(pv.x) > map.hx + 40 || Math.abs(pv.z) > map.hz + 40;
+    const out = Math.abs(pv.x) > map.hx + 75 || Math.abs(pv.z) > map.hz + 50;
     if (out) P.yaw += FL.angDiff(P.yaw, Math.atan2(pv.x, pv.z)) * dt * 1.5;
     $('vehWarn').classList.toggle('hidden', !out);
     pv.yaw = P.yaw; pv.tp = P.pitch;
@@ -1210,13 +1506,13 @@ function updateDrive(dt, controlling) {
   }
   P.x = pv.x; P.y = pv.y; P.z = pv.z;
   if (fx.shake > 0.01) camera.position.add(new THREE.Vector3((Math.random() - 0.5) * fx.shake * 0.4, (Math.random() - 0.5) * fx.shake * 0.4, 0));
-  camera.fov = settings.fov + (pv.type === 'plane' ? (pv.speed - 30) * 0.25 : 0);
+  camera.fov = settings.fov + (isPlane(pv.type) ? (pv.speed - 30) * 0.25 : 0);
   camera.updateProjectionMatrix();
   // Weapons
   const mv = G.vviews.get(pv.id);
   if (controlling && mv) {
     if (input.fire) vehFire(pv, mv, V.main);
-    if (input.aim || (pv.type === 'plane' && k.has('Space'))) vehFire(pv, mv, V.alt);
+    if (input.aim || (isPlane(pv.type) && k.has('Space'))) vehFire(pv, mv, V.alt);
   }
   P.sendT -= dt;
   if (P.sendT <= 0) {
@@ -1231,25 +1527,26 @@ function vehFire(pv, mv, wid) {
   const w = WEAPONS[wid], t = now(), isMain = wid === FL.VEHICLES[pv.type].main;
   const key = isMain ? 'nextMain' : 'nextAlt';
   if (t < pv[key]) return;
-  pv[key] = t + w.rate;
+  pv[key] = t + w.rate * (G.kit === 'pilot' && !isMain && isPlane(pv.type) ? 0.7 : 1);
   const o = vehMuzzle(mv);
   camera.updateMatrixWorld();
-  if (wid === 'bomb') {
+  if (w.vel) {
     const c = Math.cos(pv.tp);
     net.send('shot', { w: wid, o: [pv.x, pv.y - 0.5, pv.z], d: [-Math.sin(pv.yaw) * c * pv.speed, Math.sin(pv.tp) * pv.speed, -Math.cos(pv.yaw) * c * pv.speed] });
     Snd.tone(900, 300, 0.8, 0.08, 'sine');
+    questEvent('bomb');
     return;
   }
   // Aim where the camera's centre points (tank) or straight ahead (plane).
   let dir;
-  if (pv.type === 'tank') {
+  if (!isPlane(pv.type)) {
     _fwd.set(0, 0, -1).applyQuaternion(camera.quaternion);
     const co = camera.position;
     const reach = FL.raycastWorld(G.map, [co.x, co.y, co.z], [_fwd.x, _fwd.y, _fwd.z], 300);
     const aim = co.clone().addScaledVector(_fwd, Math.max(20, reach));
     dir = aim.sub(o).normalize();
   } else dir = new THREE.Vector3(...FL.dirFrom(pv.yaw, pv.tp));
-  if (wid === 'vcannon') {
+  if (w.projectile) {
     net.send('shot', { w: wid, o: [o.x, o.y, o.z], d: [dir.x, dir.y, dir.z] });
     sprite(glowTex, o, 2.2, 0.12, { add: true });
     for (let i = 0; i < 4; i++) sprite(smokeTex, o.clone().addScaledVector(dir, i * 0.6), 1.2, 1, { color: '#8a8580', opacity: 0.6, grow: 2, rise: 0.5 });
@@ -1278,7 +1575,7 @@ function requestLock() {
 document.addEventListener('pointerlockchange', () => {
   input.locked = document.pointerLockElement === canvas;
   if (!input.locked) { input.fire = false; input.aim = false; }
-  if (G.active && !G.over && !input.locked && !isTouch) { G.paused = true; $('pause').classList.remove('hidden'); }
+  if (G.active && !G.over && !input.locked && !isTouch && !G.deploying) { G.paused = true; $('pause').classList.remove('hidden'); }
   if (input.locked) { G.paused = false; $('pause').classList.add('hidden'); }
 });
 canvas.addEventListener('click', () => { if (G.active && !input.locked && !G.over && !isTouch) requestLock(); });
@@ -1346,7 +1643,8 @@ addEventListener('blur', () => { input.keys.clear(); input.fire = false; });
   look.addEventListener('pointerup', () => (lid = null));
   const hold = (id, on, off) => { const b = $(id); b.addEventListener('pointerdown', (e) => { e.preventDefault(); on(); }); b.addEventListener('pointerup', () => off && off()); b.addEventListener('pointerleave', () => off && off()); };
   hold('tFire', () => { input.fire = true; Wp.fired = false; }, () => (input.fire = false));
-  hold('tAim', () => (input.touchAim = !input.touchAim));
+  // In a vehicle the AIM button becomes the secondary weapon (machine gun, bombs, rockets): hold to fire.
+  hold('tAim', () => { if (P.veh) input.aim = true; else input.touchAim = !input.touchAim; }, () => { if (P.veh) input.aim = false; });
   hold('tJump', () => input.keys.add('Space'), () => input.keys.delete('Space'));
   hold('tRel', () => startReload());
   hold('tSwap', () => swapTo(Wp.cur ? 0 : 1));
@@ -1359,7 +1657,7 @@ addEventListener('blur', () => { input.keys.clear(); input.fire = false; });
 // ======================= Local player =======================
 function swapTo(i) {
   if (i === Wp.cur || !G.alive) return;
-  Wp.cur = i; Wp.reloadEnd = 0; Wp.swapEnd = now() + 0.35; Wp.nextFire = Math.max(Wp.nextFire, Wp.swapEnd);
+  Wp.cur = i; Wp.reloadEnd = 0; Wp.burstLeft = 0; Wp.spinT = 0; Wp.swapEnd = now() + 0.35; Wp.nextFire = Math.max(Wp.nextFire, Wp.swapEnd);
   buildViewmodel();
   Snd.ui();
 }
@@ -1423,8 +1721,15 @@ function updatePlayer(dt) {
   Wp.bloom = Math.max(0, Wp.bloom - dt * 0.12);
   Wp.recoil = lerp(Wp.recoil, 0, Math.min(1, dt * 7));
   Wp.kick = lerp(Wp.kick, 0, Math.min(1, dt * 14));
-  if (controlling && input.fire && t >= Wp.nextFire && !Wp.reloadEnd && !sprint) {
+  const wantFire = controlling && input.fire && !Wp.reloadEnd && !sprint;
+  if (w.spin) Wp.spinT = wantFire ? Math.min(w.spin, Wp.spinT + dt) : Math.max(0, Wp.spinT - dt * 2); // minigun spin-up
+  if (vm.gun && vm.gun.children[0] && vm.gun.children[0].userData.spin) vm.gun.children[0].userData.spin.rotation.z += dt * Wp.spinT * 60;
+  if (Wp.burstLeft > 0 && t >= Wp.nextFire && !Wp.reloadEnd) {
+    if (Wp.mag[curW()] > 0) { fire(); if (--Wp.burstLeft === 0) Wp.nextFire = t + w.burstDelay; } else Wp.burstLeft = 0;
+  } else if (wantFire && t >= Wp.nextFire) {
     if (Wp.mag[curW()] <= 0) startReload();
+    else if (w.burst) { if (!Wp.fired) { Wp.fired = true; Wp.burstLeft = w.burst; } }
+    else if (w.spin && Wp.spinT < w.spin) { /* still spinning up */ }
     else if (w.auto || !Wp.fired) { fire(); Wp.fired = true; }
   }
   // Camera
@@ -1432,7 +1737,7 @@ function updatePlayer(dt) {
   camera.position.set(P.x, P.y + eye + (P.onGround ? Math.sin(P.bob * 2) * 0.03 * Math.min(1, hspeed / 6) * (1 - P.ads) : 0), P.z);
   if (fx.shake > 0.01) camera.position.add(new THREE.Vector3((Math.random() - 0.5) * fx.shake * 0.3, (Math.random() - 0.5) * fx.shake * 0.3, 0));
   camera.rotation.set(P.pitch + Wp.recoil, P.yaw, P.slideT > 0 ? -0.05 : 0);
-  const zoom = 1 + (w.zoom - 1) * P.ads;
+  const zoom = 1 + (w.zoom * (G.kit === 'sniper' && w.zoom > 1.5 ? 1.3 : 1) - 1) * P.ads;
   P.sprintK = lerp(P.sprintK, sprint || P.slideT > 0 ? 1 : 0, Math.min(1, dt * 8));
   camera.fov = settings.fov / zoom + P.sprintK * 8;
   camera.updateProjectionMatrix();
@@ -1479,7 +1784,7 @@ function fire() {
   _right.set(1, 0, 0).applyQuaternion(camera.quaternion);
   _up.set(0, 1, 0).applyQuaternion(camera.quaternion);
   const moving = Math.hypot(P.vx, P.vz) > 1;
-  let spread = w.spread * (P.ads > 0.7 ? 0.35 : 1) * (moving ? 1.6 : 1) * (P.onGround ? 1 : 2) * (P.crouch ? 0.7 : 1) + Wp.bloom;
+  let spread = w.spread * (P.ads > 0.7 ? (G.kit === 'sniper' ? 0.2 : 0.35) : 1) * (moving ? 1.6 : 1) * (P.onGround ? 1 : 2) * (P.crouch ? 0.7 : 1) + Wp.bloom;
   if (w.hipPenalty && P.ads < 0.7) spread *= w.hipPenalty * 4;
   const o = camera.position.clone();
   const muzzleW = camera.position.clone().addScaledVector(_fwd, 0.7).addScaledVector(_right, 0.18 * (1 - P.ads)).addScaledVector(_up, -0.12 * (1 - P.ads) - 0.04);
@@ -1580,11 +1885,13 @@ function drawMinimap() {
     mctx.fillStyle = v.friend ? '#ffd45a' : v.team === G.team ? '#6fb3ff' : '#ff5a4c';
     mctx.beginPath(); mctx.arc(X(v.x), Z(v.z), v.friend ? 3.4 : 2.4, 0, 7); mctx.fill();
   }
+  mctx.fillStyle = '#ffd45a';
+  for (const [, x, z] of G.crates) mctx.fillRect(X(x) - 3, Z(z) - 3, 6, 6);
   for (const v of G.vviews.values()) {
     if (!v.alive) continue;
     mctx.fillStyle = v.team === G.team ? '#9fd0ff' : '#ff7b70'; mctx.strokeStyle = '#000'; mctx.lineWidth = 1;
     mctx.save(); mctx.translate(X(v.x), Z(v.z)); mctx.rotate(-v.yaw);
-    if (v.type === 'tank') { mctx.fillRect(-3, -4, 6, 8); mctx.strokeRect(-3, -4, 6, 8); }
+    if (!isPlane(v.type)) { mctx.fillRect(-3, -4, 6, 8); mctx.strokeRect(-3, -4, 6, 8); }
     else { mctx.beginPath(); mctx.moveTo(0, -6); mctx.lineTo(6, 3); mctx.lineTo(-6, 3); mctx.closePath(); mctx.fill(); mctx.stroke(); }
     mctx.restore();
   }
@@ -1601,8 +1908,7 @@ function screenPos(pos) {
   if (p.z > 1) { x = innerWidth - x; y = innerHeight - 40; }
   return [Math.max(40, Math.min(innerWidth - 40, x)), Math.max(110, Math.min(innerHeight - 60, y))];
 }
-function updateMarkers() {
-  const el = $('markers');
+function objectiveMarkers() {
   if (G.mode === 'duel') {
     // Always show where the enemy commander is: that's the target.
     let html = '';
@@ -1614,10 +1920,9 @@ function updateMarkers() {
       const [x, y] = screenPos(pos);
       html += `<div class="marker" style="left:${x}px;top:${y}px"><b style="background:var(--red)">♛</b>ENEMY COMMANDER<br>${Math.round(pos.distanceTo(camera.position))}m</div>`;
     }
-    el.innerHTML = html;
-    return;
+    return html;
   }
-  if (G.mode !== 'ctf' || !G.flags) { el.innerHTML = ''; return; }
+  if (G.mode !== 'ctf' || !G.flags) return '';
   let html = '';
   G.flags.forEach((f, i) => {
     let pos;
@@ -1641,18 +1946,37 @@ function updateMarkers() {
     x = Math.max(40, Math.min(innerWidth - 40, x)); y = Math.max(110, Math.min(innerHeight - 60, y));
     html += `<div class="marker" style="left:${x}px;top:${y}px"><b style="background:var(--good)">⌂</b>CAPTURE</div>`;
   }
-  el.innerHTML = html;
+  return html;
 }
 
+// Tanks and planes are easy to lose track of (especially on a small phone screen): mark them.
+function vehicleMarkers() {
+  let html = '';
+  for (const v of G.vviews.values()) {
+    if (!v.alive || (P.veh && P.veh.id === v.id)) continue;
+    const mine = v.team === G.team, d = Math.hypot(v.x - P.x, v.z - P.z);
+    const free = mine && (!v.driver || (G.roster.get(v.driver) || {}).bot);
+    if (mine ? !free || d > 160 || d < 4 : d > 260) continue;
+    const pos = new THREE.Vector3(v.x, v.y + (isPlane(v.type) ? 3.2 : 4), v.z);
+    const p = pos.clone().project(camera);
+    if (p.z > 1 || Math.abs(p.x) > 1.05 || Math.abs(p.y) > 1.05) continue; // only when on screen
+    const x = (p.x * 0.5 + 0.5) * innerWidth, y = (-p.y * 0.5 + 0.5) * innerHeight;
+    const icon = isPlane(v.type) ? '✈' : '▣';
+    html += `<div class="marker vmark" style="left:${x}px;top:${y}px"><b style="background:${mine ? 'var(--good)' : 'var(--red)'}">${icon}</b>${mine ? FL.VEHICLES[v.type].name.toUpperCase() : 'ENEMY ' + (isPlane(v.type) ? 'AIRCRAFT' : 'ARMOR')}<br>${Math.round(d)}m</div>`;
+  }
+  return html;
+}
+function updateMarkers() { $('markers').innerHTML = objectiveMarkers() + vehicleMarkers(); }
 function updateHUD() {
   const w = WEAPONS[curW()];
-  const hp = Math.max(0, Math.round(G.alive ? (G.hp ?? 100) : 0));
+  const hp = Math.max(0, Math.round(G.alive ? (G.hp ?? 100) : 0)), maxHp = FL.ROLES[G.kit || 'assault'].hp;
   $('hpNum').textContent = hp;
-  $('hpFill').style.width = hp + '%';
+  $('hpFill').style.width = Math.min(100, (hp / maxHp) * 100) + '%';
+  $('roleTag').textContent = FL.ROLES[G.kit || 'assault'].icon + ' ' + FL.ROLES[G.kit || 'assault'].name.toUpperCase();
   $('hpBar').classList.toggle('low', hp < 35);
   $('ammoNum').innerHTML = Wp.reloadEnd ? 'RELOADING' : `${Wp.mag[curW()]}<small> / ${w.mag}</small>`;
   $('wName').textContent = w.name.toUpperCase();
-  $('wSlots').textContent = `[1] ${WEAPONS[Wp.slots[0]].name} · [2] ${WEAPONS.pistol.name}`;
+  $('wSlots').textContent = `[1] ${WEAPONS[Wp.slots[0]].name} · [2] ${WEAPONS[Wp.slots[1]].name}`;
   $('stance').textContent = P.slideT > 0 ? 'SLIDING' : P.crouch ? 'CROUCHED' : P.sprintK > 0.5 ? 'SPRINTING' : '';
   $('sc0').textContent = G.score[0]; $('sc1').textContent = G.score[1];
   const tl = G.timeLeft || 0; $('hTime').textContent = Math.floor(tl / 60) + ':' + String(tl % 60).padStart(2, '0');
@@ -1681,20 +2005,22 @@ function updateHUD() {
     const k = G.killer;
     $('deadBy').innerHTML = k && k.id ? `by <span class="t${teamOf(k.id)}">${esc(nameOf(k.id))}</span> · ${esc(WEAPONS[k.w] ? WEAPONS[k.w].name : '')}${k.h ? ' · HEADSHOT' : ''}` : '';
   }
-  $('clickplay').classList.toggle('hidden', isTouch || input.locked || G.over || !G.active || G.paused);
+  $('clickplay').classList.toggle('hidden', isTouch || input.locked || G.over || !G.active || G.paused || G.deploying);
+  if (G.deploying) updateDeploy();
   // Vehicles
   const pv = P.veh;
-  $('xh').classList.toggle('hidden', !!pv && pv.type === 'plane');
+  $('xh').classList.toggle('hidden', !!pv && isPlane(pv.type));
   if (pv) {
     const V = FL.VEHICLES[pv.type], mv = G.vviews.get(pv.id), t = now();
     const hpv = mv ? Math.max(0, mv.hp) : V.hp;
     $('vehHp').style.width = (hpv / V.hp) * 100 + '%';
     $('vehName').textContent = V.name.toUpperCase() + ' · ' + Math.ceil(hpv);
     const ready = (k) => (t >= pv[k] ? '<b style="color:var(--good)">READY</b>' : '<span style="color:var(--dim)">' + (pv[k] - t).toFixed(1) + 's</span>');
-    $('vehWpn').innerHTML = pv.type === 'tank'
-      ? `[LMB] CANNON ${ready('nextMain')} · [RMB] MACHINE GUN`
-      : `[LMB] WING GUNS · [RMB/SPACE] BOMB ${ready('nextAlt')}`;
-    $('vehInfo').textContent = pv.type === 'plane' ? `SPEED ${Math.round(pv.speed * 3.6)} km/h · ALT ${Math.round(pv.y)} m${pv.y < 0.6 && pv.speed < V.minSpeed ? ' · W to take off, pull back at speed' : ''}` : `SPEED ${Math.round(Math.abs(pv.speed) * 3.6)} km/h`;
+    const wn = (id) => WEAPONS[id].name.toUpperCase();
+    $('vehWpn').innerHTML = !isPlane(pv.type)
+      ? `[${isTouch ? 'FIRE' : 'LMB'}] ${wn(V.main)} ${ready('nextMain')} · [${isTouch ? 'ALT' : 'RMB'}] ${wn(V.alt)}`
+      : `[${isTouch ? 'FIRE' : 'LMB'}] ${wn(V.main)} · [${isTouch ? 'ALT' : 'RMB/SPACE'}] ${wn(V.alt)} ${ready('nextAlt')}`;
+    $('vehInfo').textContent = isPlane(pv.type) ? `SPEED ${Math.round(pv.speed * 3.6)} km/h · ALT ${Math.round(pv.y)} m${pv.y < 0.6 ? ' · TAKING OFF…' : ''}` : `SPEED ${Math.round(Math.abs(pv.speed) * 3.6)} km/h`;
     $('hpNum').textContent = Math.round(hpv / V.hp * 100);
     $('hpFill').style.width = (hpv / V.hp) * 100 + '%';
   }
@@ -1702,9 +2028,25 @@ function updateHUD() {
   document.querySelector('#hud .ammo').classList.toggle('hidden', !!pv);
   const near = G.alive && !pv && nearestVehicle();
   $('prompt').classList.toggle('hidden', !near);
-  if (near) $('prompt').innerHTML = `<kbd>E</kbd> ${near.type === 'tank' ? 'Drive' : 'Fly'} ${FL.VEHICLES[near.type].name}${near.driver ? ' (bot hops out)' : ''}`;
-  if (isTouch) $('tEnter').classList.toggle('hidden', !near && !pv);
+  if (near) {
+    const need = FL.roleFor(FL.VEHICLES[near.type].kind);
+    $('prompt').innerHTML = need !== G.kit
+      ? `${FL.VEHICLES[near.type].name}: only the <b>${FL.ROLES[need].name}</b> role can ${need === 'pilot' ? 'fly' : 'drive'} it`
+      : `<kbd>${isTouch ? 'E button' : 'E'}</kbd> ${!isPlane(near.type) ? 'Drive' : 'Fly'} ${FL.VEHICLES[near.type].name}${near.driver ? ' (bot hops out)' : ''}`;
+  }
+  if (isTouch) {
+    $('tEnter').classList.toggle('hidden', !near && !pv);
+    $('tEnter').textContent = pv ? 'EXIT' : 'ENTER';
+    $('tAim').textContent = pv ? 'ALT' : 'AIM';
+    $('tJump').classList.toggle('hidden', !!pv);
+    $('tCrouch').classList.toggle('hidden', !!pv);
+    $('tSprint').classList.toggle('hidden', !!pv);
+    $('tRel').classList.toggle('hidden', !!pv);
+    $('tSwap').classList.toggle('hidden', !!pv);
+  }
   if (G.mode === 'duel') updateRecruitBar();
+  const et = earnTotal();
+  $('earnHud').textContent = et ? `⛁ +${et} this match` : '';
   if (G.scoreboard) renderScoreboard();
   drawMinimap();
   updateMarkers();
@@ -1757,12 +2099,19 @@ function onEnd(d) {
   for (const r of d.stats) G.stats.set(r[0], r);
   const me = G.stats.get(G.myId) || [0, 0, 0, 0, 0];
   const won = d.winner === G.team, draw = d.winner === -1;
-  const coins = me[1] * 10 + me[3] * 50 + (won ? 150 : draw ? 90 : 60);
+  questEvent('match');
+  if (won) { questEvent('win'); if (G.mode === 'duel') questEvent('duelwin'); }
+  const pay = bankMatch(true, won, draw);
   const xp = Math.round(me[4] / 2) + (won ? 300 : 120);
   const lvlBefore = FL.levelFor(profile.xp);
-  profile.coins += coins; profile.xp += xp;
-  saveProfile();
+  profile.xp += xp;
   const lvlAfter = FL.levelFor(profile.xp);
+  // Every level gained pays out too.
+  if (lvlAfter > lvlBefore) { const lv = (lvlAfter - lvlBefore) * 250; pay.lines.push([`Level up (${lvlAfter})`, lv]); pay.total += lv; profile.coins += lv; }
+  saveProfile();
+  const coins = pay.total;
+  const payRows = pay.lines.map(([l, v]) => `<tr><td>${l}</td><td style="color:var(--gold)">+${v}</td></tr>`).join('');
+  const qDone = claimableCount();
   const res = draw ? 'DRAW' : won ? 'VICTORY' : 'DEFEAT';
   $('endBox').innerHTML = `
     <div class="big" style="color:${draw ? 'var(--gold)' : won ? 'var(--good)' : 'var(--red)'}">${res}</div>
@@ -1774,11 +2123,251 @@ function onEnd(d) {
       <tr><td>Score</td><td>${me[4]}</td></tr>
       <tr><td>XP</td><td>+${xp}${lvlAfter > lvlBefore ? ` · <b style="color:var(--gold)">LEVEL ${lvlAfter}!</b>` : ''}</td></tr>
     </table>
+    <table class="pay">${payRows}</table>
     <div class="earn">+${coins} COINS</div>
+    ${qDone ? `<div class="note" style="margin-bottom:8px">🎁 ${qDone} quest reward${qDone > 1 ? 's' : ''} ready to claim at HQ</div>` : ''}
     <button class="btn blue" id="endHome" style="width:100%">RETURN TO HQ</button>`;
   $('endScreen').classList.remove('hidden');
   $('endHome').onclick = () => { Snd.ui(); exitGame(); };
   Snd.horn(won || draw);
+}
+
+// ======================= Deploy screen =======================
+// Shown when you join a match and after every death: choose to go in on foot or in one of your own tanks/planes.
+profile.ownedVeh = profile.ownedVeh || ['tank', 'plane'];
+profile.lastVeh = profile.lastVeh || 'foot';
+profile.role = FL.ROLES[profile.role] ? profile.role : 'assault';
+G.spawnSel = 'hq';
+const ownsVeh = (id) => FL.VEHICLES[id].price === 0 || profile.ownedVeh.includes(id);
+function showDeploy(d) {
+  G.deploying = true;
+  G.vehReadyAt = now() + (d.vehIn || 0);
+  G.deployShownAt = now();
+  if (!ownsVeh(profile.lastVeh === 'foot' ? 'tank' : profile.lastVeh) && profile.lastVeh !== 'foot') profile.lastVeh = 'foot';
+  if (document.pointerLockElement) document.exitPointerLock();
+  $('deadScr').classList.add('hidden');
+  $('deploy').classList.remove('hidden');
+  $('dMap').textContent = `${FL.MODES[G.mode].name} · ${G.map.name}`;
+  $('dLoadout').textContent = `${WEAPONS[profile.primary].name} + ${WEAPONS[profile.secondary || 'pistol'].name}`;
+  renderDeploy();
+  drawSpawnMap();
+}
+function renderDeploy() {
+  // Roles first: they decide which vehicles you can take.
+  $('dRoles').innerHTML = FL.ROLE_IDS.map((id) => { const R = FL.ROLES[id]; return `<button class="drole ${profile.role === id ? 'sel' : ''}" data-r="${id}" title="${R.desc}"><span>${R.icon}</span>${R.name.toUpperCase()}</button>`; }).join('');
+  $('dRoles').querySelectorAll('[data-r]').forEach((b) => (b.onclick = () => {
+    Snd.ui(); profile.role = b.dataset.r;
+    const k = profile.lastVeh !== 'foot' && FL.VEHICLES[profile.lastVeh] ? FL.VEHICLES[profile.lastVeh].kind : null;
+    if (k && FL.roleFor(k) !== profile.role) profile.lastVeh = 'foot';
+    // Picking Pilot/Driver pre-selects a matching vehicle.
+    if (profile.role === 'pilot' || profile.role === 'driver') { const want = profile.role === 'pilot' ? 'plane' : 'tank'; if (profile.lastVeh === 'foot') profile.lastVeh = FL.VEH_IDS.find((id) => ownsVeh(id) && FL.VEHICLES[id].kind === want); }
+    saveProfile(); renderDeploy(); drawSpawnMap();
+  }));
+  $('dRoleDesc').textContent = FL.ROLES[profile.role].desc;
+  const canUse = (id) => FL.roleFor(FL.VEHICLES[id].kind) === profile.role;
+  const opts = ['foot', ...FL.VEH_IDS.filter((id) => ownsVeh(id) && canUse(id))];
+  $('dVeh').innerHTML = opts.map((id) => {
+    if (id === 'foot') return `<button class="dcard ${profile.lastVeh === 'foot' ? 'sel' : ''}" data-v="foot"><div class="di">✪</div><div class="dn">ON FOOT</div><div class="ds">${WEAPONS[profile.primary].cls}</div></button>`;
+    const V = FL.VEHICLES[id];
+    return `<button class="dcard ${profile.lastVeh === id ? 'sel' : ''}" data-v="${id}"><div class="di">${V.kind === 'plane' ? '✈' : '▣'}</div><div class="dn">${V.name.toUpperCase()}</div><div class="ds">${V.hp} HP · ${WEAPONS[V.main].name}</div><div class="dcd"></div></button>`;
+  }).join('');
+  if (opts.length === 1) $('dVeh').insertAdjacentHTML('beforeend', '<div class="note" style="grid-column:1/-1">Pick the <b>Driver</b> role for tanks or the <b>Pilot</b> role for planes.</div>');
+  $('dVeh').querySelectorAll('[data-v]').forEach((b) => (b.onclick = () => { Snd.ui(); profile.lastVeh = b.dataset.v; saveProfile(); renderDeploy(); drawSpawnMap(); }));
+  updateDeploy();
+}
+function updateDeploy() {
+  const wait = Math.max(0, G.vehReadyAt - now());
+  $('dVeh').querySelectorAll('[data-v]').forEach((b) => {
+    if (b.dataset.v === 'foot') return;
+    b.classList.toggle('cool', wait > 0);
+    b.querySelector('.dcd').textContent = wait > 0 ? `READY IN ${Math.ceil(wait)}s` : '';
+  });
+  const veh = profile.lastVeh !== 'foot' && wait <= 0;
+  $('dGo').textContent = veh ? 'DEPLOY IN ' + FL.VEHICLES[profile.lastVeh].name.toUpperCase() : profile.lastVeh !== 'foot' ? `DEPLOY ON FOOT (vehicle in ${Math.ceil(wait)}s)` : 'DEPLOY ON FOOT';
+  if ((G.spawnMapT = (G.spawnMapT || 0) + 1) % 30 === 0) drawSpawnMap(); // friends move
+  const auto = 20 - (now() - G.deployShownAt);
+  $('dAuto').textContent = `Auto-deploy in ${Math.max(0, Math.ceil(auto))}s`;
+  if (auto <= 0) doDeploy();
+}
+function doDeploy() {
+  if (!G.deploying) return;
+  const wait = G.vehReadyAt - now();
+  const veh = profile.lastVeh !== 'foot' && wait <= 0 ? profile.lastVeh : null;
+  G.deploying = false;
+  $('deploy').classList.add('hidden');
+  G.kit = profile.role;
+  net.send('deploy', { veh, spawn: G.spawnSel, role: profile.role });
+  Snd.ui();
+  requestLock();
+}
+$('dGo').onclick = doDeploy;
+
+// ----- Spawn map: click where to deploy -----
+function spawnOptions() {
+  const map = G.map, t = G.team, opts = [];
+  const planeSel = profile.lastVeh !== 'foot' && isPlane(profile.lastVeh) && G.vehReadyAt <= now();
+  const A = map.air[t];
+  opts.push({ key: 'air', label: 'AIR BASE', x: A.x, z: (A.z0 + A.z1) / 2, on: planeSel, color: '#9fd0ff' });
+  const B = map.base[t], sx = t ? 1 : -1;
+  opts.push({ key: 'hq', label: 'HQ', x: sx * (map.spawn[0] + map.spawn[1]) / 2, z: 0, on: !planeSel, color: TEAM_HEX[t] });
+  map.outposts[t].forEach((o, i) => opts.push({ key: 'op' + i, label: 'OUTPOST ' + 'AB'[i], x: o.x, z: o.z, on: !planeSel, color: TEAM_HEX[t] }));
+  for (const v of G.views.values()) {
+    if (!v.friend || !v.alive || v.veh) continue;
+    opts.push({ key: 'f:' + v.id, label: '★ ' + nameOf(v.id), x: v.x, z: v.z, on: !planeSel, color: '#ffd45a' });
+  }
+  if (!opts.some((o) => o.key === G.spawnSel && o.on)) G.spawnSel = planeSel ? 'air' : 'hq';
+  return opts;
+}
+function drawSpawnMap() {
+  const c = $('dMapC'), g = c.getContext('2d'), map = G.map;
+  const w = c.clientWidth || 360, h = Math.round(w * (map.hz * 2 + 10) / (map.hx * 2 + 120));
+  const dpr = Math.min(2, devicePixelRatio || 1);
+  c.width = w * dpr; c.height = h * dpr; c.style.height = h + 'px';
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const VX = map.hx + 60, VZ = map.hz + 5, X = (x) => ((x + VX) / (2 * VX)) * w, Z = (z) => ((z + VZ) / (2 * VZ)) * h;
+  g.fillStyle = '#16220f'; g.fillRect(0, 0, w, h);
+  g.fillStyle = map.theme === 'sand' ? '#5c4d33' : map.theme === 'snow' ? '#5d6670' : '#2d4220';
+  g.fillRect(X(-map.hx), Z(-map.hz), X(map.hx) - X(-map.hx), Z(map.hz) - Z(-map.hz));
+  // Enemy half tinted.
+  g.fillStyle = 'rgba(255,75,62,.08)'; const ex = G.team ? -map.hx : 0; g.fillRect(X(ex), Z(-map.hz), X(ex + map.hx) - X(ex), Z(map.hz) - Z(-map.hz));
+  for (const b of map.boxes) { g.fillStyle = b.kind === 'wall' ? '#11140e' : 'rgba(200,200,190,.55)'; g.fillRect(X(b.minx), Z(b.minz), Math.max(1, X(b.maxx) - X(b.minx)), Math.max(1, Z(b.maxz) - Z(b.minz))); }
+  for (let t = 0; t < 2; t++) { const A = map.air[t]; g.fillStyle = '#3b3d40'; g.fillRect(X(A.x - 8), Z(A.z0), X(A.x + 8) - X(A.x - 8), Z(A.z1) - Z(A.z0)); }
+  const opts = spawnOptions();
+  G.spawnOpts = opts.map((o) => ({ ...o, px: X(o.x), py: Z(o.z) }));
+  for (const o of G.spawnOpts) {
+    const sel = o.key === G.spawnSel;
+    g.globalAlpha = o.on ? 1 : 0.3;
+    g.fillStyle = o.color; g.strokeStyle = sel ? '#fff' : 'rgba(0,0,0,.7)'; g.lineWidth = sel ? 3 : 1.5;
+    g.beginPath(); g.arc(o.px, o.py, sel ? 9 : 7, 0, 7); g.fill(); g.stroke();
+    g.fillStyle = '#fff'; g.font = '700 11px Rajdhani, sans-serif'; g.textAlign = 'center';
+    g.fillText(o.label, Math.max(28, Math.min(w - 28, o.px)), o.py - 12);
+    g.globalAlpha = 1;
+  }
+  const cur = G.spawnOpts.find((o) => o.key === G.spawnSel);
+  $('dSpawnTxt').textContent = cur ? 'Spawn: ' + cur.label + (cur.key === 'air' ? ' (planes take off from the runway)' : '') : '';
+}
+$('dMapC').addEventListener('pointerdown', (e) => {
+  if (!G.spawnOpts) return;
+  const r = $('dMapC').getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  let best = null, bd = 26;
+  for (const o of G.spawnOpts) { const d = Math.hypot(o.px - x, o.py - y); if (o.on && d < bd) { bd = d; best = o; } }
+  if (best) { G.spawnSel = best.key; Snd.ui(); drawSpawnMap(); }
+});
+addEventListener('keydown', (e) => { if (G.deploying && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); doDeploy(); } });
+
+// ======================= Economy & quests =======================
+const dayKey = (d = new Date()) => d.toLocaleDateString('en-CA'); // YYYY-MM-DD in local time
+profile.career = Object.assign({ kills: 0, deaths: 0, wins: 0, matches: 0, headshots: 0, caps: 0, vehkills: 0, crates: 0, recruits: 0, bombs: 0 }, profile.career || {});
+profile.claimed = profile.claimed || {};
+profile.secondary = profile.secondary || 'pistol';
+
+// Daily quest pool. `per` = coins per unit of the goal; `max` quests track a best-in-one-match value instead of a sum.
+const QUEST_POOL = [
+  { id: 'kills', key: 'kill', min: 10, max: 25, step: 5, per: 14, text: (n) => `Eliminate ${n} enemies` },
+  { id: 'heads', key: 'head', min: 3, max: 8, per: 45, text: (n) => `Land ${n} headshot eliminations` },
+  { id: 'wins', key: 'win', min: 1, max: 2, per: 220, text: (n) => `Win ${n} match${n > 1 ? 'es' : ''}` },
+  { id: 'play', key: 'match', min: 2, max: 3, per: 90, text: (n) => `Play ${n} matches to the end` },
+  { id: 'caps', key: 'cap', min: 1, max: 2, per: 200, text: (n) => `Capture ${n} enemy flag${n > 1 ? 's' : ''}` },
+  { id: 'vehkill', key: 'vehkill', min: 1, max: 3, per: 150, text: (n) => `Destroy ${n} enemy vehicle${n > 1 ? 's' : ''}` },
+  { id: 'vkill', key: 'vkill', min: 3, max: 8, per: 40, text: (n) => `Eliminate ${n} enemies from a tank or plane` },
+  { id: 'cls', key: 'kill', min: 5, max: 12, per: 25, cls: true, text: (n, c) => `Get ${n} eliminations with a ${c}` },
+  { id: 'crate', key: 'crate', min: 2, max: 4, per: 70, text: (n) => `Grab ${n} supply crates` },
+  { id: 'duel', key: 'duelwin', min: 1, max: 1, per: 320, text: () => 'Win a 1v1 Commander match' },
+  { id: 'recruit', key: 'recruit', min: 5, max: 10, per: 22, text: (n) => `Recruit ${n} units in 1v1 Commander` },
+  { id: 'streak', key: 'streak', min: 3, max: 6, per: 60, best: true, text: (n) => `Get a ${n}-elimination streak` },
+  { id: 'long', key: 'long', min: 2, max: 5, per: 60, text: (n) => `Get ${n} eliminations from 60 m or farther` },
+  { id: 'duck', key: 'duck', min: 3, max: 6, per: 40, text: (n) => `Get ${n} eliminations while ducking` },
+  { id: 'bomb', key: 'bomb', min: 3, max: 6, per: 30, text: (n) => `Drop ${n} bombs from a plane` },
+];
+const MILESTONES = [
+  { id: 'kills', name: 'Eliminations', key: 'kills', tiers: [25, 100, 250, 500, 1000, 2500], rewards: [150, 300, 600, 1200, 2500, 5000] },
+  { id: 'wins', name: 'Victories', key: 'wins', tiers: [1, 5, 15, 40, 100], rewards: [100, 300, 700, 1500, 3500] },
+  { id: 'heads', name: 'Headshots', key: 'headshots', tiers: [10, 50, 150, 400], rewards: [150, 400, 900, 2000] },
+  { id: 'caps', name: 'Flag captures', key: 'caps', tiers: [1, 5, 20, 50], rewards: [150, 400, 1000, 2500] },
+  { id: 'veh', name: 'Vehicles destroyed', key: 'vehkills', tiers: [1, 10, 40, 100], rewards: [150, 500, 1200, 3000] },
+  { id: 'matches', name: 'Matches played', key: 'matches', tiers: [3, 10, 30, 75, 150], rewards: [100, 250, 600, 1200, 2500] },
+  { id: 'crates', name: 'Supply crates', key: 'crates', tiers: [5, 25, 75], rewards: [150, 500, 1200] },
+  { id: 'recruits', name: 'Units recruited', key: 'recruits', tiers: [10, 50, 150], rewards: [150, 500, 1200] },
+];
+
+function makeQuest(def) {
+  const steps = Math.floor((def.max - def.min) / (def.step || 1));
+  const n = def.min + Math.floor(Math.random() * (steps + 1)) * (def.step || 1);
+  const q = { id: def.id, goal: n, prog: 0, claimed: false, reward: Math.max(100, Math.round((def.per * n) / 10) * 10) };
+  if (def.cls) {
+    const owned = [...new Set([...FL.PRIMARIES, ...FL.SECONDARIES].filter((w) => WEAPONS[w].price === 0 || profile.owned.includes(w)).map((w) => WEAPONS[w].cls))];
+    q.cls = owned[(Math.random() * owned.length) | 0];
+  }
+  return q;
+}
+function rollQuests() {
+  const pool = QUEST_POOL.slice().sort(() => Math.random() - 0.5);
+  return pool.slice(0, 3).map(makeQuest);
+}
+function ensureQuests() {
+  if (!profile.quests || profile.quests.day !== dayKey()) profile.quests = { day: dayKey(), list: rollQuests(), rerolled: false };
+}
+const questDef = (q) => QUEST_POOL.find((d) => d.id === q.id);
+const questText = (q) => questDef(q).text(q.goal, q.cls);
+
+// Something happened that quests or career stats care about.
+function questEvent(key, amount = 1, info = {}) {
+  ensureQuests();
+  for (const q of profile.quests.list) {
+    const def = questDef(q);
+    if (def.key !== key || q.prog >= q.goal) continue;
+    if (def.cls && info.cls !== q.cls) continue;
+    q.prog = def.best ? Math.max(q.prog, amount) : Math.min(q.goal, q.prog + amount);
+    if (q.prog >= q.goal) { q.prog = q.goal; popup('QUEST COMPLETE: ' + questText(q).toUpperCase()); Snd.horn(true); }
+  }
+  const careerKey = { kill: 'kills', head: 'headshots', win: 'wins', match: 'matches', cap: 'caps', vehkill: 'vehkills', crate: 'crates', recruit: 'recruits', bomb: 'bombs', death: 'deaths' }[key];
+  if (careerKey) profile.career[careerKey] += amount;
+}
+function claimableCount() {
+  ensureQuests();
+  let n = profile.quests.list.filter((q) => q.prog >= q.goal && !q.claimed).length;
+  for (const m of MILESTONES) { const i = profile.claimed[m.id] || 0; if (i < m.tiers.length && profile.career[m.key] >= m.tiers[i]) n++; }
+  return n;
+}
+
+// Daily login bonus: grows with the streak, capped at 400.
+function dailyLogin() {
+  const today = dayKey(), y = new Date(); y.setDate(y.getDate() - 1);
+  const L = profile.login || { last: null, streak: 0 };
+  if (L.last === today) return;
+  L.streak = L.last === dayKey(y) ? L.streak + 1 : 1;
+  L.last = today;
+  profile.login = L;
+  const bonus = Math.min(400, 100 + 50 * (L.streak - 1));
+  profile.coins += bonus;
+  saveProfile();
+  $('loginBody').innerHTML = `<div class="teko" style="font-size:54px;color:var(--gold)">+${bonus} ⛁</div><div>Day <b>${L.streak}</b> login streak${L.streak < 7 ? ` · come back tomorrow for <b>+${Math.min(400, bonus + 50)}</b>` : ''}</div>`;
+  $('loginM').classList.remove('hidden');
+}
+
+// ----- Coins earned during a match -----
+function earn(key, amount, label) {
+  G.earn[key] = (G.earn[key] || 0) + amount;
+  if (label) popup(`+${amount} ⛁  ${label}`);
+}
+const earnTotal = () => Object.values(G.earn).reduce((a, b) => a + b, 0);
+// Bank what was earned so far (also when leaving early). Returns the payout lines.
+function bankMatch(final, won, draw) {
+  const lines = [];
+  const add = (label, v) => { if (v) lines.push([label, v]); };
+  add('Eliminations', G.earn.kills); add('Headshot bonus', G.earn.heads); add('Killstreaks', G.earn.streak);
+  add('Vehicles destroyed', G.earn.veh); add('Flag captures', G.earn.caps); add('Flag returns', G.earn.ret);
+  add('Commander kills', G.earn.cmdr); add('Supply crates', G.earn.crates);
+  if (final) {
+    add(won ? 'Victory' : draw ? 'Draw' : 'Completion', won ? 150 : draw ? 90 : 60);
+    if (won && profile.firstWin !== dayKey()) { profile.firstWin = dayKey(); add('First win of the day', 250); }
+    const top = [...G.stats.values()].sort((a, b) => b[4] - a[4])[0];
+    if (top && top[0] === G.myId && top[4] > 0) add('MVP (top score)', 100);
+  }
+  const total = lines.reduce((s, l) => s + l[1], 0);
+  profile.coins += total;
+  G.earn = {};
+  return { lines, total };
 }
 
 // ======================= Home UI =======================
@@ -1791,6 +2380,8 @@ function renderTopbar() {
   $('pName').textContent = profile.name; $('pLvl').textContent = lvl;
   $('pXp').style.width = Math.round(((profile.xp - base) / (next - base)) * 100) + '%';
   $('pCoins').textContent = '⛁ ' + profile.coins.toLocaleString();
+  const qn = claimableCount();
+  $('qBadge').textContent = qn; $('qBadge').classList.toggle('hidden', !qn);
 }
 
 function showNav(which) {
@@ -1807,9 +2398,54 @@ function showNav(which) {
 
 $('navPlay').onclick = () => { Snd.ui(); showNav('play'); };
 $('playBack').onclick = () => { Snd.ui(); showNav('main'); };
-$('navArmory').onclick = () => { Snd.ui(); home.preview = profile.primary; showNav('armory'); renderArmory(); };
+$('navArmory').onclick = () => { Snd.ui(); home.tab = 'primary'; home.preview = profile.primary; showNav('armory'); renderArmory(); };
 $('armBack').onclick = () => { Snd.ui(); showNav('main'); };
 $('navSettings').onclick = () => { Snd.ui(); openSettings(); };
+$('navQuests').onclick = () => { Snd.ui(); home.qtab = home.qtab || 'daily'; renderQuests(); $('questsM').classList.remove('hidden'); };
+$('questsDone').onclick = () => { $('questsM').classList.add('hidden'); renderTopbar(); };
+$('loginOk').onclick = () => { Snd.ui(); $('loginM').classList.add('hidden'); renderTopbar(); };
+function renderQuests() {
+  ensureQuests();
+  const tab = home.qtab;
+  $('qTabs').innerHTML = ['daily', 'milestones'].map((t) => `<button class="btn ${tab === t ? 'blue' : ''}" data-q="${t}">${t === 'daily' ? 'DAILY QUESTS' : 'MILESTONES'}</button>`).join('');
+  $('qTabs').querySelectorAll('[data-q]').forEach((b) => (b.onclick = () => { home.qtab = b.dataset.q; renderQuests(); }));
+  const bar = (p, g) => `<div class="qbar"><i style="width:${Math.min(100, (p / g) * 100)}%"></i></div>`;
+  if (tab === 'daily') {
+    const resetIn = new Date(); resetIn.setHours(24, 0, 0, 0);
+    const hrs = Math.ceil((resetIn - new Date()) / 3600000);
+    $('qBody').innerHTML = `<div class="note" style="margin-bottom:8px">New quests in ${hrs}h · one free reroll per day</div>` + profile.quests.list.map((q, i) => {
+      const done = q.prog >= q.goal;
+      return `<div class="qcard ${q.claimed ? 'claimed' : ''}"><div class="qt">${esc(questText(q))}</div>${bar(q.prog, q.goal)}
+        <div class="row" style="justify-content:space-between"><span class="note">${q.prog}/${q.goal}</span><span class="coins" style="font-size:16px">⛁ ${q.reward}</span>
+        ${q.claimed ? '<span class="note">CLAIMED</span>' : done ? `<button class="btn gold" data-claim="${i}">CLAIM</button>` : profile.quests.rerolled ? '' : `<button class="btn" data-reroll="${i}">REROLL</button>`}</div></div>`;
+    }).join('');
+    $('qBody').querySelectorAll('[data-claim]').forEach((b) => (b.onclick = () => {
+      const q = profile.quests.list[+b.dataset.claim]; if (q.claimed || q.prog < q.goal) return;
+      q.claimed = true; profile.coins += q.reward; saveProfile(); Snd.horn(true); renderQuests();
+    }));
+    $('qBody').querySelectorAll('[data-reroll]').forEach((b) => (b.onclick = () => {
+      const i = +b.dataset.reroll, used = new Set(profile.quests.list.map((q) => q.id));
+      const opts = QUEST_POOL.filter((d) => !used.has(d.id));
+      profile.quests.list[i] = makeQuest(opts[(Math.random() * opts.length) | 0]);
+      profile.quests.rerolled = true; saveProfile(); Snd.ui(); renderQuests();
+    }));
+  } else {
+    $('qBody').innerHTML = MILESTONES.map((m) => {
+      const i = profile.claimed[m.id] || 0, have = profile.career[m.key];
+      if (i >= m.tiers.length) return `<div class="qcard claimed"><div class="qt">${m.name}: all tiers complete ✓</div><div class="note">${have} total</div></div>`;
+      const goal = m.tiers[i], ready = have >= goal;
+      return `<div class="qcard"><div class="qt">${m.name} <span class="note">tier ${i + 1}/${m.tiers.length}</span></div>${bar(have, goal)}
+        <div class="row" style="justify-content:space-between"><span class="note">${Math.min(have, goal)}/${goal}</span><span class="coins" style="font-size:16px">⛁ ${m.rewards[i]}</span>
+        ${ready ? `<button class="btn gold" data-ms="${m.id}">CLAIM</button>` : ''}</div></div>`;
+    }).join('');
+    $('qBody').querySelectorAll('[data-ms]').forEach((b) => (b.onclick = () => {
+      const m = MILESTONES.find((x) => x.id === b.dataset.ms), i = profile.claimed[m.id] || 0;
+      if (profile.career[m.key] < m.tiers[i]) return;
+      profile.claimed[m.id] = i + 1; profile.coins += m.rewards[i]; saveProfile(); Snd.horn(true); renderQuests();
+    }));
+  }
+  $('qCoins').textContent = '⛁ ' + profile.coins.toLocaleString();
+}
 $('navHow').onclick = () => { Snd.ui(); $('howM').classList.remove('hidden'); };
 function openName(first) {
   $('nameTitle').textContent = first ? 'CHOOSE YOUR CALLSIGN' : 'CHANGE NAME';
@@ -1820,8 +2456,10 @@ function openName(first) {
 function saveName() {
   const n = $('nameIn').value.replace(/[^\w \-.]/g, '').trim().slice(0, 16);
   if (!n) { toast('Use letters, numbers, spaces, - or .'); return; }
+  const first = !profile.named;
   profile.name = n; profile.named = true; saveProfile();
   $('nameM').classList.add('hidden');
+  if (first) dailyLogin();
   if (!partyState) refreshLineup(null);
   Snd.ui();
 }
@@ -1847,20 +2485,64 @@ $('qCancel').onclick = () => { socket && socket.emit('queue:cancel'); };
 
 // Armory
 const STAT_MAX = { dps: 330, dmg: 140, rate: 16, range: 250, mob: 1.1 };
+function renderArmTabs() {
+  $('armTabs').innerHTML = ['primary', 'secondary', 'tanks', 'planes'].map((t) => `<button class="btn ${home.tab === t ? 'blue' : ''}" data-tab="${t}">${t.toUpperCase()}</button>`).join('');
+  $('armTabs').querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => {
+    Snd.ui(); home.tab = b.dataset.tab;
+    home.preview = home.tab === 'tanks' ? 'tank' : home.tab === 'planes' ? 'plane' : profile[home.tab];
+    renderArmory();
+  }));
+}
+// Vehicle shop: bought vehicles show up on the deploy screen.
+function renderVehShop() {
+  renderArmTabs();
+  const kind = home.tab === 'tanks' ? 'tank' : 'plane';
+  const ids = FL.VEH_IDS.filter((id) => FL.VEHICLES[id].kind === kind);
+  if (!ids.includes(home.preview)) home.preview = ids[0];
+  $('gunGrid').innerHTML = ids.map((id) => {
+    const V = FL.VEHICLES[id], owned = ownsVeh(id);
+    return `<button class="gcard ${home.preview === id ? 'sel' : ''}" data-g="${id}"><div class="nm">${V.name}</div><div class="cl">${kind === 'tank' ? 'Tank' : 'Aircraft'}</div>
+      <div class="pr ${owned ? 'owned' : ''}">${owned ? 'OWNED' : '⛁ ' + V.price.toLocaleString()}</div></button>`;
+  }).join('');
+  $('gunGrid').querySelectorAll('[data-g]').forEach((b) => (b.onclick = () => { Snd.ui(); home.preview = b.dataset.g; renderVehShop(); }));
+  const id = home.preview, V = FL.VEHICLES[id], owned = ownsVeh(id), M1 = WEAPONS[V.main], M2 = WEAPONS[V.alt];
+  const bar = (label, v, max, txt) => `<div class="stat"><span>${label}</span><div class="bar"><i style="width:${Math.min(100, (v / max) * 100)}%"></i></div><b>${txt}</b></div>`;
+  const spd = kind === 'tank' ? V.speed : V.maxSpeed;
+  $('gunDetail').innerHTML = `
+    <div class="row" style="justify-content:space-between"><div><div class="teko" style="font-size:34px">${V.name}</div><div class="note">${V.desc}</div></div>
+    ${owned ? '<button class="btn" disabled>OWNED</button>' : `<button class="btn gold" id="buyVeh" ${profile.coins < V.price ? 'disabled' : ''}>BUY ⛁ ${V.price.toLocaleString()}</button>`}</div>
+    ${bar('Armor', V.hp, 2400, V.hp)}
+    ${bar('Top speed', spd, kind === 'tank' ? 13 : 72, Math.round(spd * 3.6) + ' km/h')}
+    ${bar('Main weapon', M1.dmg * (M1.salvo || 1), 240, M1.name)}
+    ${bar('Secondary', M2.dmg * (M2.salvo || 1), 600, M2.name + (M2.salvo ? ' ×' + M2.salvo : ''))}
+    <div class="note" style="margin-top:6px">Pick it on the deploy screen before each life. If it's destroyed, it's ready again after ${FL.PERSONAL_COOLDOWN}s.</div>`;
+  if ($('buyVeh')) $('buyVeh').onclick = () => {
+    if (profile.coins < V.price) return;
+    profile.coins -= V.price; profile.ownedVeh.push(id); profile.lastVeh = id; saveProfile();
+    Snd.horn(true); renderVehShop();
+  };
+  if (home.gun) homeScene.remove(home.gun);
+  home.gun = makeVehicle(id, 0);
+  home.gun.scale.multiplyScalar(kind === 'tank' ? 0.33 : 0.28);
+  home.gun.position.set(1.6, kind === 'tank' ? 0.2 : 1.4, 1.2);
+  homeScene.add(home.gun);
+}
 function renderArmory() {
-  const grid = $('gunGrid');
-  grid.innerHTML = FL.PRIMARIES.map((id) => {
-    const w = WEAPONS[id], owned = profile.owned.includes(id) || w.price === 0, eq = profile.primary === id;
+  if (home.tab === 'tanks' || home.tab === 'planes') return renderVehShop();
+  const grid = $('gunGrid'), sec = home.tab === 'secondary', slotKey = sec ? 'secondary' : 'primary';
+  renderArmTabs();
+  grid.innerHTML = (sec ? FL.SECONDARIES : FL.PRIMARIES).map((id) => {
+    const w = WEAPONS[id], owned = profile.owned.includes(id) || w.price === 0, eq = profile[slotKey] === id;
     return `<button class="gcard ${home.preview === id ? 'sel' : ''}" data-g="${id}"><div class="nm">${w.name}</div><div class="cl">${w.cls}</div>
       <div class="pr ${eq ? 'eq' : owned ? 'owned' : ''}">${eq ? 'EQUIPPED' : owned ? 'OWNED' : '⛁ ' + w.price.toLocaleString()}</div></button>`;
   }).join('');
   grid.querySelectorAll('[data-g]').forEach((b) => (b.onclick = () => { Snd.ui(); home.preview = b.dataset.g; renderArmory(); }));
   const id = home.preview, w = WEAPONS[id];
-  const owned = profile.owned.includes(id) || w.price === 0, eq = profile.primary === id;
+  const owned = profile.owned.includes(id) || w.price === 0, eq = profile[slotKey] === id;
   const dmg = w.dmg * (w.pellets || 1), dps = Math.round(dmg / w.rate);
   const bar = (label, v, max, txt) => `<div class="stat"><span>${label}</span><div class="bar"><i style="width:${Math.min(100, (v / max) * 100)}%"></i></div><b>${txt}</b></div>`;
   $('gunDetail').innerHTML = `
-    <div class="row" style="justify-content:space-between"><div><div class="teko" style="font-size:34px">${w.name}</div><div class="note">${w.cls}${w.auto ? ' · Full auto' : ''}${w.scope ? ' · Scoped' : ''}${w.splash ? ' · Explosive' : ''}</div></div>
+    <div class="row" style="justify-content:space-between"><div><div class="teko" style="font-size:34px">${w.name}</div><div class="note">${w.cls}${w.auto ? ' · Full auto' : ''}${w.burst ? ' · 3-round burst' : ''}${w.spin ? ' · Spins up' : ''}${w.scope ? ' · Scoped' : ''}${w.splash ? ' · Explosive' : ''}${w.av >= 1 ? ' · Anti-vehicle' : ''}</div></div>
     ${eq ? '<button class="btn" disabled>EQUIPPED</button>' : owned ? '<button class="btn blue" id="eqBtn">EQUIP</button>' : `<button class="btn gold" id="buyBtn" ${profile.coins < w.price ? 'disabled' : ''}>BUY ⛁ ${w.price.toLocaleString()}</button>`}</div>
     ${bar('Damage', dmg, STAT_MAX.dmg, w.pellets ? `${w.pellets}×${w.dmg}` : w.dmg)}
     ${bar('Damage/sec', dps, STAT_MAX.dps, dps)}
@@ -1868,16 +2550,16 @@ function renderArmory() {
     ${bar('Range', w.range, STAT_MAX.range, w.range + 'm')}
     ${bar('Mobility', w.fast || 1, STAT_MAX.mob, Math.round((w.fast || 1) * 100) + '%')}
     ${bar('Magazine', w.mag, 100, w.mag)}`;
-  if ($('eqBtn')) $('eqBtn').onclick = () => { profile.primary = id; saveProfile(); Snd.ui(); renderArmory(); };
+  if ($('eqBtn')) $('eqBtn').onclick = () => { profile[slotKey] = id; saveProfile(); Snd.ui(); renderArmory(); };
   if ($('buyBtn')) $('buyBtn').onclick = () => {
     if (profile.coins < w.price) return;
-    profile.coins -= w.price; profile.owned.push(id); profile.primary = id; saveProfile();
+    profile.coins -= w.price; profile.owned.push(id); profile[slotKey] = id; saveProfile();
     Snd.horn(true); renderArmory();
   };
   // 3D preview: soldier holds it, and a big copy floats beside the lineup.
-  if (home.soldiers[0]) setSoldierGun(home.soldiers[0], id);
+  if (home.soldiers[0] && !sec) setSoldierGun(home.soldiers[0], id);
   if (home.gun) homeScene.remove(home.gun);
-  home.gun = makeGun(id); home.gun.scale.setScalar(2.4); home.gun.position.set(1.3, 1.4, 1.4);
+  home.gun = makeGun(id); home.gun.scale.setScalar(sec ? 3.4 : 2.4); home.gun.position.set(1.3, 1.4, 1.4);
   homeScene.add(home.gun);
 }
 
@@ -1963,7 +2645,12 @@ function frame() {
     updatePlayer(dt);
     updateViews(dt, t);
     updateFx(dt);
-    if (!G.alive) {
+    if (G.deploying) {
+      const B = G.map.base[G.team], sx = G.team ? 1 : -1, a = t * 0.05;
+      camera.position.set(B.x + sx * 25, 45, B.z + Math.sin(a) * 30);
+      camera.lookAt(0, 0, 0);
+      camera.fov = settings.fov; camera.updateProjectionMatrix();
+    } else if (!G.alive) {
       // Death cam: orbit above where you fell.
       const a = (t - G.deadAt) * 0.4;
       camera.position.set(P.x + Math.sin(a) * 6, P.y + 4.5, P.z + Math.cos(a) * 6);
@@ -1980,10 +2667,21 @@ function frame() {
   }
 }
 
+ensureQuests();
+// Mobile: stop double-tap zoom, pinch zoom and the long-press magnifier from hijacking the game controls.
+for (const ev of ['gesturestart', 'gesturechange', 'gestureend', 'dblclick']) document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
+for (const id of ['touch', 'hud', 'gl', 'deploy']) $(id).addEventListener('touchstart', (e) => { if (e.touches.length > 1 || e.target.closest('#touch, #gl')) e.preventDefault(); }, { passive: false });
+let lastTouchEnd = 0;
+document.addEventListener('touchend', (e) => {
+  if (!e.target.closest('#touch, #gl')) return; // menus keep normal taps
+  const t = Date.now(); if (t - lastTouchEnd < 350) e.preventDefault(); lastTouchEnd = t;
+}, { passive: false });
+
 renderTopbar();
 if (!profile.named) openName(true);
+else dailyLogin();
 renderParty();
 refreshLineup(null);
 resize();
 frame();
-window.__FL = { G, P, Wp, input, profile, startTraining, fire, toggleVehicle, recruit }; // handy for debugging in the console
+window.__FL = { G, P, Wp, input, profile, startTraining, fire, toggleVehicle, recruit, get local() { return local; } }; // handy for debugging in the console

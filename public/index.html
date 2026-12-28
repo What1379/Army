@@ -104,6 +104,14 @@
   /* ---------- Modal ---------- */
   .modal { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; z-index: 30; pointer-events: auto; }
   .mbox { background: #0d1524; border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; width: min(440px, 92vw); max-height: 90vh; overflow-y: auto; }
+  .badge { display: inline-block; background: var(--red); color: #fff; font-family: Rajdhani; font-style: normal; font-size: 14px; border-radius: 10px; padding: 0 7px; vertical-align: middle; transform: skewX(12deg); }
+  .qcard { background: rgba(255,255,255,.05); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin-bottom: 8px; }
+  .qcard.claimed { opacity: .5; }
+  .qcard .qt { font-size: 16px; margin-bottom: 6px; }
+  .qbar { height: 8px; background: rgba(255,255,255,.1); border-radius: 4px; overflow: hidden; margin-bottom: 6px; }
+  .qbar i { display: block; height: 100%; background: linear-gradient(90deg, #d99a12, #ffd768); }
+  .pay td { font-size: 14px; padding: 3px 4px !important; }
+  #earnHud { position: absolute; left: 16px; top: 132px; color: var(--gold); font-size: 15px; text-shadow: 0 1px 4px #000; }
   .mbox h2 { margin: 0 0 12px; font-family: Teko; font-size: 38px; font-weight: 600; font-style: italic; }
   .field { display: grid; grid-template-columns: 130px 1fr 44px; gap: 10px; align-items: center; margin: 10px 0; }
   .field input[type=range] { padding: 0; accent-color: var(--blue); }
@@ -134,6 +142,7 @@
   .flagst { position: absolute; top: 66px; left: 50%; transform: translateX(-50%); display: flex; gap: 160px; font-size: 13px; }
   .flagst div { background: var(--glass); padding: 2px 10px; border-radius: 4px; }
   .vitals { position: absolute; left: 24px; bottom: 22px; display: flex; align-items: center; gap: 10px; }
+  .roleTag { position: absolute; bottom: 46px; left: 0; font-size: 13px; letter-spacing: 1px; color: #cfe3ff; text-shadow: 0 1px 4px #000; white-space: nowrap; }
   .hpnum { font-family: Teko; font-size: 52px; line-height: .8; min-width: 70px; text-shadow: 0 2px 6px #000; }
   .hpbar { width: 220px; height: 10px; background: rgba(0,0,0,.5); border: 1px solid rgba(255,255,255,.2); transform: skewX(-20deg); overflow: hidden; }
   .hpbar i { display: block; height: 100%; background: linear-gradient(90deg, #fff, #cfe3ff); transition: width .1s; }
@@ -198,6 +207,32 @@
 
   #pause, #endScreen { position: fixed; inset: 0; background: rgba(3,6,12,.75); display: flex; align-items: center; justify-content: center; z-index: 20; }
   .ebox { text-align: center; background: #0d1524; border: 1px solid var(--line); border-radius: 14px; padding: 22px 26px; width: min(460px, 92vw); }
+  #deploy { position: fixed; inset: 0; z-index: 15; display: flex; align-items: center; justify-content: center; background: linear-gradient(90deg, rgba(3,6,12,.85), rgba(3,6,12,.35)); padding: 16px; }
+  .dbox { width: min(720px, 100%); background: rgba(13,21,36,.92); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); display: flex; flex-direction: column; }
+  /* The vehicle list scrolls; the DEPLOY button always stays on screen. */
+  .dgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-bottom: 12px; overflow-y: auto; min-height: 0; flex: 1 1 auto; }
+  #dGo { flex: none; }
+  .dbox { width: min(980px, 100%) !important; }
+  .droles { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0; }
+  .drole { background: rgba(255,255,255,.07); border: 2px solid transparent; border-radius: 8px; padding: 6px 12px; font-weight: 700; display: flex; gap: 6px; align-items: center; }
+  .drole span { font-size: 16px; }
+  .drole.sel { border-color: var(--blue); background: rgba(47,140,255,.2); }
+  .dcols { display: grid; grid-template-columns: 1fr 1.15fr; gap: 12px; min-height: 0; flex: 1 1 auto; margin-bottom: 10px; }
+  .dcols .dgrid { margin-bottom: 0; align-content: start; }
+  .dmapwrap { min-height: 0; overflow: hidden; }
+  #dMapC { width: 100%; display: block; border-radius: 8px; border: 1px solid var(--line); cursor: pointer; touch-action: none; }
+  /* No browser zoom, selection or callouts on game controls (fixes zoom-on-fire on phones). */
+  #touch, #touch *, #hud, #gl, #deploy { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  button { touch-action: manipulation; }
+  html, body { overscroll-behavior: none; -webkit-text-size-adjust: 100%; }
+  .dcard { background: rgba(255,255,255,.06); border: 2px solid transparent; border-radius: 10px; padding: 10px; text-align: left; min-height: 96px; }
+  .dcard.sel { border-color: var(--gold); background: rgba(255,200,61,.12); }
+  .dcard.cool { opacity: .55; }
+  .dcard .di { font-size: 26px; line-height: 1; }
+  .dcard .dn { font-family: Teko; font-size: 22px; line-height: 1.05; margin-top: 4px; }
+  .dcard .ds { font-size: 12px; color: var(--dim); }
+  .dcard .dcd { font-size: 12px; color: var(--red); font-weight: 700; }
+  .vmark b { background: var(--good); }
   .ebox .big { font-family: Teko; font-size: 84px; font-style: italic; line-height: .9; }
   .ebox table { width: 100%; margin: 12px 0; border-collapse: collapse; }
   .ebox td { padding: 5px 4px; border-bottom: 1px solid var(--line); text-align: right; }
@@ -217,15 +252,33 @@
   #touch .jump { right: 120px; bottom: 50px; }
   #touch .rel { right: 30px; bottom: 30px; width: 56px; height: 56px; }
   #touch .swap { right: 210px; bottom: 60px; width: 56px; height: 56px; }
-  #touch .enter { left: 50%; bottom: 150px; transform: translateX(-50%); width: 60px; height: 60px; background: rgba(61,220,132,.35); }
+  #touch .enter { left: 44px; bottom: 190px; width: 64px; height: 64px; background: rgba(61,220,132,.35); }
   #touch .crouch { right: 210px; bottom: 140px; width: 56px; height: 56px; font-size: 11px; }
   #touch .sprint { left: 190px; bottom: 50px; width: 56px; height: 56px; font-size: 11px; }
   #touch .tb.on { background: rgba(255,200,61,.45); border-color: var(--gold); }
   #touch .menu { left: 50%; top: 92px; transform: translateX(-50%); width: 44px; height: 44px; }
 
+  @media (max-height: 520px) {
+    .drole { padding: 3px 8px; font-size: 12px; }
+    #dRoleDesc { display: none; }
+    .dcols { grid-template-columns: 1fr 1fr; gap: 8px; }
+    .dbox > div:nth-child(3) { margin: 4px 0 !important; }
+    .dbox { padding: 10px 14px; }
+    .dbox > .teko { font-size: 34px !important; }
+    .dgrid { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 6px; margin-bottom: 8px; }
+    .dcard { min-height: 0; padding: 6px 8px; }
+    .dcard .di { font-size: 18px; }
+    .dcard .dn { font-size: 17px; }
+    #dGo { padding: 8px !important; font-size: 17px !important; }
+  }
+  @media (max-width: 600px) {
+    .dcols { grid-template-columns: 1fr; }
+  }
   @media (max-width: 900px) {
     .recruit { bottom: auto; top: 150px; flex-wrap: wrap; max-width: 96vw; justify-content: center; }
-    .vehHud { min-width: 0; bottom: auto; top: 110px; }
+    .vehHud { min-width: 0; bottom: auto; top: 70px; padding: 4px 10px; font-size: 11px; max-width: 46vw; }
+    .vehHud .teko { font-size: 18px; }
+    .vehHud .vbar { height: 5px; margin: 2px 0 3px; }
     .nav { top: 80px; width: 270px; }
     .nav button { font-size: 28px; padding-left: 26px; }
     .nav button.play { font-size: 40px; }
@@ -259,6 +312,7 @@
   <div class="nav" id="mainNav">
     <button class="play" id="navPlay"><span>PLAY</span></button>
     <button id="navArmory"><span>ARMORY<small>Buy and equip guns</small></span></button>
+    <button id="navQuests"><span>QUESTS <b class="badge hidden" id="qBadge">0</b><small>Daily quests and milestones pay coins</small></span></button>
     <button id="navHow"><span>FIELD MANUAL<small>Controls and modes</small></span></button>
     <button id="navSettings"><span>SETTINGS</span></button>
   </div>
@@ -276,7 +330,7 @@
 
   <div class="news" id="news">
     <h4>DISPATCH</h4>
-    <div class="note">Matches are always 15 v 15. If not enough players are searching, bots fill the empty slots. Players who join later take over from bots. Create a party to queue with up to 4 friends on the same team.</div>
+    <div class="note">Matches are always 15 v 15. If not enough players are searching, bots fill the empty slots. Players who join later take over from bots. Create a party to queue with up to 4 friends on the same team. New: daily quests, milestones, supply crates and 8 new guns in the Armory.</div>
   </div>
 
   <div class="queuebar hidden" id="queuebar">
@@ -286,7 +340,7 @@
   </div>
 
   <div id="armory" class="hidden">
-    <div class="row"><button class="btn" id="armBack">‹ BACK</button><h2>ARMORY</h2></div>
+    <div class="row"><button class="btn" id="armBack">‹ BACK</button><h2>ARMORY</h2><div class="row" id="armTabs" style="margin-left:auto"></div></div>
     <div class="gunGrid" id="gunGrid"></div>
     <div class="gdetail" id="gunDetail"></div>
   </div>
@@ -308,9 +362,10 @@
   </div>
   <div class="flagst" id="flagst"><div id="fs0"></div><div id="fs1"></div></div>
   <div class="killfeed" id="killfeed"></div>
+  <div id="earnHud"></div>
   <div class="center" id="center"></div>
   <div class="popups" id="popups"></div>
-  <div class="vitals"><div class="hpnum teko" id="hpNum">100</div><div class="hpbar" id="hpBar"><i id="hpFill" style="width:100%"></i></div></div>
+  <div class="vitals"><div class="roleTag" id="roleTag"></div><div class="hpnum teko" id="hpNum">100</div><div class="hpbar" id="hpBar"><i id="hpFill" style="width:100%"></i></div></div>
   <div class="ammo"><div class="a" id="ammoNum">25<small> / ∞</small></div><div class="w" id="wName">RECRUIT CARBINE</div><div class="slots" id="wSlots">[1] Primary · [2] Sidearm</div><div class="stance" id="stance"></div></div>
   <div class="dead hidden" id="deadScr"><div class="big">ELIMINATED</div><div id="deadBy" style="font-size:18px"></div><div id="deadT" class="teko" style="font-size:34px;margin-top:8px"></div></div>
   <div class="clickplay hidden" id="clickplay">Click to fight · <kbd>Esc</kbd> for menu</div>
@@ -344,6 +399,20 @@
 
 <div id="endScreen" class="hidden"><div class="ebox" id="endBox"></div></div>
 
+<div id="deploy" class="hidden"><div class="dbox">
+  <div class="teko" style="font-size:56px;font-style:italic;line-height:1">DEPLOY</div>
+  <div class="note" id="dMap"></div>
+  <div style="margin:8px 0 4px">Loadout: <b id="dLoadout"></b> <span class="note">(change in the Armory)</span></div>
+  <div class="droles" id="dRoles"></div>
+  <div class="note" id="dRoleDesc" style="margin-bottom:8px"></div>
+  <div class="dcols">
+    <div class="dgrid" id="dVeh"></div>
+    <div class="dmapwrap"><canvas id="dMapC"></canvas><div class="note" id="dSpawnTxt"></div><div class="note">Tap a point on the map to choose where you spawn.</div></div>
+  </div>
+  <button class="btn gold" id="dGo" style="width:100%;font-size:20px;padding:12px">DEPLOY</button>
+  <div class="note" id="dAuto" style="margin-top:6px;text-align:center"></div>
+</div></div>
+
 <div class="modal hidden" id="settingsM"><div class="mbox">
   <h2>SETTINGS</h2>
   <div class="field"><label>Name</label><input id="sName" maxlength="16" style="grid-column: span 2"></div>
@@ -353,6 +422,20 @@
   <div class="field"><label>Sharp graphics</label><input type="checkbox" id="sSharp" style="justify-self:start;width:20px;height:20px"><span></span></div>
   <div class="field"><label>Shadows</label><input type="checkbox" id="sShadow" style="justify-self:start;width:20px;height:20px"><span></span></div>
   <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn blue" id="sDone">DONE</button></div>
+</div></div>
+
+<div class="modal hidden" id="questsM"><div class="mbox" style="width:min(560px,94vw)">
+  <div class="row" style="justify-content:space-between"><h2 style="margin:0">QUESTS</h2><div class="coins" id="qCoins"></div></div>
+  <div class="row" id="qTabs" style="margin:10px 0"></div>
+  <div id="qBody"></div>
+  <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn blue" id="questsDone">DONE</button></div>
+</div></div>
+
+<div class="modal hidden" id="loginM"><div class="mbox" style="text-align:center">
+  <h2>DAILY SUPPLY DROP</h2>
+  <div id="loginBody"></div>
+  <div class="note" style="margin:10px 0">Earn more: daily quests, milestones, supply crates on the battlefield, killstreaks, MVP and your first win each day.</div>
+  <button class="btn gold" id="loginOk">COLLECT</button>
 </div></div>
 
 <div class="modal hidden" id="nameM"><div class="mbox">
@@ -367,6 +450,9 @@
     <li><kbd>W A S D</kbd> move · <kbd>Shift</kbd> sprint · <kbd>C</kbd> duck (hold) · <kbd>Space</kbd> jump</li>
     <li>Duck while sprinting to <b>slide</b>. Ducking makes you a smaller target and steadies your aim.</li>
     <li><kbd>E</kbd> near a tank or plane at your base to get in (a bot driver hops out for you). <b>Tank:</b> W/S drive, A/D turn, mouse aims the turret, left click cannon, right click machine gun. <b>Plane:</b> hold W to take off, mouse steers, left click wing guns, right click or Space drops bombs, E bails out with a parachute.</li>
+    <li><b>Roles</b> (deploy screen): <b>Assault</b> 120 health · <b>Sniper</b> headshots ×2.3, steadier scope, hidden from bots unless close or firing · <b>Medic</b> heals nearby teammates · <b>Driver</b> the only role that drives tanks (tougher, self-repairing) · <b>Pilot</b> the only role that flies planes (more armor, faster bombs).</li>
+    <li><b>Spawning:</b> on the deploy screen, tap the map to spawn at HQ, at a forward outpost, or next to a party friend (if they're not under fire). Planes always start on your team's <b>air base</b> runway behind your base, and take-off is automatic.</li>
+    <li><b>Your own tanks and planes:</b> buy them in the Armory (Tanks / Planes tabs). Before each life the <b>deploy screen</b> lets you go in on foot or in one of your vehicles. Planes start in the air. Green markers show friendly vehicles you can take; red markers show enemy armor and aircraft.</li>
     <li>Rifles barely scratch armor. Use the <b>Thumper RPG</b>, a tank cannon or bombs against vehicles.</li>
     <li><b>1v1 Commander:</b> you earn command points over time and for kills. Press <kbd>4</kbd>–<kbd>9</kbd> to recruit soldiers, a tank crew or a bomber. Press <kbd>G</kbd> to order your army to follow you, attack or defend. Commanders wear heavy armor (half damage). Eliminate the enemy commander 5 times to win.</li>
     <li>Friends in your party have a <b style="color:var(--gold)">★ gold name</b> above their heads and gold dots on the minimap.</li>
