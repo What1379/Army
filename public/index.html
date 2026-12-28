@@ -38,7 +38,12 @@
   .xpbar i { display: block; height: 100%; background: var(--blue); }
   .coins { color: var(--gold); font-size: 20px; font-weight: 700; }
 
-  .nav { position: absolute; left: 0; top: 120px; display: flex; flex-direction: column; gap: 10px; width: 360px; }
+  .nav { position: absolute; left: 0; top: 120px; display: flex; flex-direction: column; gap: 10px; width: 360px;
+    /* Scrolls when it doesn't fit (phones, short windows). */
+    max-height: calc(100vh - 130px); max-height: calc(100dvh - 130px); overflow-y: auto; overflow-x: hidden;
+    overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; padding-bottom: 24px; scrollbar-width: none; }
+  .nav::-webkit-scrollbar { display: none; }
+  .nav > * { flex: none; }
   .nav button { text-align: left; padding: 10px 26px 6px 40px; font-family: Teko, sans-serif; font-size: 38px; letter-spacing: 1px; font-style: italic;
     background: linear-gradient(90deg, rgba(10,18,34,.88), rgba(10,18,34,.55)); border-left: 4px solid transparent; transform: skewX(-12deg); transform-origin: left;
     transition: transform .12s, background .12s, padding .12s; color: #dfe8f7; }
@@ -253,6 +258,9 @@
   #touch .rel { right: 30px; bottom: 30px; width: 56px; height: 56px; }
   #touch .swap { right: 210px; bottom: 60px; width: 56px; height: 56px; }
   #touch .enter { left: 44px; bottom: 190px; width: 64px; height: 64px; background: rgba(61,220,132,.35); }
+  #touch .thr { left: 196px; width: 56px; height: 56px; font-size: 11px; line-height: 1.1; background: rgba(47,140,255,.3); }
+  #touch .thr.up { bottom: 120px; }
+  #touch .thr.dn { bottom: 50px; }
   #touch .crouch { right: 210px; bottom: 140px; width: 56px; height: 56px; font-size: 11px; }
   #touch .sprint { left: 190px; bottom: 50px; width: 56px; height: 56px; font-size: 11px; }
   #touch .tb.on { background: rgba(255,200,61,.45); border-color: var(--gold); }
@@ -279,7 +287,7 @@
     .vehHud { min-width: 0; bottom: auto; top: 70px; padding: 4px 10px; font-size: 11px; max-width: 46vw; }
     .vehHud .teko { font-size: 18px; }
     .vehHud .vbar { height: 5px; margin: 2px 0 3px; }
-    .nav { top: 80px; width: 270px; }
+    .nav { top: 70px; width: 290px; max-height: calc(100vh - 76px); max-height: calc(100dvh - 76px); }
     .nav button { font-size: 28px; padding-left: 26px; }
     .nav button.play { font-size: 40px; }
     .party { top: auto; bottom: 90px; width: 220px; }
@@ -385,6 +393,8 @@
   <button class="tb swap" id="tSwap">⇄</button>
   <button class="tb crouch" id="tCrouch">DUCK</button>
   <button class="tb enter hidden" id="tEnter">E</button>
+  <button class="tb thr up hidden" id="tThrUp">▲<br>SPD</button>
+  <button class="tb thr dn hidden" id="tThrDn">▼<br>SPD</button>
   <button class="tb sprint" id="tSprint">RUN</button>
   <button class="tb menu" id="tMenu">☰</button>
 </div>
@@ -451,6 +461,9 @@
     <li>Duck while sprinting to <b>slide</b>. Ducking makes you a smaller target and steadies your aim.</li>
     <li><kbd>E</kbd> near a tank or plane at your base to get in (a bot driver hops out for you). <b>Tank:</b> W/S drive, A/D turn, mouse aims the turret, left click cannon, right click machine gun. <b>Plane:</b> hold W to take off, mouse steers, left click wing guns, right click or Space drops bombs, E bails out with a parachute.</li>
     <li><b>Roles</b> (deploy screen): <b>Assault</b> 120 health · <b>Sniper</b> headshots ×2.3, steadier scope, hidden from bots unless close or firing · <b>Medic</b> heals nearby teammates · <b>Driver</b> the only role that drives tanks (tougher, self-repairing) · <b>Pilot</b> the only role that flies planes (more armor, faster bombs).</li>
+    <li><b>Flak Gunner</b> role: deploy straight into a flak cannon (pick which one on the spawn map). Aim ahead of enemy planes; shells burst when they pass close. <b>Sniper</b> role uses its own rifles (Armory → Sniper tab).</li>
+    <li><b>Plane speed:</b> W/S (or ▲/▼ SPD on phones) set the throttle, and it stays where you leave it.</li>
+    <li><b>Trenches</b> run in front of each team's outposts: stand to shoot over the berm, crouch to hide.</li>
     <li><b>Spawning:</b> on the deploy screen, tap the map to spawn at HQ, at a forward outpost, or next to a party friend (if they're not under fire). Planes always start on your team's <b>air base</b> runway behind your base, and take-off is automatic.</li>
     <li><b>Your own tanks and planes:</b> buy them in the Armory (Tanks / Planes tabs). Before each life the <b>deploy screen</b> lets you go in on foot or in one of your vehicles. Planes start in the air. Green markers show friendly vehicles you can take; red markers show enemy armor and aircraft.</li>
     <li>Rifles barely scratch armor. Use the <b>Thumper RPG</b>, a tank cannon or bombs against vehicles.</li>

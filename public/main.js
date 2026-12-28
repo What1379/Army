@@ -235,6 +235,10 @@ const GUNSPEC = {
   gl:      { L: 0.4,  bar: 0.26, stock: 0.2,  mag: 0,    acc: '#4b5a33', drum: 0.08, barR: 0.042 },
   minigun: { L: 0.5,  bar: 0.42, stock: 0,    mag: 0,    acc: '#2a2a2a', box: true, mini: true },
   amr:     { L: 0.72, bar: 0.62, stock: 0.3,  mag: 0.1,  acc: '#2f3328', scope: 0.34, barR: 0.022 },
+  srecruit: { L: 0.58, bar: 0.42, stock: 0.26, mag: 0.08, acc: '#55603a', scope: 0.24 },
+  ghost:   { L: 0.56, bar: 0.5,  stock: 0.26, mag: 0.12, acc: '#2a2e30', scope: 0.24, barR: 0.03 },
+  hunter:  { L: 0.64, bar: 0.52, stock: 0.3,  mag: 0.08, acc: '#6b5236', scope: 0.3 },
+  longshot: { L: 0.78, bar: 0.7, stock: 0.32, mag: 0.1,  acc: '#3b4a5a', scope: 0.4, barR: 0.02 },
 };
 function makeGun(id) {
   const s = GUNSPEC[id], g = new THREE.Group(), metal = '#2a2d31';
@@ -491,6 +495,14 @@ function specialBox(b, th) {
       cap.position.y = b.h + 0.1; g.add(cap);
       return g;
     }
+    case 'trench': {
+      // Earth berm with sandbags on top and a plank revetment on the inside.
+      const berm = new THREE.Mesh(box(b.w + 0.6, b.h, b.d), new THREE.MeshStandardMaterial({ map: TEX.dirt, roughness: 1 }));
+      berm.position.y = b.h / 2 - 0.05; berm.castShadow = berm.receiveShadow = true; g.add(berm);
+      const bags = new THREE.Mesh(boxGeo(b.w + 0.3, 0.35, b.d, 1.1), MATS.sandbag); bags.position.y = b.h + 0.1; bags.castShadow = true; g.add(bags);
+      for (let z = -b.d / 2 + 1; z < b.d / 2; z += 2.2) { const post = new THREE.Mesh(box(0.12, b.h, 0.12), MATS.fence); post.position.set(0, b.h / 2, z); g.add(post); }
+      return g;
+    }
     case 'boulder': {
       const r = new THREE.Mesh(new THREE.DodecahedronGeometry(1, 0), new THREE.MeshStandardMaterial({ color: '#777b80', roughness: 1, flatShading: true }));
       r.scale.set(b.w / 2, b.h / 2, b.d / 2); r.position.y = b.h / 2; r.rotation.y = rnd() * 6; r.castShadow = r.receiveShadow = true; g.add(r);
@@ -577,12 +589,17 @@ function buildWorld(mapId) {
       roof.position.set(b.x, b.h + 0.06, b.z); roof.castShadow = true; g.add(roof);
     }
   }
+  // Trench floors: a muddy strip between each pair of berms.
+  const mudMat = new THREE.MeshStandardMaterial({ color: map.theme === 'snow' ? '#7d756a' : '#5a4630', roughness: 1, polygonOffset: true, polygonOffsetFactor: -3 });
+  for (const tr of map.trenches) {
+    const f = new THREE.Mesh(new THREE.PlaneGeometry(2.6, tr.z1 - tr.z0), mudMat); f.rotation.x = -Math.PI / 2; f.position.set(tr.x, 0.02, (tr.z0 + tr.z1) / 2); f.receiveShadow = true; g.add(f);
+  }
   if (map.theme === 'grass') {
     // Farmland: crop fields between the lanes.
     const cropMat = mat(TEX.crops, { polygonOffset: true, polygonOffsetFactor: -1 });
     TEX.crops.repeat.set(4, 3);
     for (const [x, z, w, d] of [[-60, -44, 26, 14], [60, 44, 26, 14], [-60, 44, 26, 14], [60, -44, 26, 14], [-20, 16, 18, 10], [20, -16, 18, 10], [-75, 16, 14, 10], [75, -16, 14, 10]]) {
-      const f = new THREE.Mesh(new THREE.PlaneGeometry(w, d), cropMat); f.rotation.x = -Math.PI / 2; f.position.set(x, 0.012, z); f.receiveShadow = true; g.add(f);
+      const f = new THREE.Mesh(new THREE.PlaneGeometry(w * FL.MAP_SCALE, d * FL.MAP_SCALE), cropMat); f.rotation.x = -Math.PI / 2; f.position.set(x * FL.MAP_SCALE, 0.012, z * FL.MAP_SCALE); f.receiveShadow = true; g.add(f);
     }
   }
   // Scenery outside the walls.
@@ -659,7 +676,7 @@ function buildWorld(mapId) {
       const f = makeFlag(t); f.position.set(o.x, 0, o.z); g.add(f); world.banners.push(f);
     }
     for (const pd of map.pads[t]) {
-      if (pd.air) continue;
+      if (pd.air || pd.type === 'aa') continue;
       const big = pd.type === 'plane';
       const slab = new THREE.Mesh(box(big ? 11 : 7, 0.06, big ? 11 : 7), new THREE.MeshStandardMaterial({ color: '#6b6b66', roughness: 0.9 }));
       slab.position.set(pd.x, 0.03, pd.z); slab.receiveShadow = true; g.add(slab);
@@ -798,7 +815,7 @@ const Snd = {
     const o = this.out(vol, pan);
     const P = {
       pistol: [0.12, 3200, 0.55, 150], rifle: [0.17, 2500, 0.65, 120], smg: [0.1, 3600, 0.45, 160], shotgun: [0.38, 1500, 0.95, 85],
-      dmr: [0.26, 2200, 0.75, 110], sniper: [0.65, 1300, 1, 70], lmg: [0.15, 2100, 0.65, 110], rocket: [0.55, 700, 0.6, 60], gl: [0.22, 900, 0.55, 95],
+      dmr: [0.26, 2200, 0.75, 110], sniper: [0.65, 1300, 1, 70], lmg: [0.15, 2100, 0.65, 110], rocket: [0.55, 700, 0.6, 60], gl: [0.22, 900, 0.55, 95], flak: [0.2, 1500, 0.7, 95],
     }[kind] || [0.15, 2500, 0.6, 120];
     this.noise(o, P[0], 'lowpass', P[1] * far, P[2]);
     this.thump(o, P[3] * 1.6, P[3] * 0.5, Math.min(0.25, P[0]), P[2] * 0.7);
@@ -836,7 +853,7 @@ const net = {
       if (type === 'in') m.input('me', data);
       else if (type === 'shot') m.shot('me', data);
       else if (type === 'enter') m.enterVehicle('me', data);
-      else if (type === 'deploy') m.deploy('me', data && data.veh, data && data.spawn, data && data.role);
+      else if (type === 'deploy') m.deploy('me', data && data.veh, data && data.spawn, data && data.role, data && data.gun);
       else if (type === 'exit') m.exitVehicle('me');
       else if (type === 'crash') m.crash('me');
       else if (type === 'order') { const e = m.byCid('me'); if (e) m.order(e.team, data); }
@@ -1013,6 +1030,8 @@ function handleEvent(ev) {
       const from = muzzleOf(v), to = new THREE.Vector3(ev.e[0], ev.e[1], ev.e[2]);
       // Skip tracers that pass right by the camera; up close they smear across the whole screen.
       if (segDist(camera.position, from, to) > 1.2) tracer(from, to, v.team === G.team ? '#ffe7a8' : '#ffb59a');
+      const sv = v.veh && G.vviews.get(v.veh);
+      if (sv && isFlak(sv.type)) sprite(smokeTex, to, 1.8, 0.9, { color: '#1c1c1c', opacity: 0.75, grow: 2.5 });
       sprite(glowTex, from, 0.5, 0.05, { add: true });
       const sp = Snd.spatial(from);
       Snd.gun(WEAPONS[v.w].sound, sp.d, sp.pan);
@@ -1322,8 +1341,28 @@ function makeJet(team) {
   g.userData = { body, prop: new THREE.Group(), muzzle };
   return g;
 }
+function makeFlak(team) {
+  const g = new THREE.Group();
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * Math.PI * 2, bag = M(box(1.2, 0.9, 0.7), i % 2 ? '#a38b5c' : '#b39a68');
+    bag.position.set(Math.cos(a) * 2.6, 0.45, Math.sin(a) * 2.6); bag.rotation.y = -a + Math.PI / 2; g.add(bag);
+  }
+  const base = M(cyl(0.9, 1.1, 0.6, 14), '#3d4430'); base.position.y = 0.3; g.add(base);
+  const turret = new THREE.Group(); turret.position.y = 0.8; g.add(turret);
+  const ped = M(box(1.4, 0.8, 1.4), '#4f5a3c'); ped.position.y = 0.3; turret.add(ped);
+  const shield = M(box(2.2, 1.2, 0.12), '#4f5a3c'); shield.position.set(0, 0.9, -0.8); turret.add(shield);
+  const stripe = M(box(2.22, 0.15, 0.14), TEAM_HEX[team], { emissive: TEAM_HEX[team], emissiveIntensity: 0.3 }); stripe.position.set(0, 1.3, -0.8); turret.add(stripe);
+  const seat = M(box(0.5, 0.15, 0.5), '#222'); seat.position.set(0, 0.8, 0.5); turret.add(seat);
+  const gunPivot = new THREE.Group(); gunPivot.position.set(0, 1.0, -0.3); turret.add(gunPivot);
+  for (const sx of [-0.25, 0.25]) { const bar = M(cyl(0.07, 0.09, 3, 10), '#222'); bar.rotation.x = Math.PI / 2; bar.position.set(sx, 0, -1.5); gunPivot.add(bar); }
+  const breech = M(box(0.8, 0.45, 0.8), '#30352a'); gunPivot.add(breech);
+  const muzzle = new THREE.Object3D(); muzzle.position.z = -3.1; gunPivot.add(muzzle);
+  g.userData = { turret, gunPivot, muzzle };
+  return g;
+}
 const isPlane = (type) => FL.VEHICLES[type].kind === 'plane';
-function makeVehicle(type, team) { return isPlane(type) ? makePlane(team, type) : makeTank(team, type); }
+const isFlak = (type) => FL.VEHICLES[type].kind === 'aa';
+function makeVehicle(type, team) { return isPlane(type) ? makePlane(team, type) : isFlak(type) ? makeFlak(team) : makeTank(team, type); }
 
 // Remote (and own) vehicles from snapshots.
 function updateVehicleViews(a, b, k, dt, t) {
@@ -1460,7 +1499,13 @@ function updateDrive(dt, controlling) {
   // In a plane the on-screen stick flies (up/down = climb/dive); on the ground it drives.
   const thr = plane ? keysThr : controlling ? keysThr - input.stick.y : 0;
   const turn = controlling ? (k.has('KeyA') ? 1 : 0) - (k.has('KeyD') ? 1 : 0) - input.stick.x : 0;
-  if (!isPlane(pv.type)) {
+  if (isFlak(pv.type)) {
+    // Fixed gun: the mouse (or drag) aims, high angles allowed.
+    P.pitch = Math.max(-0.05, Math.min(1.35, P.pitch));
+    pv.tyaw = P.yaw; pv.tp = P.pitch; pv.speed = 0;
+    camera.position.set(pv.x + Math.sin(P.yaw) * 6 * Math.cos(P.pitch * 0.6), 3.4 + Math.sin(P.pitch) * 1.5, pv.z + Math.cos(P.yaw) * 6 * Math.cos(P.pitch * 0.6));
+    camera.rotation.set(P.pitch - 0.08, P.yaw, 0);
+  } else if (!isPlane(pv.type)) {
     const target = thr > 0 ? V.speed * thr : V.speed * 0.5 * thr;
     pv.speed = lerp(pv.speed, target, Math.min(1, dt * 2.2));
     pv.yaw += turn * V.turn * dt * (pv.speed < -0.2 ? -1 : 1);
@@ -1480,8 +1525,11 @@ function updateDrive(dt, controlling) {
       else P.pitch = 0;
     } else {
       if (controlling && isTouch) P.pitch -= input.stick.y * 1.1 * dt;
-      const cruise = thr > 0 ? V.maxSpeed : thr < 0 ? V.minSpeed : 38;
-      pv.speed = Math.max(V.minSpeed, Math.min(V.maxSpeed, lerp(pv.speed, cruise, dt * 0.8)));
+      // Throttle stays where you set it: W/S (or the ▲/▼ buttons) move it up and down.
+      const thrIn = thr || (input.thrUp ? 1 : 0) - (input.thrDown ? 1 : 0);
+      pv.throttle = Math.max(0, Math.min(1, (pv.throttle ?? 0.5) + thrIn * 0.6 * dt));
+      const want = V.minSpeed + pv.throttle * (V.maxSpeed - V.minSpeed);
+      pv.speed = Math.max(V.minSpeed, Math.min(V.maxSpeed, lerp(pv.speed, want, dt * 0.9)));
       P.pitch = Math.max(-1.1, Math.min(1.1, P.pitch));
     }
     const prevYaw = pv.yaw;
@@ -1512,7 +1560,7 @@ function updateDrive(dt, controlling) {
   const mv = G.vviews.get(pv.id);
   if (controlling && mv) {
     if (input.fire) vehFire(pv, mv, V.main);
-    if (input.aim || (isPlane(pv.type) && k.has('Space'))) vehFire(pv, mv, V.alt);
+    if (!isFlak(pv.type) && (input.aim || (isPlane(pv.type) && k.has('Space')))) vehFire(pv, mv, V.alt);
   }
   P.sendT -= dt;
   if (P.sendT <= 0) {
@@ -1557,8 +1605,9 @@ function vehFire(pv, mv, wid) {
   // Machine guns: hitscan.
   const sp = w.spread;
   const d = dir.clone().add(new THREE.Vector3((Math.random() - 0.5) * sp * 2, (Math.random() - 0.5) * sp * 2, (Math.random() - 0.5) * sp * 2)).normalize();
-  const res = traceShot([o.x, o.y, o.z], [d.x, d.y, d.z], w.range * 2, pv.id);
+  const res = w.prox ? traceFlak([o.x, o.y, o.z], [d.x, d.y, d.z], w.range, w.prox) : traceShot([o.x, o.y, o.z], [d.x, d.y, d.z], w.range * 2, pv.id);
   const end = o.clone().addScaledVector(d, res.t);
+  if (w.prox) sprite(smokeTex, end, res.hit ? 2.2 : 1.4, 0.9, { color: '#1c1c1c', opacity: 0.8, grow: 2.5 }); // flak burst
   tracer(o, end, '#ffd98a', 0.03);
   sprite(glowTex, o, 0.7, 0.05, { add: true });
   if (res.hit) hitmark(!!res.hit.head);
@@ -1649,6 +1698,8 @@ addEventListener('blur', () => { input.keys.clear(); input.fire = false; });
   hold('tRel', () => startReload());
   hold('tSwap', () => swapTo(Wp.cur ? 0 : 1));
   hold('tEnter', () => toggleVehicle());
+  hold('tThrUp', () => (input.thrUp = true), () => (input.thrUp = false));
+  hold('tThrDn', () => (input.thrDown = true), () => (input.thrDown = false));
   hold('tCrouch', () => { input.touchCrouch = !input.touchCrouch; $('tCrouch').classList.toggle('on', input.touchCrouch); });
   hold('tSprint', () => { input.touchSprint = !input.touchSprint; $('tSprint').classList.toggle('on', input.touchSprint); });
   hold('tMenu', () => { G.paused = true; $('pause').classList.remove('hidden'); });
@@ -1817,6 +1868,16 @@ function fire() {
   if (Wp.mag[wid] <= 0) setTimeout(startReload, 150);
 }
 
+// Flak shells burst near aircraft: test enemy planes with a bigger hitbox, and burst at max range otherwise.
+function traceFlak(o, d, max, prox) {
+  let t = Math.min(max, FL.raycastWorld(G.map, o, d, max)), hit = null;
+  for (const vv of G.vviews.values()) {
+    if (!vv.alive || vv.team === G.team || !isPlane(vv.type)) continue;
+    const h = FL.rayVehicle(o, d, vv, t, prox);
+    if (h !== null && h < t) { t = h; hit = { vid: vv.id }; }
+  }
+  return { t, hit };
+}
 function traceShot(o, d, max, skipVid) {
   let t = FL.raycastWorld(G.map, o, d, max), hit = null;
   for (const vv of G.vviews.values()) {
@@ -1891,7 +1952,8 @@ function drawMinimap() {
     if (!v.alive) continue;
     mctx.fillStyle = v.team === G.team ? '#9fd0ff' : '#ff7b70'; mctx.strokeStyle = '#000'; mctx.lineWidth = 1;
     mctx.save(); mctx.translate(X(v.x), Z(v.z)); mctx.rotate(-v.yaw);
-    if (!isPlane(v.type)) { mctx.fillRect(-3, -4, 6, 8); mctx.strokeRect(-3, -4, 6, 8); }
+    if (isFlak(v.type)) { mctx.beginPath(); mctx.arc(0, 0, 3.5, 0, 7); mctx.fill(); mctx.stroke(); }
+    else if (!isPlane(v.type)) { mctx.fillRect(-3, -4, 6, 8); mctx.strokeRect(-3, -4, 6, 8); }
     else { mctx.beginPath(); mctx.moveTo(0, -6); mctx.lineTo(6, 3); mctx.lineTo(-6, 3); mctx.closePath(); mctx.fill(); mctx.stroke(); }
     mctx.restore();
   }
@@ -1957,11 +2019,13 @@ function vehicleMarkers() {
     const mine = v.team === G.team, d = Math.hypot(v.x - P.x, v.z - P.z);
     const free = mine && (!v.driver || (G.roster.get(v.driver) || {}).bot);
     if (mine ? !free || d > 160 || d < 4 : d > 260) continue;
+    if (mine && FL.roleFor(FL.VEHICLES[v.type].kind) !== G.kit) continue; // only show what your role can use
     const pos = new THREE.Vector3(v.x, v.y + (isPlane(v.type) ? 3.2 : 4), v.z);
     const p = pos.clone().project(camera);
     if (p.z > 1 || Math.abs(p.x) > 1.05 || Math.abs(p.y) > 1.05) continue; // only when on screen
     const x = (p.x * 0.5 + 0.5) * innerWidth, y = (-p.y * 0.5 + 0.5) * innerHeight;
-    const icon = isPlane(v.type) ? '✈' : '▣';
+    const icon = isPlane(v.type) ? '✈' : isFlak(v.type) ? '✷' : '▣';
+    if (!mine && isFlak(v.type) && d > 120) continue;
     html += `<div class="marker vmark" style="left:${x}px;top:${y}px"><b style="background:${mine ? 'var(--good)' : 'var(--red)'}">${icon}</b>${mine ? FL.VEHICLES[v.type].name.toUpperCase() : 'ENEMY ' + (isPlane(v.type) ? 'AIRCRAFT' : 'ARMOR')}<br>${Math.round(d)}m</div>`;
   }
   return html;
@@ -2017,10 +2081,10 @@ function updateHUD() {
     $('vehName').textContent = V.name.toUpperCase() + ' · ' + Math.ceil(hpv);
     const ready = (k) => (t >= pv[k] ? '<b style="color:var(--good)">READY</b>' : '<span style="color:var(--dim)">' + (pv[k] - t).toFixed(1) + 's</span>');
     const wn = (id) => WEAPONS[id].name.toUpperCase();
-    $('vehWpn').innerHTML = !isPlane(pv.type)
+    $('vehWpn').innerHTML = isFlak(pv.type) ? `[${isTouch ? 'FIRE' : 'LMB'}] FLAK (hold)` : !isPlane(pv.type)
       ? `[${isTouch ? 'FIRE' : 'LMB'}] ${wn(V.main)} ${ready('nextMain')} · [${isTouch ? 'ALT' : 'RMB'}] ${wn(V.alt)}`
       : `[${isTouch ? 'FIRE' : 'LMB'}] ${wn(V.main)} · [${isTouch ? 'ALT' : 'RMB/SPACE'}] ${wn(V.alt)} ${ready('nextAlt')}`;
-    $('vehInfo').textContent = isPlane(pv.type) ? `SPEED ${Math.round(pv.speed * 3.6)} km/h · ALT ${Math.round(pv.y)} m${pv.y < 0.6 ? ' · TAKING OFF…' : ''}` : `SPEED ${Math.round(Math.abs(pv.speed) * 3.6)} km/h`;
+    $('vehInfo').innerHTML = isFlak(pv.type) ? 'Aim ahead of enemy planes: shells burst near them' : isPlane(pv.type) ? `THROTTLE <b>${Math.round((pv.throttle ?? 0.5) * 100)}%</b> (${isTouch ? '▲/▼' : 'W/S'}) · SPEED ${Math.round(pv.speed * 3.6)} km/h · ALT ${Math.round(pv.y)} m${pv.y < 0.6 ? ' · TAKING OFF…' : ''}` : `SPEED ${Math.round(Math.abs(pv.speed) * 3.6)} km/h`;
     $('hpNum').textContent = Math.round(hpv / V.hp * 100);
     $('hpFill').style.width = (hpv / V.hp) * 100 + '%';
   }
@@ -2038,6 +2102,9 @@ function updateHUD() {
     $('tEnter').classList.toggle('hidden', !near && !pv);
     $('tEnter').textContent = pv ? 'EXIT' : 'ENTER';
     $('tAim').textContent = pv ? 'ALT' : 'AIM';
+    $('tAim').classList.toggle('hidden', !!pv && isFlak(pv.type));
+    $('tThrUp').classList.toggle('hidden', !(pv && isPlane(pv.type)));
+    $('tThrDn').classList.toggle('hidden', !(pv && isPlane(pv.type)));
     $('tJump').classList.toggle('hidden', !!pv);
     $('tCrouch').classList.toggle('hidden', !!pv);
     $('tSprint').classList.toggle('hidden', !!pv);
@@ -2137,6 +2204,7 @@ function onEnd(d) {
 profile.ownedVeh = profile.ownedVeh || ['tank', 'plane'];
 profile.lastVeh = profile.lastVeh || 'foot';
 profile.role = FL.ROLES[profile.role] ? profile.role : 'assault';
+profile.sniperGun = FL.SNIPER_GUNS.includes(profile.sniperGun) ? profile.sniperGun : 'srecruit';
 G.spawnSel = 'hq';
 const ownsVeh = (id) => FL.VEHICLES[id].price === 0 || profile.ownedVeh.includes(id);
 function showDeploy(d) {
@@ -2148,7 +2216,7 @@ function showDeploy(d) {
   $('deadScr').classList.add('hidden');
   $('deploy').classList.remove('hidden');
   $('dMap').textContent = `${FL.MODES[G.mode].name} · ${G.map.name}`;
-  $('dLoadout').textContent = `${WEAPONS[profile.primary].name} + ${WEAPONS[profile.secondary || 'pistol'].name}`;
+  $('dLoadout').textContent = `${WEAPONS[profile.role === 'sniper' ? profile.sniperGun : profile.primary].name} + ${WEAPONS[profile.secondary || 'pistol'].name}`;
   renderDeploy();
   drawSpawnMap();
 }
@@ -2160,8 +2228,9 @@ function renderDeploy() {
     const k = profile.lastVeh !== 'foot' && FL.VEHICLES[profile.lastVeh] ? FL.VEHICLES[profile.lastVeh].kind : null;
     if (k && FL.roleFor(k) !== profile.role) profile.lastVeh = 'foot';
     // Picking Pilot/Driver pre-selects a matching vehicle.
-    if (profile.role === 'pilot' || profile.role === 'driver') { const want = profile.role === 'pilot' ? 'plane' : 'tank'; if (profile.lastVeh === 'foot') profile.lastVeh = FL.VEH_IDS.find((id) => ownsVeh(id) && FL.VEHICLES[id].kind === want); }
+    if (profile.role === 'pilot' || profile.role === 'driver' || profile.role === 'flak') { const want = profile.role === 'pilot' ? 'plane' : profile.role === 'flak' ? 'aa' : 'tank'; if (profile.lastVeh === 'foot') profile.lastVeh = FL.VEH_IDS.find((id) => ownsVeh(id) && FL.VEHICLES[id].kind === want); }
     saveProfile(); renderDeploy(); drawSpawnMap();
+    $('dLoadout').textContent = `${WEAPONS[profile.role === 'sniper' ? profile.sniperGun : profile.primary].name} + ${WEAPONS[profile.secondary || 'pistol'].name}`;
   }));
   $('dRoleDesc').textContent = FL.ROLES[profile.role].desc;
   const canUse = (id) => FL.roleFor(FL.VEHICLES[id].kind) === profile.role;
@@ -2196,7 +2265,10 @@ function doDeploy() {
   G.deploying = false;
   $('deploy').classList.add('hidden');
   G.kit = profile.role;
-  net.send('deploy', { veh, spawn: G.spawnSel, role: profile.role });
+  // The Sniper role swaps your primary for your sniper rifle.
+  const prim = profile.role === 'sniper' ? profile.sniperGun : profile.primary;
+  if (Wp.slots[0] !== prim) { Wp.slots[0] = prim; Wp.mag[prim] = WEAPONS[prim].mag; Wp.cur = 0; buildViewmodel(); }
+  net.send('deploy', { veh, spawn: G.spawnSel, role: profile.role, gun: profile.sniperGun });
   Snd.ui();
   requestLock();
 }
@@ -2206,6 +2278,14 @@ $('dGo').onclick = doDeploy;
 function spawnOptions() {
   const map = G.map, t = G.team, opts = [];
   const planeSel = profile.lastVeh !== 'foot' && isPlane(profile.lastVeh) && G.vehReadyAt <= now();
+  if (profile.lastVeh !== 'foot' && isFlak(profile.lastVeh)) {
+    // Flak gunners pick which emplacement to man.
+    // Free = alive and not manned by another player (assume free until the first update arrives).
+    const free = (pd) => { const v = [...G.vviews.values()].find((v) => isFlak(v.type) && v.team === t && Math.hypot(v.x - pd.x, v.z - pd.z) < 1); return !v || (v.alive && (!v.driver || (G.roster.get(v.driver) || {}).bot)); };
+    map.aa[t].forEach((pd, i) => opts.push({ key: 'aa' + i, label: 'FLAK ' + (i + 1), x: pd.x, z: pd.z, on: free(pd), color: '#ffb347' }));
+    if (!opts.some((o) => o.key === G.spawnSel && o.on)) { const f = opts.find((o) => o.on); G.spawnSel = f ? f.key : 'hq'; }
+    return opts;
+  }
   const A = map.air[t];
   opts.push({ key: 'air', label: 'AIR BASE', x: A.x, z: (A.z0 + A.z1) / 2, on: planeSel, color: '#9fd0ff' });
   const B = map.base[t], sx = t ? 1 : -1;
@@ -2486,10 +2566,10 @@ $('qCancel').onclick = () => { socket && socket.emit('queue:cancel'); };
 // Armory
 const STAT_MAX = { dps: 330, dmg: 140, rate: 16, range: 250, mob: 1.1 };
 function renderArmTabs() {
-  $('armTabs').innerHTML = ['primary', 'secondary', 'tanks', 'planes'].map((t) => `<button class="btn ${home.tab === t ? 'blue' : ''}" data-tab="${t}">${t.toUpperCase()}</button>`).join('');
+  $('armTabs').innerHTML = ['primary', 'secondary', 'sniper', 'tanks', 'planes'].map((t) => `<button class="btn ${home.tab === t ? 'blue' : ''}" data-tab="${t}">${t.toUpperCase()}</button>`).join('');
   $('armTabs').querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => {
     Snd.ui(); home.tab = b.dataset.tab;
-    home.preview = home.tab === 'tanks' ? 'tank' : home.tab === 'planes' ? 'plane' : profile[home.tab];
+    home.preview = home.tab === 'tanks' ? 'tank' : home.tab === 'planes' ? 'plane' : home.tab === 'sniper' ? profile.sniperGun : profile[home.tab];
     renderArmory();
   }));
 }
@@ -2529,9 +2609,9 @@ function renderVehShop() {
 }
 function renderArmory() {
   if (home.tab === 'tanks' || home.tab === 'planes') return renderVehShop();
-  const grid = $('gunGrid'), sec = home.tab === 'secondary', slotKey = sec ? 'secondary' : 'primary';
+  const grid = $('gunGrid'), sec = home.tab === 'secondary', snip = home.tab === 'sniper', slotKey = sec ? 'secondary' : snip ? 'sniperGun' : 'primary';
   renderArmTabs();
-  grid.innerHTML = (sec ? FL.SECONDARIES : FL.PRIMARIES).map((id) => {
+  grid.innerHTML = (sec ? FL.SECONDARIES : snip ? FL.SNIPER_GUNS : FL.PRIMARIES).map((id) => {
     const w = WEAPONS[id], owned = profile.owned.includes(id) || w.price === 0, eq = profile[slotKey] === id;
     return `<button class="gcard ${home.preview === id ? 'sel' : ''}" data-g="${id}"><div class="nm">${w.name}</div><div class="cl">${w.cls}</div>
       <div class="pr ${eq ? 'eq' : owned ? 'owned' : ''}">${eq ? 'EQUIPPED' : owned ? 'OWNED' : '⛁ ' + w.price.toLocaleString()}</div></button>`;
@@ -2542,7 +2622,7 @@ function renderArmory() {
   const dmg = w.dmg * (w.pellets || 1), dps = Math.round(dmg / w.rate);
   const bar = (label, v, max, txt) => `<div class="stat"><span>${label}</span><div class="bar"><i style="width:${Math.min(100, (v / max) * 100)}%"></i></div><b>${txt}</b></div>`;
   $('gunDetail').innerHTML = `
-    <div class="row" style="justify-content:space-between"><div><div class="teko" style="font-size:34px">${w.name}</div><div class="note">${w.cls}${w.auto ? ' · Full auto' : ''}${w.burst ? ' · 3-round burst' : ''}${w.spin ? ' · Spins up' : ''}${w.scope ? ' · Scoped' : ''}${w.splash ? ' · Explosive' : ''}${w.av >= 1 ? ' · Anti-vehicle' : ''}</div></div>
+    <div class="row" style="justify-content:space-between"><div><div class="teko" style="font-size:34px">${w.name}</div><div class="note">${w.cls}${w.auto ? ' · Full auto' : ''}${w.burst ? ' · 3-round burst' : ''}${w.spin ? ' · Spins up' : ''}${w.scope ? ' · Scoped' : ''}${w.splash ? ' · Explosive' : ''}${w.av >= 1 ? ' · Anti-vehicle' : ''}${w.silent ? ' · Silent' : ''}${w.role ? ' · <b>Sniper role only</b>' : ''}</div></div>
     ${eq ? '<button class="btn" disabled>EQUIPPED</button>' : owned ? '<button class="btn blue" id="eqBtn">EQUIP</button>' : `<button class="btn gold" id="buyBtn" ${profile.coins < w.price ? 'disabled' : ''}>BUY ⛁ ${w.price.toLocaleString()}</button>`}</div>
     ${bar('Damage', dmg, STAT_MAX.dmg, w.pellets ? `${w.pellets}×${w.dmg}` : w.dmg)}
     ${bar('Damage/sec', dps, STAT_MAX.dps, dps)}

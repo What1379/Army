@@ -20,7 +20,7 @@ A browser-based first-person army shooter. Team up with friends in a party, queu
 - **Training:** any mode offline against bots. No server needed.
 
 ## Maps
-Pick one in the Play menu, or **Any** for a random map.
+Pick one in the Play menu, or **Any** for a random map. All maps are big (280–350 m across): bots also spawn at the forward outposts, and each team has a **trench line** in front of its outposts. Stand to shoot over the berm, crouch to hide, and use the gaps at each lane to cross.
 - **Green Farm:** farmland with red barns, a silo, hay bales, fences and crop fields. Burned-out tanks, a crashed plane and rubble are scattered around as cover.
 - **Desert Flats:** a huge, completely flat desert with no cover at all. Tanks, planes and snipers rule here.
 - **Mountain Pass:** snowy cliffs and ridges split the lanes, boulders and wrecks provide cover, and a mountain range surrounds the pass. Planes that fly into a cliff crash.
@@ -34,11 +34,14 @@ Picked on the deploy screen before every life.
 | Medic | Heals nearby teammates (8 HP/s within 6 m); your own health starts coming back after 2.5 s instead of 5 s |
 | Driver | The only role that can drive tanks. Your tank takes 20% less damage and repairs itself when not under fire |
 | Pilot | The only role that can fly planes. Your own plane has 25% more armor, and bombs and rockets reload 30% faster |
+| Flak Gunner | Deploys straight into a flak cannon (4 per team: 2 by the HQ, 1 behind each outpost). Shells burst near planes, so aim ahead of them. Flak can't hurt ground targets |
+
+The **Sniper** role uses its own rifles instead of your primary. Buy them in the Armory's **Sniper** tab: Recon Sniper (free), Ghost SR (2,500, silent, so it doesn't reveal you), Hunter .338 (4,200) and Longshot X-12 (9,000, 9× scope, hurts vehicles).
 
 ## Vehicles
-On the 15v15 maps, each base has **2 tanks and 1 fighter-bomber** on pads. They respawn 30–40 s after being destroyed. Bots drive and fly them when nobody else does. Shot-down planes catch fire, spiral down and explode where they crash, damaging enemies underneath (the kill counts for whoever shot it down). Walk up and press `E`; if a bot is driving, it hops out for you.
+On the 15v15 maps, each base has **2 tanks and 1 fighter-bomber** on pads. They respawn 30–40 s after being destroyed. Bots drive and fly them when nobody else does. Bots fight armor too: rocket and grenade troops hunt tanks (especially player-driven ones), and riflemen shoot at tanks that get close. Shot-down planes catch fire, spiral down and explode where they crash, damaging enemies underneath (the kill counts for whoever shot it down). Walk up and press `E`; if a bot is driving, it hops out for you.
 - **Tank** (1,400 HP): `W/S` drive, `A/D` turn, the mouse aims the turret, left click fires the cannon (splash), right click fires the coaxial machine gun.
-- **Fighter-bomber** (520 HP): starts on the air base runway, and take-off is automatic. The mouse steers, `W/S` sets the throttle, left click fires the wing guns, and right click or `Space` drops a bomb. Press `E` to bail out with a parachute. Hitting the ground or a building wrecks the plane.
+- **Fighter-bomber** (520 HP): starts on the air base runway, and take-off is automatic. **Throttle:** `W`/`S` (▲/▼ SPD on phones) set your speed, and it stays where you leave it. The mouse steers, `W/S` sets the throttle, left click fires the wing guns, and right click or `Space` drops a bomb. Press `E` to bail out with a parachute. Hitting the ground or a building wrecks the plane.
 - Rifles barely scratch armor. The **Thumper RPG**, tank cannons and bombs do real damage to vehicles.
 
 ## Home screen
