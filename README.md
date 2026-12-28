@@ -23,6 +23,7 @@ A browser-based first-person army shooter. Team up with friends in a party, queu
 Pick one in the Play menu, or **Any** for a random map. All maps are big (280–350 m across): bots also spawn at the forward outposts, and each team has a **trench line** in front of its outposts. Stand to shoot over the berm, crouch to hide, and use the gaps at each lane to cross.
 - **Green Farm:** farmland with red barns, a silo, hay bales, fences and crop fields. Burned-out tanks, a crashed plane and rubble are scattered around as cover.
 - **Desert Flats:** a huge, completely flat desert with no cover at all. Tanks, planes and snipers rule here.
+- **Ocean Front:** two coasts with open ocean between them. Soldiers and tanks cross on two causeways while **warships** fight in the water: Patrol Boats, Destroyers, Battleships and Aircraft Carriers. Ships fire shells at each other and at the coast, and the bigger ones carry flak. Drivers can sail ships (pick one on the deploy screen; they launch from your side of the sea), and Pilots can **launch planes off your team's carrier**. Buy ships in the Armory's **Ships** tab.
 - **Mountain Pass:** snowy cliffs and ridges split the lanes, boulders and wrecks provide cover, and a mountain range surrounds the pass. Planes that fly into a cliff crash.
 
 ## Roles
@@ -40,7 +41,7 @@ Picked on the deploy screen before every life.
 The **Sniper** role automatically spawns with your sniper rifle (any Sniper-class gun, including the Longbow .50 and Goliath AMR from the Primary tab). Buy them in the Armory's **Sniper** tab: Recon Sniper (free), Ghost SR (2,500, silent, so it doesn't reveal you), Hunter .338 (4,200) and Longshot X-12 (9,000, 9× scope, hurts vehicles).
 
 ## Vehicles
-On the 25v25 maps, each team has **4 tanks** at its base, **4 planes** at its air base and **4 flak cannons**. They respawn 30–40 s after being destroyed. Bots drive and fly them when nobody else does. Bots fight armor too: rocket and grenade troops hunt tanks (especially player-driven ones), and riflemen shoot at tanks that get close. Shot-down planes catch fire, spiral down and explode where they crash, damaging enemies underneath (the kill counts for whoever shot it down). Walk up and press `E`; if a bot is driving, it hops out for you.
+On the 25v25 maps, each team has **4 tanks** at its base, **6 planes** at its air base and **4 flak cannons**. They respawn 30–40 s after being destroyed. Bots drive and fly them when nobody else does. Bots fight armor too: rocket and grenade troops hunt tanks (especially player-driven ones), and riflemen shoot at tanks that get close. Shot-down planes catch fire, spiral down and explode where they crash, damaging enemies underneath (the kill counts for whoever shot it down). Walk up and press `E`; if a bot is driving, it hops out for you.
 - **Tank** (1,400 HP): `W/S` drive, `A/D` turn, the mouse aims the turret, left click fires the cannon (splash), right click fires the coaxial machine gun.
 - **Fighter-bomber** (520 HP): starts on the air base runway, and take-off is automatic. **Throttle:** `W`/`S` (▲/▼ SPD on phones) set your speed, and it stays where you leave it. The mouse steers, `W/S` sets the throttle, left click fires the wing guns, and right click or `Space` drops a bomb. Press `E` to bail out with a parachute. Hitting the ground or a building wrecks the plane.
 - Rifles barely scratch armor. The **Thumper RPG**, tank cannons and bombs do real damage to vehicles.
@@ -89,6 +90,23 @@ Laid out like Rocket League's garage menu: big menu on the left (Play, Armory, F
 | Fighter-Bomber | free | Wing guns + one bomb at a time |
 | Hawk Trainer | 1,500 | Cheap, nimble and fast, with light bombs |
 | Warthog Gunship | 5,500 | 900 HP, huge Avenger cannon + rockets |
+| Dragonfly Biplane | 800 | Cheap, slow and very nimble |
+| Mosquito Twin | 3,500 | Fast twin-engine fighter-bomber, drops bombs in pairs |
+| Vulture Dive Bomber | 4,500 | One huge bomb |
+| Night Raven Stealth | 8,000 | Fastest plane; bot flak only spots it within 120 m |
+| Kestrel Fighter | 2,500 | Nimble dogfighter, four fast wing guns + rockets |
+| Albatross Seaplane | 2,200 | Floatplane; torpedoes wreck ships and armor |
+| Comet Rocket Plane | 6,500 | Fastest thing in the sky, only 340 HP |
+| Titan Gunship | 8,500 | 1,600 HP flying fortress, huge cannon + heavy bombs |
+| Colossus Bomber | 10,000 | Four engines, carpet-bombs 5 bombs at once |
+
+**Ships** (Ships tab, Ocean Front only)
+| Ship | Price | Notes |
+|---|---|---|
+| Patrol Boat | free | Fast, deck gun + machine gun |
+| Destroyer | 3,500 | Naval gun + flak |
+| Battleship | 7,500 | 4,200 HP, huge main battery + flak |
+| Aircraft Carrier | 9,000 | 5,200 HP, flak; your team's planes can launch off its deck |
 | Falcon Interceptor | 4,000 | Very fast, cannon pods, air-to-ground rockets |
 | Thunderbolt Bomber | 7,000 | 1,100 HP, drops a salvo of three bombs |
 

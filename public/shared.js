@@ -49,6 +49,14 @@
     flak:    { name: 'Flak Cannon', hidden: true, dmg: 60, rate: 0.14, auto: true, mag: 999, spread: 0.01, range: 320, sound: 'flak', av: 1, prox: 7 },
     tdcannon: { name: 'Long Cannon', hidden: true, dmg: 200, splash: 2.5, rate: 3, mag: 1, projectile: 140, av: 1.5, sound: 'cannon', range: 300 },
     gattling: { name: 'Avenger Cannon', hidden: true, dmg: 22, rate: 0.05, auto: true, mag: 999, spread: 0.02, range: 150, sound: 'lmg', av: 0.8 },
+    sgun:    { name: 'Deck Gun',     hidden: true, dmg: 90, splash: 2.5, rate: 1.2, mag: 1, projectile: 120, av: 1.2, sound: 'cannon', range: 220 },
+    navalgun: { name: 'Naval Gun',   hidden: true, dmg: 170, splash: 4, rate: 2.2, mag: 1, projectile: 130, av: 1.3, sound: 'cannon', range: 300 },
+    bigguns: { name: 'Main Battery', hidden: true, dmg: 300, splash: 7, rate: 4, mag: 1, projectile: 120, av: 1.4, sound: 'cannon', range: 380 },
+    quadmg:  { name: 'Quad Wing Guns', hidden: true, dmg: 14, rate: 0.04, auto: true, mag: 999, spread: 0.02, range: 130, sound: 'smg', av: 0.3 },
+    torp:    { name: 'Torpedo',      hidden: true, vel: true, dmg: 260, splash: 4, rate: 2, mag: 1, projectile: 1, grav: 22, av: 2.2, sound: 'bomb', range: 0 },
+    carpet:  { name: 'Carpet Bombs', hidden: true, vel: true, salvo: 5, dmg: 170, splash: 6, rate: 4, mag: 1, projectile: 1, grav: 22, av: 1.1, sound: 'bomb', range: 0 },
+    hbomb:   { name: 'Heavy Bomb', hidden: true, vel: true, dmg: 330, splash: 9.5, rate: 2.4, mag: 1, projectile: 1, grav: 22, av: 1.3, sound: 'bomb', range: 0 },
+    pbomb:   { name: 'Bomb Pair', hidden: true, vel: true, salvo: 2, dmg: 190, splash: 6.5, rate: 1.6, mag: 1, projectile: 1, grav: 22, av: 1.2, sound: 'bomb', range: 0 },
     lbomb:   { name: 'Light Bomb', hidden: true, vel: true, dmg: 150, splash: 5.5, rate: 0.9, mag: 1, projectile: 1, grav: 22, av: 1.1, sound: 'bomb', range: 0 },
     vcannon: { name: 'Tank Cannon', hidden: true, dmg: 150, splash: 3, rate: 2.6, mag: 1, projectile: 95, av: 1.2, sound: 'cannon', range: 250 },
     lcannon: { name: 'Light Cannon', hidden: true, dmg: 100, splash: 2.5, rate: 1.4, mag: 1, projectile: 110, av: 1.2, sound: 'cannon', range: 220 },
@@ -77,6 +85,19 @@
     aatank: { kind: 'tank',  name: 'Hornet AA Tank',     price: 5000, hp: 1200, speed: 9, turn: 1.4, radius: 2.1, scale: 1, respawn: 30, main: 'flak', alt: 'vmg', desc: 'Mobile flak: a tank whose twin guns shred aircraft.' },
     hawk:   { kind: 'plane', name: 'Hawk Trainer',       price: 1500, hp: 380, minSpeed: 22, maxSpeed: 60, radius: 3, respawn: 40, main: 'pmg', alt: 'lbomb', ceiling: 110, desc: 'Cheap, nimble and fast. Light bombs reload quickly.' },
     warthog: { kind: 'plane', name: 'Warthog Gunship',   price: 5500, hp: 900, minSpeed: 24, maxSpeed: 46, radius: 4, respawn: 40, main: 'gattling', alt: 'procket', ceiling: 100, desc: 'Armored ground-attack plane with a huge cannon and rockets.' },
+    biplane: { kind: 'plane', name: 'Dragonfly Biplane', price: 800, hp: 320, minSpeed: 18, maxSpeed: 42, radius: 3, respawn: 40, main: 'pmg', alt: 'lbomb', ceiling: 90, desc: 'Cheap, slow and very nimble. A classic.' },
+    twin:   { kind: 'plane', name: 'Mosquito Twin',      price: 3500, hp: 560, minSpeed: 26, maxSpeed: 64, radius: 3.6, respawn: 40, main: 'jmg', alt: 'pbomb', ceiling: 115, desc: 'Fast twin-engine fighter-bomber that drops bombs in pairs.' },
+    dive:   { kind: 'plane', name: 'Vulture Dive Bomber', price: 4500, hp: 640, minSpeed: 22, maxSpeed: 50, radius: 3.6, respawn: 40, main: 'pmg', alt: 'hbomb', ceiling: 100, desc: 'Carries one huge bomb. Dive on armor and let go.' },
+    stealth: { kind: 'plane', name: 'Night Raven Stealth', price: 8000, hp: 460, minSpeed: 32, maxSpeed: 78, radius: 3.4, respawn: 40, main: 'jmg', alt: 'procket', ceiling: 120, stealth: true, desc: 'The fastest plane. Bot flak only spots it within 120 m.' },
+    gunboat: { kind: 'ship', name: 'Patrol Boat',       price: 0,    hp: 700,  speed: 16, turn: 1.2,  radius: 4,  len: 10, respawn: 40,  main: 'sgun', alt: 'vmg', desc: 'Fast little boat with a deck gun and a machine gun.' },
+    destroyer: { kind: 'ship', name: 'Destroyer',       price: 3500, hp: 2200, speed: 11, turn: 0.7,  radius: 7,  len: 20, respawn: 60,  main: 'navalgun', alt: 'flak', desc: 'Naval gun plus flak: hunts boats and swats planes.' },
+    battleship: { kind: 'ship', name: 'Battleship',     price: 7500, hp: 4200, speed: 7,  turn: 0.45, radius: 10, len: 30, respawn: 90,  main: 'bigguns', alt: 'flak', desc: 'Huge main battery that shells ships and the coast from far away.' },
+    carrier: { kind: 'ship', name: 'Aircraft Carrier',  price: 9000, hp: 5200, speed: 6,  turn: 0.35, radius: 11, len: 34, respawn: 120, main: 'flak', alt: 'flak', carrier: true, desc: 'Floating air base: your team can launch planes off its deck.' },
+    kestrel: { kind: 'plane', name: 'Kestrel Fighter',   price: 2500, hp: 480, minSpeed: 24, maxSpeed: 66, radius: 3.2, respawn: 40, main: 'quadmg', alt: 'procket', ceiling: 115, desc: 'Nimble dogfighter with four fast wing guns and rockets.' },
+    albatross: { kind: 'plane', name: 'Albatross Seaplane', price: 2200, hp: 600, minSpeed: 20, maxSpeed: 46, radius: 3.8, respawn: 40, main: 'pmg', alt: 'torp', ceiling: 95, desc: 'Floatplane that drops torpedoes: wrecks ships and armor.' },
+    comet:  { kind: 'plane', name: 'Comet Rocket Plane',  price: 6500, hp: 340, minSpeed: 40, maxSpeed: 92, radius: 3, respawn: 40, main: 'jmg', alt: 'procket', ceiling: 130, desc: 'The fastest thing in the sky. Fragile.' },
+    titan:  { kind: 'plane', name: 'Titan Gunship',       price: 8500, hp: 1600, minSpeed: 18, maxSpeed: 34, radius: 5, respawn: 45, main: 'gattling', alt: 'hbomb', ceiling: 90, desc: 'Slow flying fortress: huge cannon and heavy bombs.' },
+    colossus: { kind: 'plane', name: 'Colossus Bomber',   price: 10000, hp: 1800, minSpeed: 18, maxSpeed: 36, radius: 5.5, respawn: 50, main: 'pmg', alt: 'carpet', ceiling: 100, desc: 'Four-engine bomber that carpet-bombs 5 bombs at once.' },
     flak:   { kind: 'aa',    name: 'Flak Cannon',        price: 0,    hp: 1400,  radius: 1.8, scale: 1, respawn: 45, main: 'flak', alt: 'flak', desc: 'Fixed anti-aircraft gun. Shells burst near planes.' },
     bomber: { kind: 'plane', name: 'Thunderbolt Bomber', price: 7000, hp: 1100, minSpeed: 20, maxSpeed: 40, radius: 4.2, respawn: 40, main: 'pmg', alt: 'salvo', ceiling: 100, desc: 'Slow and tough. Drops a salvo of three bombs.' },
   };
@@ -124,13 +145,13 @@
     assault: { name: 'Assault', icon: '⚔', hp: 120, desc: '120 health. Built for the front line.' },
     sniper:  { name: 'Sniper',  icon: '◎', hp: 100, desc: 'Headshots ×2.3, steadier scope. Bots only spot you up close unless you fire.' },
     medic:   { name: 'Medic',   icon: '✚', hp: 100, desc: 'Heals nearby teammates. Your own health comes back faster.' },
-    driver:  { name: 'Driver',  icon: '▣', hp: 100, desc: 'Can drive tanks. Your tank takes 20% less damage and repairs itself.' },
+    driver:  { name: 'Driver',  icon: '▣', hp: 100, desc: 'Can drive tanks and ships. Your tank takes 20% less damage and repairs itself.' },
     pilot:   { name: 'Pilot',   icon: '✈', hp: 100, desc: 'Can fly planes. Your plane has 25% more armor and faster bombs.' },
     grenadier: { name: 'Grenadier', icon: '◉', hp: 100, desc: 'Unlimited hand grenades (F) plus your gun and a pistol.' },
     flak:    { name: 'Flak Gunner', icon: '✷', hp: 100, desc: 'Mans flak cannons near your HQ and outposts to shoot down enemy planes.' },
   };
   const ROLE_IDS = Object.keys(ROLES);
-  const roleFor = (kind) => (kind === 'plane' ? 'pilot' : kind === 'aa' ? 'flak' : 'driver');
+  const roleFor = (kind) => (kind === 'plane' ? 'pilot' : kind === 'aa' ? 'flak' : 'driver'); // Drivers drive tanks and ships
 
   // ---------- 1v1 recruits ----------
   const RECRUITS = {
@@ -171,6 +192,19 @@
       center: [],
       pads: [['tank', -112, -33], ['tank', -112, 33], ['tank', -112, -50], ['tank', -112, 50]],
     },
+    coast: {
+      // Two coasts with open ocean between them; soldiers and tanks cross on two causeways, ships fight in the water.
+      name: 'Ocean Front', theme: 'ocean', hx: 120, hz: 80, flagX: 90, spawn: [100, 116, 28],
+      lanes: [-45, 45], laneXs: [-90, -70, -45, -20, 0, 20, 45, 70, 90],
+      water: { x: 50, bridge: 6 },
+      quarter: [
+        [-78, -10, 2, 8, 3, 'concrete'], [-62, -30, 6, 1, 1.1, 'sandbag'], [-64, -8, 1, 6, 1.1, 'sandbag'], [-70, -55, 10, 8, 5, 'building'],
+        [-85, -35, 3, 3, 2.2, 'crate'], [-95, -60, 8, 8, 4.5, 'building'], [-66, -20, 2.5, 2.5, 1.4, 'crate'], [-74, -66, 6, 3.5, 2.4, 'wreck'],
+      ],
+      center: [],
+      pads: [['tank', -105, -40], ['tank', -105, 40]],
+      ships: [['gunboat', -42, -24], ['gunboat', -42, 24], ['destroyer', -40, 0], ['battleship', -30, -32], ['carrier', -30, -66]],
+    },
     town: {
       name: 'Mountain Pass', theme: 'snow', hx: 90, hz: 60, flagX: 68, spawn: [76, 86, 22],
       lanes: [-30, 0, 30], laneXs: [-60, -40, -20, 0, 20, 40, 60],
@@ -192,6 +226,7 @@
       hx: d0.hx * S, hz: d0.hz * S, flagX: d0.flagX * S, spawn: [d0.spawn[0] * S, d0.spawn[1] * S, d0.spawn[2] * S],
       lanes: d0.lanes.map((z) => z * S), laneXs: d0.laneXs.map((x) => x * S),
       quarter: sc(d0.quarter), center: sc(d0.center), pads: d0.pads.map(([t, x, z]) => [t, x * S, z * S]),
+      water: d0.water ? { x: d0.water.x * S, bridge: d0.water.bridge } : null, ships: (d0.ships || []).map(([t, x, z]) => [t, x * S, z * S]),
     });
   }
 
@@ -216,7 +251,7 @@
     const edges = [-d.hz + 4, ...lanesSorted.flatMap((l) => [l - 5, l + 5]), d.hz - 4];
     const probe = { boxes: boxes.slice() };
     for (const sx of [-1, 1]) {
-      const tx = sx * d.flagX * 0.3;
+      const tx = sx * (d.water ? d.water.x + 6 : d.flagX * 0.3); // on the shore when there's an ocean
       for (let i = 0; i < edges.length; i += 2) {
         const z0 = edges[i], z1 = edges[i + 1];
         if (z1 - z0 < 4) continue;
@@ -248,14 +283,19 @@
       { type: 'plane', x: air[t].x + (t ? 1 : -1) * 14, z: air[t].z0 + 6, yaw: Math.PI, air: true },
       { type: 'plane', x: air[t].x, z: air[t].z0 + 24, yaw: Math.PI, air: true },
       { type: 'plane', x: air[t].x + (t ? 1 : -1) * 14, z: air[t].z0 + 24, yaw: Math.PI, air: true },
+      { type: 'plane', x: air[t].x, z: air[t].z0 + 42, yaw: Math.PI, air: true },
+      { type: 'plane', x: air[t].x + (t ? 1 : -1) * 14, z: air[t].z0 + 42, yaw: Math.PI, air: true },
     ]);
+    for (let t = 0; t < 2; t++) for (const [type, x, z] of d.ships) pads[t].push({ type, x: t ? -x : x, z, yaw: t ? Math.PI / 2 : -Math.PI / 2, ship: true });
     const compiled = Object.assign({}, d, { id, boxes, base: [{ x: -d.flagX, z: 0 }, { x: d.flagX, z: 0 }], pads, air, trenches });
+    if (d.water) compiled.water = { x0: -d.water.x, x1: d.water.x, bridges: d.lanes.slice(), bw: d.water.bridge };
     // Forward outposts: two spawn points per team, halfway to the middle on the outer lanes.
     compiled.outposts = [0, 1].map((t) => [d.lanes[0], d.lanes[d.lanes.length - 1]].map((lz) => {
       const sx = t ? 1 : -1;
       for (let r = 0; r < 30; r += 1.5) for (let a = 0; a < 6.28; a += 0.7) {
-        const x = sx * d.flagX * 0.45 + Math.cos(a) * r, z = lz * 0.8 + Math.sin(a) * r;
-        if (!blocked(compiled, x, z, 2.5)) return { x, z };
+        const ox = d.water ? Math.max(d.flagX * 0.45, d.water.x + 12) : d.flagX * 0.45; // outposts stay on land
+        const x = sx * ox + Math.cos(a) * r, z = lz * 0.8 + Math.sin(a) * r;
+        if (!blocked(compiled, x, z, 2.5) && !inWater(compiled, x, z)) return { x, z };
       }
       return { x: sx * d.flagX * 0.45, z: lz };
     }));
@@ -293,6 +333,20 @@
     return g;
   }
 
+  // ---------- Water ----------
+  const onCauseway = (map, z) => map.water.bridges.some((bz) => Math.abs(z - bz) < map.water.bw);
+  function inWater(map, x, z) { return !!map.water && x > map.water.x0 && x < map.water.x1 && !onCauseway(map, z); }
+  // Keep a ship on the water, within the band between causeways it's in (ships can't sail through them).
+  function clampShip(map, p, r) {
+    const W = map.water;
+    p.x = clamp(p.x, W.x0 + r * 0.6, W.x1 - r * 0.6);
+    const edges = [-map.hz, ...W.bridges.slice().sort((a, b) => a - b), map.hz];
+    for (let i = 0; i < edges.length - 1; i++) {
+      const lo = edges[i] + (i ? W.bw : 0) + r * 0.5, hi = edges[i + 1] - (i < edges.length - 2 ? W.bw : 0) - r * 0.5;
+      if (p.z >= edges[i] && p.z <= edges[i + 1]) { p.z = clamp(p.z, lo, hi); return; }
+    }
+  }
+
   // Push a body (feet at p.y) out of any box it intersects horizontally.
   function collide(map, p, r) {
     for (const b of map.boxes) {
@@ -314,6 +368,13 @@
     }
     p.x = clamp(p.x, -map.hx + r, map.hx - r);
     p.z = clamp(p.z, -map.hz + r, map.hz - r);
+    // People and tanks can't walk into the sea: step back to the nearest shore or causeway.
+    if (inWater(map, p.x, p.z)) {
+      const W = map.water, opts = [[p.x - W.x0, () => (p.x = W.x0 - r)], [W.x1 - p.x, () => (p.x = W.x1 + r)]];
+      for (const bz of W.bridges) opts.push([Math.abs(p.z - bz) - W.bw, () => (p.z = bz + Math.sign(p.z - bz) * (W.bw - r))]);
+      opts.sort((a, c) => a[0] - c[0]);
+      opts[0][1]();
+    }
   }
 
   // True if a point is inside solid geometry (used for plane crashes).
@@ -360,7 +421,7 @@
 
   // Rough hitbox for a vehicle (axis-aligned box around it).
   function rayVehicle(o, d, v, max, pad = 0) {
-    const V = VEHICLES[v.type], plane = V.kind === 'plane', r = (plane ? V.radius * 0.95 : V.radius) + pad, lo = plane ? v.y - 0.6 : v.y, hi = plane ? v.y + 1.4 : v.y + 2.5 * (V.scale || 1);
+    const V = VEHICLES[v.type], plane = V.kind === 'plane', r = (plane ? V.radius * 0.95 : V.radius) + pad, lo = plane ? v.y - 0.6 : v.y, hi = plane ? v.y + 1.4 : V.kind === 'ship' ? v.y + 4 + V.len * 0.12 : v.y + 2.5 * (V.scale || 1);
     const t = rayBox(o[0], o[1], o[2], d[0], d[1], d[2], v.x - r, lo - pad, v.z - r, v.x + r, hi + pad, v.z + r);
     return t <= max ? t : null;
   }
@@ -426,6 +487,7 @@
 
     padVariant(p) {
       if (p.type === 'aa') return 'flak';
+      if (p.ship) return p.type;
       const opts = VEH_IDS.filter((id) => VEHICLES[id].kind === p.type);
       return this.rnd() < 0.5 ? p.type : opts[(this.rnd() * opts.length) | 0];
     }
@@ -746,9 +808,22 @@
       const sx = e.team ? 1 : -1;
       let v;
       if (V.kind === 'plane') {
-        // Planes start on the team's air base runway (take-off is automatic).
-        const A = this.map.air[e.team];
-        v = this.spawnVehicle(vtype, e.team, A.x + sx * 7, A.z0 + 4 + this.rnd() * 6, Math.PI, { owner: e.id });
+        const carrier = spawnKey === 'carrier' && this.vehicles.find((c) => c.alive && c.team === e.team && VEHICLES[c.type].carrier);
+        if (carrier) {
+          // Catapult launch off the carrier deck.
+          v = this.spawnVehicle(vtype, e.team, carrier.x, carrier.z, carrier.yaw, { owner: e.id });
+          v.y = 9; v.speed = (V.minSpeed + V.maxSpeed) / 2; v.tp = 0.12;
+        } else {
+          // Planes start on the team's air base runway (take-off is automatic).
+          const A = this.map.air[e.team];
+          v = this.spawnVehicle(vtype, e.team, A.x + sx * 7, A.z0 + 4 + this.rnd() * 6, Math.PI, { owner: e.id });
+        }
+      } else if (V.kind === 'ship') {
+        if (!this.map.water) return; // no sea on this map: on foot
+        // Ships launch from your side of the water.
+        const W = this.map.water, p = { x: (e.team ? W.x1 : W.x0) - sx * (V.radius + 6), y: 0, z: (this.rnd() - 0.5) * 30 };
+        clampShip(this.map, p, V.radius);
+        v = this.spawnVehicle(vtype, e.team, p.x, p.z, e.team ? Math.PI / 2 : -Math.PI / 2, { owner: e.id });
       } else {
         v = this.spawnVehicle(vtype, e.team, e.x, e.z, e.yaw, { owner: e.id });
         const p = { x: v.x, y: 0, z: v.z }; collide(this.map, p, V.radius); v.x = p.x; v.z = p.z;
@@ -797,6 +872,7 @@
         if (!o.alive || o.team === v.team || kindOf(o) !== 'plane' || o.y < 3) continue;
         if (o.driver && !(this.byId(o.driver) || {}).bot) continue; // bot flak never shoots at players' planes
         const d = Math.hypot(o.x - v.x, o.y - v.y, o.z - v.z);
+        if (VEHICLES[o.type].stealth && d > 120) continue;
         if (d < bd && this.los(b, o)) { bd = d; b.aaT = o; }
       }
       this.aaFire(b, v, dt);
@@ -814,6 +890,41 @@
         const human = t.driver && !(this.byId(t.driver) || {}).bot;
         if (!human && this.rnd() < 0.09 + b.skill * 0.06) this.damageVehicle(t, WEAPONS.flak.dmg, b, 'flak');
         this.events.push({ k: 's', id: b.id, e: [r2(t.x + (this.rnd() - 0.5) * 8), r2(t.y + (this.rnd() - 0.5) * 6), r2(t.z + (this.rnd() - 0.5) * 8)] });
+      }
+    }
+
+    // Ship captain AI: sail around the water, shell anything in range, and fire flak at planes.
+    botShip(b, v, dt) {
+      const V = VEHICLES[v.type], M = this.map, W = M.water;
+      if (!W) return;
+      if (!b.goal || this.time > b.goalT || Math.hypot(b.goal.x - v.x, b.goal.z - v.z) < 12) {
+        const p = { x: W.x0 + this.rnd() * (W.x1 - W.x0), z: v.z + (this.rnd() - 0.5) * 60 };
+        clampShip(M, p, V.radius);
+        b.goal = p; b.goalT = this.time + 15 + this.rnd() * 10;
+      }
+      const want = Math.atan2(-(b.goal.x - v.x), -(b.goal.z - v.z));
+      v.yaw += clamp(angDiff(v.yaw, want), -V.turn * dt, V.turn * dt);
+      v.speed = V.speed * (Math.abs(angDiff(v.yaw, want)) < 1 ? 0.8 : 0.4);
+      v.x += -Math.sin(v.yaw) * v.speed * dt; v.z += -Math.cos(v.yaw) * v.speed * dt;
+      clampShip(M, v, V.radius);
+      b.x = v.x; b.y = 0; b.z = v.z; b.moving = true;
+      // Planes nearby? Flak first.
+      if (V.alt === 'flak' || V.main === 'flak') {
+        const plane = this.vehicles.find((o) => o.alive && o.team !== v.team && kindOf(o) === 'plane' && o.y > 3 && Math.hypot(o.x - v.x, o.z - v.z) < 180);
+        if (plane || V.main === 'flak') { this.aaAim(b, v, dt); if (plane || V.main === 'flak') return; }
+      }
+      b.scanT -= dt;
+      if (b.scanT <= 0) { b.scanT = 0.8; b.target = this.findTarget(b, Math.min(WEAPONS[V.main].range, 240)); if (b.target) b.reactT = this.time + 0.8; }
+      const t = b.target;
+      if (!t || !t.alive) return;
+      const dx = t.x - v.x, dz = t.z - v.z, d = Math.hypot(dx, dz) || 1;
+      v.tyaw += clamp(angDiff(v.tyaw, Math.atan2(-dx, -dz)), -1.2 * dt, 1.2 * dt);
+      v.tp = clamp(Math.atan2(t.y + 1 - 4, d), -0.1, 0.5);
+      if (Math.abs(angDiff(v.tyaw, Math.atan2(-dx, -dz))) < 0.1 && this.time >= v.nextMain && this.time >= b.reactT) {
+        v.nextMain = this.time + WEAPONS[V.main].rate + 1 + this.rnd() * 2;
+        const err = 0.04 + (1 - b.skill) * 0.08, o = [v.x - Math.sin(v.tyaw) * 5, 5, v.z - Math.cos(v.tyaw) * 5];
+        this.spawnProjectile(b, V.main, o, [t.x + (this.rnd() - 0.5) * d * err - o[0], t.y + 1 - o[1], t.z + (this.rnd() - 0.5) * d * err - o[2]]);
+        b.firedT = this.time;
       }
     }
 
@@ -1021,7 +1132,7 @@
 
     roam(b, xMin, xMax) {
       if (!b.goal || this.time > b.goalT || Math.hypot(b.goal.x - b.x, b.goal.z - b.z) < 3) {
-        b.goal = { x: xMin + this.rnd() * (xMax - xMin), z: (this.rnd() - 0.5) * this.map.hz * 1.6 };
+        for (let k = 0; k < 12; k++) { b.goal = { x: xMin + this.rnd() * (xMax - xMin), z: (this.rnd() - 0.5) * this.map.hz * 1.6 }; if (!inWater(this.map, b.goal.x, b.goal.z)) break; }
         b.goalT = this.time + 8 + this.rnd() * 8;
       }
       return this.route(b, b.goal.x, b.goal.z);
@@ -1067,7 +1178,7 @@
     }
 
     updateBot(b, dt) {
-      if (b.veh) { const v = this.vehById(b.veh); if (v && v.alive) { const k = kindOf(v); if (k === 'tank') this.botTank(b, v, dt); else if (k === 'aa') this.botFlak(b, v, dt); else this.botPlane(b, v, dt); return; } b.veh = 0; }
+      if (b.veh) { const v = this.vehById(b.veh); if (v && v.alive) { const k = kindOf(v); if (k === 'tank') this.botTank(b, v, dt); else if (k === 'aa') this.botFlak(b, v, dt); else if (k === 'ship') this.botShip(b, v, dt); else this.botPlane(b, v, dt); return; } b.veh = 0; }
       const w = WEAPONS[b.weapon], M = this.map;
       b.scanT -= dt;
       if (b.target && (!b.target.alive || (!b.target.isVeh && !this.ents.includes(b.target)) || (b.target.isVeh && !b.target.driver))) b.target = null;
@@ -1317,7 +1428,7 @@
           if (!e.bot || !e.alive || e.team !== v.team || e.veh || e.commander) continue;
           if (this.mode === 'ctf' && this.flags[1 - e.team].carrier === e.id) continue;
           // Air base is behind the wall: pilots come from the spawn area and are flown in.
-          const d = v.pad && v.pad.air ? Math.hypot(e.x - spawnX, e.z) : Math.hypot(e.x - v.x, e.z - v.z) * (kindOf(v) === 'aa' ? 0.5 : 1);
+          const d = v.pad && (v.pad.air || v.pad.ship) ? Math.hypot(e.x - spawnX, e.z) : Math.hypot(e.x - v.x, e.z - v.z) * (kindOf(v) === 'aa' ? 0.5 : 1);
           if (d < bd) { bd = d; best = e; }
         }
         if (best) { best.kit = roleFor(kindOf(v)); best.veh = v.id; v.driver = best.id; best.x = v.x; best.y = v.y; best.z = v.z; v.mode = 'cruise'; }
@@ -1439,7 +1550,7 @@
   return {
     TEAM_SIZE, TICK, PHYS, HEADSHOT, MODES, COSMETICS, COS_SLOTS, cleanCos, SNIPER_GUNS, MAP_SCALE, ROLES, ROLE_IDS, roleFor, PERSONAL_COOLDOWN, kindOf, WEAPONS, WEAPON_IDS, PRIMARIES, SECONDARIES, VEHICLES, VEH_IDS, RECRUITS, RECRUIT_IDS, MAX_RECRUITS, ORDERS,
     MAPS, MAP_IDS,
-    clamp, blocked, groundHeight, collide, solidAt, raycastWorld, rayPlayer, rayVehicle, dirFrom, randomSpawn, levelFor, angDiff,
+    clamp, blocked, groundHeight, collide, inWater, clampShip, solidAt, raycastWorld, rayPlayer, rayVehicle, dirFrom, randomSpawn, levelFor, angDiff,
     Match,
   };
 });

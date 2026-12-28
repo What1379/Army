@@ -522,10 +522,34 @@ addEventListener('pointerup', () => (home.drag = null));
 const THEMES = {
   grass: { sky: '#a9c4dc', fog: [70, 300], ground: TEX.grass, lane: TEX.dirt, hemi: ['#dbe8ff', '#4a4030', 1.0], sun: ['#fff3dc', 2.4], deco: 'pine', roof: '#5d5850' },
   sand:  { sky: '#e6d3ab', fog: [80, 340], ground: TEX.sand, lane: TEX.track, hemi: ['#fff1d6', '#6b5233', 1.1], sun: ['#ffe9c4', 2.7], deco: 'rocks', roof: '#a08a68' },
+  ocean: { sky: '#9fd3ef', fog: [90, 380], ground: TEX.sand, lane: TEX.track, hemi: ['#f2fbff', '#6b5233', 1.1], sun: ['#fff4dc', 2.6], deco: 'palms', roof: '#a08a68' },
   snow:  { sky: '#c4ced8', fog: [45, 230], ground: TEX.snow, lane: TEX.slush, hemi: ['#e6eef8', '#5a6070', 1.15], sun: ['#f4f6ff', 1.8], deco: 'snowpine', roof: '#eef2f6', snow: true },
 };
 // Small seeded random generator so map decoration looks the same for everyone.
 function prng(seed) { let x = (seed >>> 0) || 1; return () => ((x = (x * 1664525 + 1013904223) >>> 0) / 4294967296); }
+
+// Smooth, repeatable bumpiness from a position: the same point always moves the same way, so faces stay joined.
+function bump(x, y, z) { return Math.sin(x * 0.9 + z * 0.37) * 0.5 + Math.sin(y * 1.3 + x * 0.55) * 0.35 + Math.sin(z * 1.1 - y * 0.6) * 0.3; }
+const ROCK_MAT = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1, metalness: 0 });
+const ROCK_COLS = ['#5d6369', '#6b7177', '#565a5f', '#787d83', '#646a70'].map((c) => new THREE.Color(c));
+const SNOW_COL = new THREE.Color('#eef3f7');
+// Colour each triangle: snow where it faces up and sits above snowY (in local coordinates), varied rock greys elsewhere.
+function paintRock(geo, snowY, seed, capY = Infinity) {
+  const g2 = geo.index ? geo.toNonIndexed() : geo;
+  const pos = g2.attributes.position, col = new Float32Array(pos.count * 3);
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3(), e = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i += 3) {
+    a.fromBufferAttribute(pos, i); b.fromBufferAttribute(pos, i + 1); c.fromBufferAttribute(pos, i + 2);
+    n.subVectors(b, a).cross(e.subVectors(c, a)).normalize();
+    const cy = (a.y + b.y + c.y) / 3, h = Math.abs(Math.sin((a.x + b.z + c.y) * 12.9898 + seed) * 43758.5453) % 1;
+    const snowy = (n.y > 0.3 && cy > snowY) || cy > capY; // snow settles on slopes facing up, and covers the peak
+    const color = snowy ? SNOW_COL : ROCK_COLS[(h * ROCK_COLS.length) | 0];
+    for (let j = 0; j < 3; j++) { col[(i + j) * 3] = color.r; col[(i + j) * 3 + 1] = color.g; col[(i + j) * 3 + 2] = color.b; }
+  }
+  g2.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  g2.computeVertexNormals();
+  return g2;
+}
 
 // Meshes for map pieces that aren't plain boxes (collision still uses the box).
 function specialBox(b, th) {
@@ -559,18 +583,17 @@ function specialBox(b, th) {
       return g;
     }
     case 'cliff': {
-      // Jagged rock: a box with its vertices pushed around, plus a snow cap.
-      const geo = new THREE.BoxGeometry(b.w, b.h, b.d, 4, 4, 4).toNonIndexed();
-      const pos = geo.attributes.position;
+      // Low-poly rock: a subdivided box, narrowed toward the top and bumped by position (so faces stay joined),
+      // coloured per facet with snow on the slopes that face up.
+      const seg = (v) => Math.max(2, Math.round(v / 3));
+      const geo = new THREE.BoxGeometry(b.w, b.h, b.d, seg(b.w), seg(b.h), seg(b.d));
+      const pos = geo.attributes.position, ox = b.x, oz = b.z;
       for (let i = 0; i < pos.count; i++) {
-        const y = pos.getY(i), taper = 1 - Math.max(0, (y / b.h + 0.5)) * 0.35;
-        pos.setX(i, pos.getX(i) * taper + (rnd() - 0.5) * 0.8); pos.setZ(i, pos.getZ(i) * taper + (rnd() - 0.5) * 0.8);
-        if (y > -b.h / 2 + 0.1) pos.setY(i, y + (rnd() - 0.5) * 1.2);
+        const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i), ny = (y + b.h / 2) / b.h;
+        const taper = 1 - ny * 0.45, k = ny > 0.02 ? 1 : 0.25;
+        pos.setXYZ(i, x * taper + bump(x + ox, y, z + oz) * 0.9 * k, y + (ny > 0.02 ? bump(x + ox + 7, y, z + oz) * 0.9 : 0), z * taper + bump(z + oz, y + 3, x + ox) * 0.9 * k);
       }
-      geo.computeVertexNormals();
-      const rock = new THREE.Mesh(geo, MATS.cliff); rock.position.y = b.h / 2; rock.castShadow = rock.receiveShadow = true; g.add(rock);
-      const cap = new THREE.Mesh(new THREE.BoxGeometry(b.w * 0.66, 0.6, b.d * 0.66), new THREE.MeshStandardMaterial({ color: '#f3f6f9', roughness: 0.9 }));
-      cap.position.y = b.h + 0.1; g.add(cap);
+      const rock = new THREE.Mesh(paintRock(geo, -b.h * 0.1, ox + oz, b.h * 0.32), ROCK_MAT); rock.position.y = b.h / 2; rock.castShadow = rock.receiveShadow = true; g.add(rock);
       return g;
     }
     case 'trench': {
@@ -627,7 +650,7 @@ function buildWorld(mapId) {
   if (world.id === map.id) return map;
   if (world.group) { scene.remove(world.group); world.group.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }
   const g = new THREE.Group();
-  Object.assign(world, { id: map.id, group: g, flags: [], rings: [], banners: [], snow: null, smokers: [] });
+  Object.assign(world, { id: map.id, group: g, flags: [], rings: [], banners: [], snow: null, smokers: [], sea: null });
   const th = THEMES[map.theme];
   scene.background = new THREE.Color(th.sky);
   scene.fog = new THREE.Fog(th.sky, th.fog[0], th.fog[1]);
@@ -672,6 +695,25 @@ function buildWorld(mapId) {
   for (const tr of map.trenches) {
     const f = new THREE.Mesh(new THREE.PlaneGeometry(2.6, tr.z1 - tr.z0), mudMat); f.rotation.x = -Math.PI / 2; f.position.set(tr.x, 0.02, (tr.z0 + tr.z1) / 2); f.receiveShadow = true; g.add(f);
   }
+  if (map.water) {
+    const W = map.water, ww = W.x1 - W.x0, wd = map.hz * 2;
+    // Beaches along both shores.
+    for (const x of [W.x0, W.x1]) {
+      const beach = new THREE.Mesh(new THREE.PlaneGeometry(14, wd), new THREE.MeshStandardMaterial({ color: '#e2cf9c', roughness: 1, polygonOffset: true, polygonOffsetFactor: -1 }));
+      beach.rotation.x = -Math.PI / 2; beach.position.set(x, 0.015, 0); beach.receiveShadow = true; g.add(beach);
+    }
+    // The sea (gently waving, see updateFx).
+    const sea = new THREE.Mesh(new THREE.PlaneGeometry(ww, wd, 48, 32), new THREE.MeshStandardMaterial({ color: '#2a7fb0', roughness: 0.25, metalness: 0.15, transparent: true, opacity: 0.92 }));
+    sea.rotation.x = -Math.PI / 2; sea.position.set(0, 0.12, 0); sea.receiveShadow = true; g.add(sea); // waves stay above the ground below
+    world.sea = sea; world.seaBase = sea.geometry.attributes.position.array.slice();
+    // Causeways across the water: a concrete deck with rails and pillars.
+    const deckMat = new THREE.MeshStandardMaterial({ map: TEX.concrete, roughness: 0.9 });
+    for (const bz of W.bridges) {
+      const deck = new THREE.Mesh(box(ww + 10, 0.3, W.bw * 2), deckMat); deck.position.set(0, 0.15, bz); deck.receiveShadow = true; g.add(deck);
+      for (const sz of [-1, 1]) { const rail = M(box(ww + 10, 0.5, 0.15), '#8d8a80'); rail.position.set(0, 0.55, bz + sz * (W.bw - 0.2)); g.add(rail); }
+      for (let x = W.x0 + 6; x < W.x1; x += 14) for (const sz of [-1, 1]) { const pil = M(box(0.8, 3, 0.8), '#6f6c64'); pil.position.set(x, -1.2, bz + sz * (W.bw - 1)); g.add(pil); }
+    }
+  }
   if (map.theme === 'grass') {
     // Farmland: crop fields between the lanes.
     const cropMat = mat(TEX.crops, { polygonOffset: true, polygonOffsetFactor: -1 });
@@ -682,17 +724,31 @@ function buildWorld(mapId) {
   }
   // Scenery outside the walls.
   if (th.snow) {
-    // Mountain range around the pass.
-    const rockMat = new THREE.MeshStandardMaterial({ color: '#6f757b', roughness: 1, flatShading: true });
-    const snowMat = new THREE.MeshStandardMaterial({ color: '#f3f6f9', roughness: 0.9, flatShading: true });
+    // Mountain range around the pass: the same low-poly rock with snowy upper slopes.
     for (let i = 0; i < 46; i++) {
       const a = (i / 46) * Math.PI * 2, rx = map.hx + 30 + Math.random() * 50, rz = map.hz + 30 + Math.random() * 40;
       const hgt = 35 + Math.random() * 55, rad = 18 + Math.random() * 22;
-      const mtn = new THREE.Mesh(new THREE.ConeGeometry(rad, hgt, 7), rockMat); mtn.position.set(Math.cos(a) * rx, hgt / 2 - 2, Math.sin(a) * rz); mtn.rotation.y = Math.random() * 6; g.add(mtn);
-      const cap = new THREE.Mesh(new THREE.ConeGeometry(rad * 0.38, hgt * 0.38, 7), snowMat); cap.position.set(mtn.position.x, hgt - 2 - hgt * 0.19 + 0.5, mtn.position.z); cap.rotation.y = mtn.rotation.y; g.add(cap);
+      const geo = new THREE.ConeGeometry(rad, hgt, 9, 5);
+      const pos = geo.attributes.position, cx = Math.cos(a) * rx, cz = Math.sin(a) * rz;
+      for (let k = 0; k < pos.count; k++) {
+        const x = pos.getX(k), y = pos.getY(k), z = pos.getZ(k), top = y > hgt / 2 - 0.01;
+        if (!top) pos.setXYZ(k, x + bump(x + cx, y, z + cz) * rad * 0.08, y + bump(x + cx + 3, y, z + cz) * 2, z + bump(z + cz, y, x + cx) * rad * 0.08);
+      }
+      const mtn = new THREE.Mesh(paintRock(geo, -hgt * 0.05, cx + cz, hgt * 0.18), ROCK_MAT);
+      mtn.position.set(cx, hgt / 2 - 2, cz); mtn.rotation.y = Math.random() * 6; g.add(mtn);
     }
   }
-  if (th.deco === 'rocks') {
+  if (th.deco === 'palms') {
+    // Palm trees around the coast.
+    const trunkMat = new THREE.MeshStandardMaterial({ color: '#8a6a44', roughness: 1 }), leafMat = new THREE.MeshStandardMaterial({ color: '#3f8a3a', roughness: 0.9, side: THREE.DoubleSide });
+    for (let i = 0; i < 110; i++) {
+      const a = (i / 110) * Math.PI * 2, rx = map.hx + 12 + Math.random() * 35, rz = map.hz + 12 + Math.random() * 35;
+      const x = Math.cos(a) * rx, z = Math.sin(a) * rz, h = 6 + Math.random() * 5, palm = new THREE.Group();
+      const trunk = new THREE.Mesh(cyl(0.25, 0.4, h, 7), trunkMat); trunk.position.y = h / 2; trunk.rotation.z = (Math.random() - 0.5) * 0.3; palm.add(trunk);
+      for (let k = 0; k < 6; k++) { const leaf = new THREE.Mesh(box(0.9, 0.06, 3.6), leafMat); const ang = (k / 6) * Math.PI * 2; leaf.position.set(Math.sin(ang) * 1.6, h - 0.3, Math.cos(ang) * 1.6); leaf.rotation.set(-0.45, ang, 0); palm.add(leaf); }
+      palm.position.set(x, 0, z); g.add(palm);
+    }
+  } else if (th.deco === 'rocks') {
     const rockMat = new THREE.MeshStandardMaterial({ color: '#b08458', roughness: 1, flatShading: true });
     const duneMat = new THREE.MeshStandardMaterial({ color: '#d6b67e', roughness: 1 });
     for (let i = 0; i < 70; i++) {
@@ -754,7 +810,7 @@ function buildWorld(mapId) {
       const f = makeFlag(t); f.position.set(o.x, 0, o.z); g.add(f); world.banners.push(f);
     }
     for (const pd of map.pads[t]) {
-      if (pd.air || pd.type === 'aa') continue;
+      if (pd.air || pd.type === 'aa' || pd.ship) continue;
       const big = pd.type === 'plane';
       const slab = new THREE.Mesh(box(big ? 11 : 7, 0.06, big ? 11 : 7), new THREE.MeshStandardMaterial({ color: '#6b6b66', roughness: 0.9 }));
       slab.position.set(pd.x, 0.03, pd.z); slab.receiveShadow = true; g.add(slab);
@@ -826,6 +882,11 @@ function updateFx(dt) {
     s.position.y += u.rise * dt;
   }
   fx.shake *= Math.pow(0.02, dt);
+  if (world.sea) {
+    const pos = world.sea.geometry.attributes.position, b = world.seaBase, t = now();
+    for (let i = 0; i < pos.count; i++) pos.setZ(i, Math.sin(t * 1.2 + b[i * 3] * 0.12) * 0.055 + Math.cos(t * 0.9 + b[i * 3 + 1] * 0.15) * 0.045);
+    pos.needsUpdate = true;
+  }
   // Wrecks smoulder.
   for (const p of world.smokers || []) if (Math.random() < dt * 1.2) sprite(smokeTex, p.clone().add(new THREE.Vector3((Math.random() - 0.5) * 2, 1.5, (Math.random() - 0.5) * 2)), 1.2, 3, { color: '#3a3836', opacity: 0.45, grow: 3, rise: 1.6 });
   if (world.snow) {
@@ -1415,6 +1476,8 @@ function makeTank(team, type = 'tank') {
 }
 function makePlane(team, type = 'plane') {
   if (type === 'jet') return makeJet(team);
+  if (type === 'stealth') return makeStealth(team);
+  if (type === 'comet') { const j = makeJet(team); j.userData.body.scale.set(0.85, 0.85, 1.15); const st = M(box(0.3, 0.05, 6), '#c0392b'); st.position.set(0, 0.45, 0); j.userData.body.add(st); return j; }
   const c = CAMO[team], g = new THREE.Group(), body = new THREE.Group(); g.add(body);
   if (type === 'bomber') body.scale.setScalar(1.45);
   if (type === 'hawk') body.scale.setScalar(0.82);
@@ -1437,8 +1500,86 @@ function makePlane(team, type = 'plane') {
   for (let i = 0; i < 3; i++) { const b = M(box(0.18, 1.6, 0.06), '#1c1c1c'); b.position.y = 0.8; const arm = new THREE.Group(); arm.rotation.z = (i * Math.PI * 2) / 3; arm.add(b); prop.add(arm); }
   const blur = new THREE.Mesh(new THREE.CircleGeometry(1.7, 24), new THREE.MeshBasicMaterial({ color: '#222', transparent: true, opacity: 0.18, side: THREE.DoubleSide })); prop.add(blur);
   const muzzle = new THREE.Object3D(); muzzle.position.set(0, -0.3, -4.4); body.add(muzzle);
+  let prop2 = null;
+  const makeProp = (r) => { const pg = new THREE.Group(); for (let i = 0; i < 3; i++) { const b = M(box(0.14, r, 0.05), '#1c1c1c'); b.position.y = r / 2; const arm = new THREE.Group(); arm.rotation.z = (i * Math.PI * 2) / 3; arm.add(b); pg.add(arm); } pg.add(new THREE.Mesh(new THREE.CircleGeometry(r, 20), new THREE.MeshBasicMaterial({ color: '#222', transparent: true, opacity: 0.18, side: THREE.DoubleSide }))); return pg; };
+  if (type === 'biplane') {
+    // Second wing on struts, open cockpit look, spoked wheels.
+    body.scale.setScalar(0.85);
+    const top = M(box(9.6, 0.14, 1.7), c.hull); top.position.set(0, 1.5, -0.5); body.add(top);
+    for (const sx of [-3.2, -1.2, 1.2, 3.2]) { const strut = M(box(0.08, 1.6, 0.08), '#3b2f22'); strut.position.set(sx, 0.7, -0.5); body.add(strut); }
+    for (const sx of [-0.8, 0.8]) { const leg = M(box(0.08, 1, 0.08), '#222'); leg.position.set(sx, -0.8, -1.4); body.add(leg); const wh = M(cyl(0.35, 0.35, 0.15, 14), '#1a1a1a'); wh.rotation.z = Math.PI / 2; wh.position.set(sx, -1.3, -1.4); body.add(wh); }
+    canopy.visible = false;
+  }
+  if (type === 'twin') {
+    // Engines on the wings instead of the nose.
+    prop.visible = false; nose.scale.set(0.8, 1, 0.8);
+    const props = [];
+    for (const sx of [-2, 2]) {
+      const nac = M(cyl(0.38, 0.3, 2.6, 12), c.dark); nac.rotation.x = Math.PI / 2; nac.position.set(sx, -0.1, -0.9); body.add(nac);
+      const pp = makeProp(1.2); pp.position.set(sx, -0.1, -2.3); body.add(pp); props.push(pp);
+    }
+    for (const sx of [-1.2, 1.2]) { const f2 = M(box(0.12, 1.1, 1.0), c.dark); f2.position.set(sx, 0.6, 3.2); body.add(f2); }
+    fin.visible = false;
+    g.userData.props = props;
+    prop2 = props;
+  }
+  if (type === 'kestrel') {
+    // Slim fighter: rounded wingtips and four wing guns.
+    body.scale.set(0.9, 0.9, 1);
+    for (const sx of [-4.9, 4.9]) { const tip = M(cyl(0.9, 0.9, 0.16, 16), c.hull); tip.position.set(sx, -0.15, -0.4); body.add(tip); }
+    for (const sx of [-2.6, -1.8, 1.8, 2.6]) { const gun = M(cyl(0.05, 0.05, 0.9, 6), '#222'); gun.rotation.x = Math.PI / 2; gun.position.set(sx, -0.2, -1.6); body.add(gun); }
+  }
+  if (type === 'albatross') {
+    // High wing on struts and two floats.
+    wing.position.y = 1.1;
+    for (const sx of [-1, 1]) {
+      const strut = M(box(0.1, 1.3, 0.1), c.dark); strut.position.set(sx * 1.2, 0.5, -0.4); body.add(strut);
+      const flt = M(cyl(0.35, 0.25, 4.5, 10), '#d8d8d0'); flt.rotation.x = Math.PI / 2; flt.position.set(sx * 1.6, -1.5, -0.6); body.add(flt);
+      const leg = M(box(0.08, 1.2, 0.08), '#555'); leg.position.set(sx * 1.6, -0.9, -0.6); body.add(leg);
+    }
+    const torp = M(cyl(0.16, 0.16, 2.6, 8), '#4a4d44'); torp.rotation.x = Math.PI / 2; torp.position.set(0, -0.8, -0.3); body.add(torp);
+  }
+  if (type === 'titan' || type === 'colossus') {
+    // Heavy aircraft: bigger body, extra engines on the wings.
+    body.scale.setScalar(type === 'titan' ? 1.7 : 1.9);
+    prop.visible = false;
+    const props = [];
+    for (const sx of type === 'titan' ? [-2.2, 2.2] : [-3.6, -1.8, 1.8, 3.6]) {
+      const nac = M(cyl(0.34, 0.28, 2, 10), c.dark); nac.rotation.x = Math.PI / 2; nac.position.set(sx, -0.1, -0.9); body.add(nac);
+      const pp = makeProp(1); pp.position.set(sx, -0.1, -2); body.add(pp); props.push(pp);
+    }
+    if (type === 'titan') for (let i = 0; i < 3; i++) { const g2 = M(cyl(0.08, 0.1, 1.2, 8), '#1d1d1d'); g2.rotation.z = Math.PI / 2; g2.position.set(-0.8, -0.1, -1 + i * 0.8); body.add(g2); }
+    g.userData.props = props; prop2 = props;
+  }
+  if (type === 'dive') {
+    // Gull wings, fixed landing gear and a big bomb under the belly.
+    wing.visible = false;
+    for (const sx of [-1, 1]) {
+      const inner = M(box(2.4, 0.16, 1.9), c.hull); inner.position.set(sx * 1.4, -0.45, -0.4); inner.rotation.z = sx * 0.32; body.add(inner);
+      const outer = M(box(3.2, 0.16, 1.7), c.hull); outer.position.set(sx * 4, -0.62, -0.4); outer.rotation.z = -sx * 0.1; body.add(outer);
+      const leg = M(box(0.18, 1.1, 0.4), c.dark); leg.position.set(sx * 1.5, -1.1, -0.6); body.add(leg);
+      const wh = M(cyl(0.3, 0.3, 0.18, 12), '#1a1a1a'); wh.rotation.z = Math.PI / 2; wh.position.set(sx * 1.5, -1.6, -0.6); body.add(wh);
+    }
+    const bomb = M(cyl(0.3, 0.3, 1.8, 12), '#3a3d32'); bomb.rotation.x = Math.PI / 2; bomb.position.set(0, -0.85, -0.2); body.add(bomb);
+    const siren = M(cyl(0.12, 0.12, 0.2, 8), '#222'); siren.position.set(1.4, -1.6, -1.1); body.add(siren);
+  }
   g.rotation.order = 'YXZ';
-  g.userData = { body, prop, muzzle };
+  g.userData = Object.assign(g.userData || {}, { body, prop, muzzle, props: prop2 });
+  return g;
+}
+// Stealth: a flat, dark flying wedge with hidden engines.
+function makeStealth(team) {
+  const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
+  const shape = new THREE.Shape(); shape.moveTo(0, -4.4); shape.lineTo(4.6, 2.2); shape.lineTo(2.2, 1.6); shape.lineTo(0, 2.6); shape.lineTo(-2.2, 1.6); shape.lineTo(-4.6, 2.2); shape.closePath();
+  const wedge = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: 0.35, bevelEnabled: true, bevelThickness: 0.1, bevelSize: 0.15, bevelSegments: 1 }), new THREE.MeshStandardMaterial({ color: '#23272b', roughness: 0.4, metalness: 0.4 }));
+  wedge.rotation.x = Math.PI / 2; wedge.position.y = 0.2; wedge.castShadow = true; body.add(wedge);
+  const canopy = M(new THREE.SphereGeometry(0.45, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), '#c8a040', { metalness: 0.8, roughness: 0.1 }); canopy.position.set(0, 0.35, -2); canopy.scale.set(1, 0.6, 2); body.add(canopy);
+  for (const sx of [-1.2, 1.2]) { const fin = M(box(0.08, 0.9, 1.1), '#1c1f22'); fin.position.set(sx, 0.6, 1.8); fin.rotation.z = sx * 0.5; body.add(fin); }
+  const stripe = new THREE.Mesh(new THREE.CircleGeometry(0.35, 16), new THREE.MeshBasicMaterial({ color: TEAM_HEX[team] })); stripe.rotation.x = -Math.PI / 2; stripe.position.set(2.6, 0.12, 0.8); body.add(stripe);
+  for (const sx of [-0.6, 0.6]) { const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: '#7fb6ff', blending: THREE.AdditiveBlending, transparent: true, depthWrite: false })); glow.scale.setScalar(0.9); glow.position.set(sx, 0.15, 2.7); body.add(glow); }
+  const muzzle = new THREE.Object3D(); muzzle.position.set(0, -0.1, -4.6); body.add(muzzle);
+  g.rotation.order = 'YXZ';
+  g.userData = { body, prop: new THREE.Group(), muzzle };
   return g;
 }
 function makeJet(team) {
@@ -1478,9 +1619,47 @@ function makeFlak(team) {
   g.userData = { turret, gunPivot, muzzle };
   return g;
 }
+// Warships: pointed hull, superstructure and a turret (turret/gunPivot/muzzle like a tank so aiming code is shared).
+function makeShip(team, type) {
+  const V = FL.VEHICLES[type], L = V.len, B = L * (type === 'carrier' ? 0.24 : type === 'gunboat' ? 0.32 : 0.2), g = new THREE.Group();
+  const grey = type === 'gunboat' ? '#6d7680' : '#7b848c', dark = '#4c535a';
+  const hull = new THREE.Shape(); hull.moveTo(0, -L / 2); hull.lineTo(B / 2, -L * 0.25); hull.lineTo(B / 2, L / 2); hull.lineTo(-B / 2, L / 2); hull.lineTo(-B / 2, -L * 0.25); hull.closePath();
+  const hh = type === 'gunboat' ? 1.4 : type === 'carrier' ? 4 : 2.6;
+  const body = new THREE.Mesh(new THREE.ExtrudeGeometry(hull, { depth: hh, bevelEnabled: false }), new THREE.MeshStandardMaterial({ color: grey, roughness: 0.7 }));
+  body.rotation.x = -Math.PI / 2; body.position.y = -0.6; body.castShadow = body.receiveShadow = true; g.add(body);
+  const boot = M(box(B * 0.98, 0.5, L * 0.74), '#7a2a24'); boot.position.set(0, -0.35, L * 0.12); g.add(boot);
+  const stripe = M(box(B * 1.01, 0.3, 1.2), TEAM_HEX[team], { emissive: TEAM_HEX[team], emissiveIntensity: 0.3 }); stripe.position.set(0, hh - 0.9, L * 0.35); g.add(stripe);
+  const deckY = hh - 0.6;
+  const turret = new THREE.Group(), gunPivot = new THREE.Group(), muzzle = new THREE.Object3D();
+  if (type === 'carrier') {
+    // Flight deck with markings and an island tower on the starboard side.
+    const deck = M(box(B * 1.25, 0.3, L * 1.02), '#3c4044'); deck.position.set(0, deckY + 0.15, 0); g.add(deck);
+    for (let z = -L / 2 + 2; z < L / 2 - 1; z += 3) { const dash = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 1.6), new THREE.MeshBasicMaterial({ color: '#e8e8e8' })); dash.rotation.x = -Math.PI / 2; dash.position.set(0, deckY + 0.31, z); g.add(dash); }
+    const island = M(box(1.8, 4.5, 6), dark); island.position.set(B * 0.48, deckY + 2.5, 2); g.add(island);
+    const mast = M(cyl(0.12, 0.12, 3, 6), '#333'); mast.position.set(B * 0.48, deckY + 6, 2); g.add(mast);
+    turret.position.set(-B * 0.5, deckY + 0.4, -L * 0.35);
+    for (const sx of [-0.2, 0.2]) { const b = M(cyl(0.07, 0.09, 2, 8), '#222'); b.rotation.x = Math.PI / 2; b.position.set(sx, 0, -1); gunPivot.add(b); }
+    muzzle.position.z = -2.1;
+  } else {
+    // Bridge and funnel amidships, main gun turret on the foredeck.
+    const sup = M(box(B * 0.55, type === 'gunboat' ? 1.4 : 2.6, L * 0.22), dark); sup.position.set(0, deckY + (type === 'gunboat' ? 0.7 : 1.3), L * 0.08); g.add(sup);
+    if (type !== 'gunboat') { const fun = M(cyl(B * 0.12, B * 0.14, 2.6, 10), '#3a3f44'); fun.position.set(0, deckY + 3.4, L * 0.2); g.add(fun); }
+    turret.position.set(0, deckY + 0.3, -L * (type === 'gunboat' ? 0.2 : 0.28));
+    const tb = M(box(B * 0.42, 1, B * 0.5), dark); tb.position.y = 0.5; turret.add(tb);
+    const n = type === 'battleship' ? 3 : 1, bl = type === 'battleship' ? 5 : type === 'destroyer' ? 3.6 : 2;
+    for (let i = 0; i < n; i++) { const b = M(cyl(0.14, 0.18, bl, 10), '#2a2c2e'); b.rotation.x = Math.PI / 2; b.position.set((i - (n - 1) / 2) * 0.5, 0, -bl / 2); gunPivot.add(b); }
+    muzzle.position.z = -bl - 0.2;
+    if (type === 'battleship') { const t2 = M(box(B * 0.42, 1, B * 0.5), dark); t2.position.set(0, deckY + 0.8, L * 0.34); g.add(t2); }
+  }
+  gunPivot.position.y = type === 'carrier' ? 0.3 : 0.6;
+  turret.add(gunPivot); gunPivot.add(muzzle); g.add(turret);
+  g.userData = { turret, gunPivot, muzzle };
+  return g;
+}
 const isPlane = (type) => FL.VEHICLES[type].kind === 'plane';
 const isFlak = (type) => FL.VEHICLES[type].kind === 'aa';
-function makeVehicle(type, team) { return isPlane(type) ? makePlane(team, type) : isFlak(type) ? makeFlak(team) : makeTank(team, type); }
+const isShip = (type) => FL.VEHICLES[type].kind === 'ship';
+function makeVehicle(type, team) { return isPlane(type) ? makePlane(team, type) : isFlak(type) ? makeFlak(team) : isShip(type) ? makeShip(team, type) : makeTank(team, type); }
 
 // Remote (and own) vehicles from snapshots.
 function updateVehicleViews(a, b, k, dt, t) {
@@ -1508,12 +1687,13 @@ function updateVehicleViews(a, b, k, dt, t) {
     m.position.set(v.x, v.y, v.z);
     if (!isPlane(type)) {
       m.rotation.y = v.yaw;
+      if (isShip(type)) { m.position.y = v.y + Math.sin(t * 1.2 + id) * 0.15; m.rotation.z = Math.sin(t * 0.9 + id) * 0.03; }
       u.turret.rotation.y = v.tyaw - v.yaw;
       u.gunPivot.rotation.x = v.tp;
     } else {
       m.rotation.set(v.tp, v.yaw, v.roll);
       m.position.y = v.y + 1.1;
-      if (v.driver || v.y > 1) u.prop.rotation.z += dt * 40;
+      if (v.driver || v.y > 1) { u.prop.rotation.z += dt * 40; if (u.props) for (const pp of u.props) pp.rotation.z += dt * 40; }
     }
     if (v.model.userData.type !== type) { scene.remove(m); v.model = makeVehicle(type, team); v.model.userData.type = type; scene.add(v.model); v.type = type; continue; }
     if (!v.alive && !v.wreck) { v.wreck = true; m.traverse((o) => { if (o.isMesh && o.material.color) { o.material = o.material.clone(); o.material.color.multiplyScalar(0.25); } }); }
@@ -1623,6 +1803,18 @@ function updateDrive(dt, controlling) {
     pv.tyaw = P.yaw; pv.tp = P.pitch; pv.speed = 0;
     camera.position.set(pv.x + Math.sin(P.yaw) * 6 * Math.cos(P.pitch * 0.6), 3.4 + Math.sin(P.pitch) * 1.5, pv.z + Math.cos(P.yaw) * 6 * Math.cos(P.pitch * 0.6));
     camera.rotation.set(P.pitch - 0.08, P.yaw, 0);
+  } else if (isShip(pv.type)) {
+    // Ship: slow to speed up and turn; stays on the water.
+    const target = thr > 0 ? V.speed * thr : V.speed * 0.4 * thr;
+    pv.speed = lerp(pv.speed, target, Math.min(1, dt * 0.6));
+    pv.yaw += turn * V.turn * dt * Math.min(1, Math.abs(pv.speed) / 3 + 0.3) * (pv.speed < -0.2 ? -1 : 1);
+    pv.x += -Math.sin(pv.yaw) * pv.speed * dt; pv.z += -Math.cos(pv.yaw) * pv.speed * dt; pv.y = 0;
+    FL.clampShip(map, pv, V.radius);
+    P.pitch = Math.max(-0.2, Math.min(0.6, P.pitch));
+    pv.tyaw = P.yaw; pv.tp = Math.max(-0.1, Math.min(0.5, P.pitch));
+    const back = 10 + V.len * 0.7, up = 5 + V.len * 0.22;
+    camera.position.set(pv.x + Math.sin(P.yaw) * back, up - P.pitch * 6, pv.z + Math.cos(P.yaw) * back);
+    camera.rotation.set(P.pitch - 0.18, P.yaw, 0);
   } else if (!isPlane(pv.type)) {
     const target = thr > 0 ? V.speed * thr : V.speed * 0.5 * thr;
     pv.speed = lerp(pv.speed, target, Math.min(1, dt * 2.2));
@@ -2071,6 +2263,7 @@ function drawMinimap() {
   const map = G.map, W = mm.width, H = mm.height, sx = W / (map.hx * 2), sz = H / (map.hz * 2);
   const X = (x) => (x + map.hx) * sx, Z = (z) => (z + map.hz) * sz;
   mctx.clearRect(0, 0, W, H);
+  if (map.water) { const W = map.water; mctx.fillStyle = 'rgba(42,127,176,.75)'; mctx.fillRect(X(W.x0), 0, X(W.x1) - X(W.x0), H); mctx.fillStyle = 'rgba(160,160,150,.8)'; for (const bz of W.bridges) mctx.fillRect(X(W.x0), Z(bz - W.bw), X(W.x1) - X(W.x0), Math.max(2, W.bw * 2 * sz)); }
   mctx.fillStyle = 'rgba(160,170,150,.55)';
   for (const b of map.boxes) if (b.kind !== 'wall') mctx.fillRect(X(b.minx), Z(b.minz), Math.max(1, b.w * sx), Math.max(1, b.d * sz));
   if (G.mode === 'ctf' && G.flags) G.flags.forEach((f, i) => {
@@ -2164,9 +2357,9 @@ function vehicleMarkers() {
     const p = pos.clone().project(camera);
     if (p.z > 1 || Math.abs(p.x) > 1.05 || Math.abs(p.y) > 1.05) continue; // only when on screen
     const x = (p.x * 0.5 + 0.5) * innerWidth, y = (-p.y * 0.5 + 0.5) * innerHeight;
-    const icon = isPlane(v.type) ? '✈' : isFlak(v.type) ? '✷' : '▣';
+    const icon = isPlane(v.type) ? '✈' : isFlak(v.type) ? '✷' : isShip(v.type) ? '⛴' : '▣';
     if (!mine && isFlak(v.type) && d > 120) continue;
-    html += `<div class="marker vmark" style="left:${x}px;top:${y}px"><b style="background:${mine ? 'var(--good)' : 'var(--red)'}">${icon}</b>${mine ? FL.VEHICLES[v.type].name.toUpperCase() : 'ENEMY ' + (isPlane(v.type) ? 'AIRCRAFT' : 'ARMOR')}<br>${Math.round(d)}m</div>`;
+    html += `<div class="marker vmark" style="left:${x}px;top:${y}px"><b style="background:${mine ? 'var(--good)' : 'var(--red)'}">${icon}</b>${mine ? FL.VEHICLES[v.type].name.toUpperCase() : 'ENEMY ' + (isPlane(v.type) ? 'AIRCRAFT' : isShip(v.type) ? 'SHIP' : 'ARMOR')}<br>${Math.round(d)}m</div>`;
   }
   return html;
 }
@@ -2431,7 +2624,7 @@ function renderDeploy() {
   }));
   $('dRoleDesc').textContent = FL.ROLES[profile.role].desc;
   const canUse = (id) => FL.roleFor(FL.VEHICLES[id].kind) === profile.role;
-  const opts = ['foot', ...FL.VEH_IDS.filter((id) => ownsVeh(id) && canUse(id))];
+  const opts = ['foot', ...FL.VEH_IDS.filter((id) => ownsVeh(id) && canUse(id) && (!isShip(id) || G.map.water))];
   $('dVeh').innerHTML = opts.map((id) => {
     if (id === 'foot') return `<button class="dcard ${profile.lastVeh === 'foot' ? 'sel' : ''}" data-v="foot"><div class="di">✪</div><div class="dn">ON FOOT</div><div class="ds">${WEAPONS[profile.primary].cls}</div></button>`;
     const V = FL.VEHICLES[id];
@@ -2479,6 +2672,14 @@ $('dGo').onclick = doDeploy;
 function spawnOptions() {
   const map = G.map, t = G.team, opts = [];
   const planeSel = profile.lastVeh !== 'foot' && isPlane(profile.lastVeh) && G.vehReadyAt <= now();
+  if (profile.lastVeh !== 'foot' && isShip(profile.lastVeh) && map.water && G.vehReadyAt <= now()) {
+    const W = map.water;
+    opts.push({ key: 'sea', label: 'YOUR COAST (SEA)', x: (t ? W.x1 : W.x0) + (t ? -14 : 14), z: 0, on: true, color: '#7fc7ff' });
+    G.spawnSel = 'sea';
+    return opts;
+  }
+  const carrier = [...G.vviews.values()].find((v) => v.alive && v.team === t && FL.VEHICLES[v.type].carrier);
+  if (planeSel && carrier) opts.push({ key: 'carrier', label: 'CARRIER', x: carrier.x, z: carrier.z, on: true, color: '#9fd0ff' });
   if (profile.lastVeh !== 'foot' && isFlak(profile.lastVeh)) {
     // Flak gunners pick which emplacement to man.
     // Free = alive and not manned by another player (assume free until the first update arrives).
@@ -2497,6 +2698,7 @@ function spawnOptions() {
     opts.push({ key: 'f:' + v.id, label: '★ ' + nameOf(v.id), x: v.x, z: v.z, on: !planeSel, color: '#ffd45a' });
   }
   if (!opts.some((o) => o.key === G.spawnSel && o.on)) G.spawnSel = planeSel ? 'air' : 'hq';
+  if (G.spawnSel === 'sea') G.spawnSel = planeSel ? 'air' : 'hq';
   return opts;
 }
 function drawSpawnMap() {
@@ -2512,6 +2714,7 @@ function drawSpawnMap() {
   // Enemy half tinted.
   g.fillStyle = 'rgba(255,75,62,.08)'; const ex = G.team ? -map.hx : 0; g.fillRect(X(ex), Z(-map.hz), X(ex + map.hx) - X(ex), Z(map.hz) - Z(-map.hz));
   for (const b of map.boxes) { g.fillStyle = b.kind === 'wall' ? '#11140e' : 'rgba(200,200,190,.55)'; g.fillRect(X(b.minx), Z(b.minz), Math.max(1, X(b.maxx) - X(b.minx)), Math.max(1, Z(b.maxz) - Z(b.minz))); }
+  if (map.water) { const W = map.water; g.fillStyle = '#2a7fb0'; g.fillRect(X(W.x0), Z(-map.hz), X(W.x1) - X(W.x0), Z(map.hz) - Z(-map.hz)); g.fillStyle = '#9a978d'; for (const bz of W.bridges) g.fillRect(X(W.x0), Z(bz - W.bw), X(W.x1) - X(W.x0), Z(bz + W.bw) - Z(bz - W.bw)); }
   for (let t = 0; t < 2; t++) { const A = map.air[t]; g.fillStyle = '#3b3d40'; g.fillRect(X(A.x - 8), Z(A.z0), X(A.x + 8) - X(A.x - 8), Z(A.z1) - Z(A.z0)); }
   const opts = spawnOptions();
   G.spawnOpts = opts.map((o) => ({ ...o, px: X(o.x), py: Z(o.z) }));
@@ -2880,33 +3083,33 @@ $('qCancel').onclick = () => { socket && socket.emit('queue:cancel'); };
 // Armory
 const STAT_MAX = { dps: 330, dmg: 140, rate: 16, range: 250, mob: 1.1 };
 function renderArmTabs() {
-  $('armTabs').innerHTML = ['primary', 'secondary', 'sniper', 'tanks', 'planes'].map((t) => `<button class="btn ${home.tab === t ? 'blue' : ''}" data-tab="${t}">${t.toUpperCase()}</button>`).join('');
+  $('armTabs').innerHTML = ['primary', 'secondary', 'sniper', 'tanks', 'planes', 'ships'].map((t) => `<button class="btn ${home.tab === t ? 'blue' : ''}" data-tab="${t}">${t.toUpperCase()}</button>`).join('');
   $('armTabs').querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => {
     Snd.ui(); home.tab = b.dataset.tab;
-    home.preview = home.tab === 'tanks' ? 'tank' : home.tab === 'planes' ? 'plane' : home.tab === 'sniper' ? profile.sniperGun : profile[home.tab];
+    home.preview = home.tab === 'tanks' ? 'tank' : home.tab === 'planes' ? 'plane' : home.tab === 'ships' ? 'gunboat' : home.tab === 'sniper' ? profile.sniperGun : profile[home.tab];
     renderArmory();
   }));
 }
 // Vehicle shop: bought vehicles show up on the deploy screen.
 function renderVehShop() {
   renderArmTabs();
-  const kind = home.tab === 'tanks' ? 'tank' : 'plane';
+  const kind = home.tab === 'tanks' ? 'tank' : home.tab === 'ships' ? 'ship' : 'plane';
   const ids = FL.VEH_IDS.filter((id) => FL.VEHICLES[id].kind === kind);
   if (!ids.includes(home.preview)) home.preview = ids[0];
   $('gunGrid').innerHTML = ids.map((id) => {
     const V = FL.VEHICLES[id], owned = ownsVeh(id);
-    return `<button class="gcard ${home.preview === id ? 'sel' : ''}" data-g="${id}"><div class="nm">${V.name}</div><div class="cl">${kind === 'tank' ? 'Tank' : 'Aircraft'}</div>
+    return `<button class="gcard ${home.preview === id ? 'sel' : ''}" data-g="${id}"><div class="nm">${V.name}</div><div class="cl">${kind === 'tank' ? 'Tank' : kind === 'ship' ? 'Warship · Ocean Front' : 'Aircraft'}</div>
       <div class="pr ${owned ? 'owned' : ''}">${owned ? 'OWNED' : '⛁ ' + V.price.toLocaleString()}</div></button>`;
   }).join('');
   $('gunGrid').querySelectorAll('[data-g]').forEach((b) => (b.onclick = () => { Snd.ui(); home.preview = b.dataset.g; renderVehShop(); }));
   const id = home.preview, V = FL.VEHICLES[id], owned = ownsVeh(id), M1 = WEAPONS[V.main], M2 = WEAPONS[V.alt];
   const bar = (label, v, max, txt) => `<div class="stat"><span>${label}</span><div class="bar"><i style="width:${Math.min(100, (v / max) * 100)}%"></i></div><b>${txt}</b></div>`;
-  const spd = kind === 'tank' ? V.speed : V.maxSpeed;
+  const spd = kind === 'plane' ? V.maxSpeed : V.speed;
   $('gunDetail').innerHTML = `
     <div class="row" style="justify-content:space-between"><div><div class="teko" style="font-size:34px">${V.name}</div><div class="note">${V.desc}</div></div>
     ${owned ? '<button class="btn" disabled>OWNED</button>' : `<button class="btn gold" id="buyVeh" ${profile.coins < V.price ? 'disabled' : ''}>BUY ⛁ ${V.price.toLocaleString()}</button>`}</div>
-    ${bar('Armor', V.hp, 2400, V.hp)}
-    ${bar('Top speed', spd, kind === 'tank' ? 13 : 72, Math.round(spd * 3.6) + ' km/h')}
+    ${bar('Armor', V.hp, kind === 'ship' ? 5200 : 2400, V.hp)}
+    ${bar('Top speed', spd, kind === 'tank' ? 13 : kind === 'ship' ? 16 : 78, Math.round(spd * 3.6) + ' km/h')}
     ${bar('Main weapon', M1.dmg * (M1.salvo || 1), 240, M1.name)}
     ${bar('Secondary', M2.dmg * (M2.salvo || 1), 600, M2.name + (M2.salvo ? ' ×' + M2.salvo : ''))}
     <div class="note" style="margin-top:6px">Pick it on the deploy screen before each life. If it's destroyed, it's ready again after ${FL.PERSONAL_COOLDOWN}s.</div>`;
@@ -2917,12 +3120,12 @@ function renderVehShop() {
   };
   if (home.gun) homeScene.remove(home.gun);
   home.gun = makeVehicle(id, 0);
-  home.gun.scale.multiplyScalar(kind === 'tank' ? 0.33 : 0.28);
-  home.gun.position.set(1.6, kind === 'tank' ? 0.2 : 1.4, 1.2);
+  home.gun.scale.multiplyScalar(kind === 'tank' ? 0.33 : kind === 'ship' ? 2.4 / V.len : 0.28 * Math.min(1, 3.6 / V.radius / (V.radius > 4.5 ? 1.5 : 1)));
+  home.gun.position.set(1.6, kind === 'plane' ? 1.4 : 0.3, 1.2);
   homeScene.add(home.gun);
 }
 function renderArmory() {
-  if (home.tab === 'tanks' || home.tab === 'planes') return renderVehShop();
+  if (home.tab === 'tanks' || home.tab === 'planes' || home.tab === 'ships') return renderVehShop();
   const grid = $('gunGrid'), sec = home.tab === 'secondary', snip = home.tab === 'sniper', slotKey = sec ? 'secondary' : snip ? 'sniperGun' : 'primary';
   renderArmTabs();
   grid.innerHTML = (sec ? FL.SECONDARIES : snip ? FL.SNIPER_GUNS : FL.PRIMARIES).map((id) => {
