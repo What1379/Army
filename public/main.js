@@ -1139,7 +1139,15 @@ function handleEvent(ev) {
       if (ev.fall) { explosion(ev.p, 3); if (G.vviews.get(ev.v) && G.vviews.get(ev.v).team !== G.team && ev.a === me) popup('PLANE SHOT DOWN!'); }
       else explosion(ev.p, ev.impact ? 11 : 9);
       if (ev.v === (P.veh && P.veh.id)) P.veh = null;
-      if (ev.a === me) { const vv = G.vviews.get(ev.v); if (vv && vv.team !== G.team) { earn('veh', 40, 'VEHICLE DESTROYED'); questEvent('vehkill'); } }
+      if (ev.a === me) {
+        const vv = G.vviews.get(ev.v);
+        if (vv && vv.team !== G.team) {
+          earn('veh', 40, 'VEHICLE DESTROYED'); questEvent('vehkill');
+          const kind = FL.VEHICLES[vv.type].kind;
+          if (kind === 'plane') { questEvent('planedown'); if (P.veh && FL.VEHICLES[P.veh.type].main === 'flak') questEvent('flakdown'); }
+          if (kind === 'tank') questEvent('tankkill');
+        }
+      }
       break;
     case 'cs': popup('SUPPLY CRATE DROPPED'); break;
     case 'pk':
@@ -1176,19 +1184,21 @@ function handleEvent(ev) {
         const vv = G.views.get(ev.v), dist = vv ? Math.hypot(vv.x - P.x, vv.z - P.z) : 0;
         const W = WEAPONS[ev.w] || {};
         earn('kills', 10);
-        if (ev.h) { earn('heads', 5); questEvent('head'); }
+        const tags = { cls: (W.hidden && !W.thrown) ? 'Vehicle' : W.thrown ? 'Grenade' : W.cls, role: G.kit, mode: G.mode, map: G.map && G.map.id };
+        if (ev.h) { earn('heads', 5); questEvent('head', 1, tags); }
         G.streak++; G.bestStreak = Math.max(G.bestStreak, G.streak);
         if (G.streak === 5) earn('streak', 25, 'KILLSTREAK ×5');
         if (G.streak === 10) earn('streak', 75, 'KILLSTREAK ×10');
         if (G.streak === 15) earn('streak', 150, 'KILLSTREAK ×15');
         questEvent('streak', G.streak);
         const fromVeh = W.hidden && !W.thrown;
-        questEvent('kill', 1, { cls: fromVeh ? 'Vehicle' : W.thrown ? 'Grenade' : W.cls });
-        if (fromVeh) questEvent('vkill');
+        questEvent('kill', 1, tags);
+        if (W.thrown) questEvent('nadekill');
+        if (fromVeh && P.veh) questEvent(isPlane(P.veh.type) ? 'planeelim' : FL.VEHICLES[P.veh.type].kind === 'tank' ? 'tankelim' : 'aaelim');
         if (dist >= 60) questEvent('long');
         if (P.crouch && !P.veh) questEvent('duck');
         const r = G.roster.get(ev.v);
-        if (r && r.c && G.mode === 'duel') earn('cmdr', 60, 'COMMANDER DOWN');
+        if (r && r.c && G.mode === 'duel') { earn('cmdr', 60, 'COMMANDER DOWN'); questEvent('cmdr'); }
       }
       if (ev.v === me) { G.killer = { id: ev.a, w: ev.w, h: ev.h }; G.streak = 0; questEvent('death'); }
       const v = G.views.get(ev.v);
@@ -1202,6 +1212,8 @@ function handleEvent(ev) {
 function flagEvent(ev) {
   const mine = ev.t === G.team; // whose flag
   const who = ev.id === G.myId ? 'YOU' : nameOf(ev.id).toUpperCase();
+  if (ev.id === G.myId && ev.a === 'take') questEvent('take');
+  if (ev.id === G.myId && ev.a === 'ret') questEvent('ret');
   if (ev.a === 'take') {
     if (ev.id === G.myId) centerMsg('YOU HAVE THE FLAG!', 'Bring it back to your base', 3);
     else centerMsg(mine ? 'YOUR FLAG WAS TAKEN' : 'ENEMY FLAG TAKEN', `${who} has it`, 2.5);
@@ -2344,8 +2356,12 @@ function onEnd(d) {
   for (const r of d.stats) G.stats.set(r[0], r);
   const me = G.stats.get(G.myId) || [0, 0, 0, 0, 0];
   const won = d.winner === G.team, draw = d.winner === -1;
-  questEvent('match');
-  if (won) { questEvent('win'); if (G.mode === 'duel') questEvent('duelwin'); }
+  const tags = { mode: G.mode, map: G.map && G.map.id, role: G.kit };
+  questEvent('match', 1, tags);
+  if (won) { questEvent('win', 1, tags); if (G.mode === 'duel') questEvent('duelwin'); }
+  questEvent('matchkills', me[1]);
+  questEvent('matchscore', me[4]);
+  if (!local && partyState && partyState.members.length > 1) questEvent('partymatch');
   const pay = bankMatch(true, won, draw);
   const xp = Math.round(me[4] / 2) + (won ? 300 : 120);
   const lvlBefore = FL.levelFor(profile.xp);
@@ -2451,6 +2467,9 @@ function doDeploy() {
   const side = profile.role === 'grenadier' ? 'pistol' : profile.secondary || 'pistol';
   if (Wp.slots[0] !== prim || Wp.slots[1] !== side) { Wp.slots = [prim, side]; Wp.mag[prim] = WEAPONS[prim].mag; Wp.mag[side] = WEAPONS[side].mag; Wp.cur = 0; buildViewmodel(); }
   net.send('deploy', { veh, spawn: G.spawnSel, role: profile.role, gun: profile.sniperGun });
+  if (veh) questEvent('mount');
+  else if (/^op/.test(G.spawnSel)) questEvent('opspawn');
+  else if (/^f:/.test(G.spawnSel)) questEvent('fspawn');
   Snd.ui();
   requestLock();
 }
@@ -2519,79 +2538,148 @@ addEventListener('keydown', (e) => { if (G.deploying && (e.code === 'Space' || e
 
 // ======================= Economy & quests =======================
 const dayKey = (d = new Date()) => d.toLocaleDateString('en-CA'); // YYYY-MM-DD in local time
-profile.career = Object.assign({ kills: 0, deaths: 0, wins: 0, matches: 0, headshots: 0, caps: 0, vehkills: 0, crates: 0, recruits: 0, bombs: 0 }, profile.career || {});
+profile.career = Object.assign({ kills: 0, deaths: 0, wins: 0, matches: 0, headshots: 0, caps: 0, vehkills: 0, crates: 0, recruits: 0, bombs: 0,
+  planes: 0, tanks: 0, nades: 0, steals: 0, coinsEarned: 0, cmdrs: 0, longshots: 0, mounts: 0, beststreak: 0 }, profile.career || {});
 profile.claimed = profile.claimed || {};
 profile.secondary = profile.secondary || 'pistol';
 profile.cos = FL.cleanCos(profile.cos);
 profile.ownedCos = profile.ownedCos || [];
 const ownsCos = (slot, id) => FL.COSMETICS[slot][id].price === 0 || profile.ownedCos.includes(slot + ':' + id);
 
-// Daily quest pool. `per` = coins per unit of the goal; `max` quests track a best-in-one-match value instead of a sum.
-const QUEST_POOL = [
-  { id: 'kills', key: 'kill', min: 10, max: 25, step: 5, per: 14, text: (n) => `Eliminate ${n} enemies` },
-  { id: 'heads', key: 'head', min: 3, max: 8, per: 45, text: (n) => `Land ${n} headshot eliminations` },
-  { id: 'wins', key: 'win', min: 1, max: 2, per: 220, text: (n) => `Win ${n} match${n > 1 ? 'es' : ''}` },
-  { id: 'play', key: 'match', min: 2, max: 3, per: 90, text: (n) => `Play ${n} matches to the end` },
-  { id: 'caps', key: 'cap', min: 1, max: 2, per: 200, text: (n) => `Capture ${n} enemy flag${n > 1 ? 's' : ''}` },
-  { id: 'vehkill', key: 'vehkill', min: 1, max: 3, per: 150, text: (n) => `Destroy ${n} enemy vehicle${n > 1 ? 's' : ''}` },
-  { id: 'vkill', key: 'vkill', min: 3, max: 8, per: 40, text: (n) => `Eliminate ${n} enemies from a tank or plane` },
-  { id: 'cls', key: 'kill', min: 5, max: 12, per: 25, cls: true, text: (n, c) => `Get ${n} eliminations with a ${c}` },
-  { id: 'crate', key: 'crate', min: 2, max: 4, per: 70, text: (n) => `Grab ${n} supply crates` },
-  { id: 'duel', key: 'duelwin', min: 1, max: 1, per: 320, text: () => 'Win a 1v1 Commander match' },
-  { id: 'recruit', key: 'recruit', min: 5, max: 10, per: 22, text: (n) => `Recruit ${n} units in 1v1 Commander` },
-  { id: 'streak', key: 'streak', min: 3, max: 6, per: 60, best: true, text: (n) => `Get a ${n}-elimination streak` },
-  { id: 'long', key: 'long', min: 2, max: 5, per: 60, text: (n) => `Get ${n} eliminations from 60 m or farther` },
-  { id: 'duck', key: 'duck', min: 3, max: 6, per: 40, text: (n) => `Get ${n} eliminations while ducking` },
-  { id: 'bomb', key: 'bomb', min: 3, max: 6, per: 30, text: (n) => `Drop ${n} bombs from a plane` },
+// Quest definitions. `per` = coins per unit of the goal. `best` quests track a best-in-one-go value instead of a total.
+// `param` picks a variant when the quest is rolled (gun class, role, mode or map); `fixed` pins it.
+const Q = (id, key, min, max, per, text, extra = {}) => Object.assign({ id, key, min, max, per, text }, extra);
+const PICK_ROLES = ['assault', 'sniper', 'medic', 'grenadier'];
+const DAILY_POOL = [
+  Q('kills', 'kill', 10, 25, 14, (n) => `Eliminate ${n} enemies`, { step: 5 }),
+  Q('heads', 'head', 3, 8, 45, (n) => `Land ${n} headshot eliminations`),
+  Q('wins', 'win', 1, 2, 220, (n) => `Win ${n} match${n > 1 ? 'es' : ''}`),
+  Q('play', 'match', 2, 3, 90, (n) => `Play ${n} matches to the end`),
+  Q('caps', 'cap', 1, 2, 200, (n) => `Capture ${n} enemy flag${n > 1 ? 's' : ''}`),
+  Q('take', 'take', 2, 4, 80, (n) => `Steal the enemy flag ${n} times`),
+  Q('ret', 'ret', 1, 3, 70, (n) => `Return your team's flag ${n} time${n > 1 ? 's' : ''}`),
+  Q('vehkill', 'vehkill', 1, 3, 150, (n) => `Destroy ${n} enemy vehicle${n > 1 ? 's' : ''}`),
+  Q('planedown', 'planedown', 1, 3, 160, (n) => `Shoot down ${n} enemy plane${n > 1 ? 's' : ''}`),
+  Q('tankkill', 'tankkill', 1, 2, 170, (n) => `Destroy ${n} enemy tank${n > 1 ? 's' : ''}`),
+  Q('flakdown', 'flakdown', 1, 2, 180, (n) => `Shoot down ${n} plane${n > 1 ? 's' : ''} with flak`),
+  Q('tankelim', 'tankelim', 3, 8, 40, (n) => `Eliminate ${n} enemies from a tank`),
+  Q('planeelim', 'planeelim', 3, 6, 45, (n) => `Eliminate ${n} enemies from a plane`),
+  Q('cls', 'kill', 5, 12, 25, (n, p) => `Get ${n} eliminations with a ${p}`, { param: 'cls' }),
+  Q('snipehead', 'head', 2, 5, 70, (n) => `Land ${n} headshots with a sniper rifle`, { param: 'cls', fixed: 'Sniper' }),
+  Q('pistol', 'kill', 3, 6, 45, (n) => `Get ${n} eliminations with a pistol`, { param: 'cls', fixed: 'Pistol' }),
+  Q('crate', 'crate', 2, 4, 70, (n) => `Grab ${n} supply crates`),
+  Q('duel', 'duelwin', 1, 1, 320, () => 'Win a 1v1 Commander match'),
+  Q('recruit', 'recruit', 5, 10, 22, (n) => `Recruit ${n} units in 1v1 Commander`),
+  Q('cmdr', 'cmdr', 1, 3, 120, (n) => `Eliminate the enemy commander ${n} time${n > 1 ? 's' : ''}`),
+  Q('streak', 'streak', 3, 6, 60, (n) => `Get a ${n}-elimination streak`, { best: true }),
+  Q('long', 'long', 2, 5, 60, (n) => `Get ${n} eliminations from 60 m or farther`),
+  Q('duck', 'duck', 3, 6, 40, (n) => `Get ${n} eliminations while ducking`),
+  Q('bomb', 'bomb', 3, 6, 30, (n) => `Drop ${n} bombs from a plane`),
+  Q('nade', 'nadekill', 2, 5, 55, (n) => `Get ${n} grenade eliminations`),
+  Q('rolekill', 'kill', 5, 12, 25, (n, p) => `Get ${n} eliminations as a ${p}`, { param: 'role' }),
+  Q('roleplay', 'match', 1, 2, 120, (n, p) => `Play ${n} match${n > 1 ? 'es' : ''} as a ${p}`, { param: 'role', roles: 'all' }),
+  Q('modewin', 'win', 1, 1, 280, (n, p) => `Win a ${p} match`, { param: 'mode' }),
+  Q('modekill', 'kill', 10, 20, 15, (n, p) => `Get ${n} eliminations in ${p}`, { param: 'mode', step: 5 }),
+  Q('mapwin', 'win', 1, 1, 260, (n, p) => `Win a match on ${p}`, { param: 'map' }),
+  Q('mapplay', 'match', 1, 2, 110, (n, p) => `Play ${n} match${n > 1 ? 'es' : ''} on ${p}`, { param: 'map' }),
+  Q('matchkills', 'matchkills', 8, 15, 25, (n) => `Get ${n} eliminations in a single match`, { best: true }),
+  Q('matchscore', 'matchscore', 1000, 2500, 0.15, (n) => `Score ${n} points in a single match`, { best: true, step: 500 }),
+  Q('coins', 'coins', 300, 800, 0.4, (n) => `Earn ${n} coins from matches`, { step: 100 }),
+  Q('mount', 'mount', 2, 4, 50, (n) => `Deploy in a tank, plane or flak gun ${n} times`),
+  Q('opspawn', 'opspawn', 2, 4, 40, (n) => `Spawn at a forward outpost ${n} times`),
+  Q('fspawn', 'fspawn', 1, 3, 60, (n) => `Spawn next to a party friend ${n} time${n > 1 ? 's' : ''}`),
+  Q('partymatch', 'partymatch', 1, 2, 150, (n) => `Play ${n} match${n > 1 ? 'es' : ''} with a party`),
+  Q('buy', 'buy', 1, 1, 100, () => 'Buy something in the Armory or Shop'),
 ];
+// Weekly quests: bigger goals, bigger rewards, reset every Monday.
+const WEEKLY_POOL = [
+  Q('w_kills', 'kill', 100, 200, 6, (n) => `Eliminate ${n} enemies`, { step: 25 }),
+  Q('w_wins', 'win', 5, 8, 150, (n) => `Win ${n} matches`),
+  Q('w_play', 'match', 10, 15, 50, (n) => `Play ${n} matches to the end`),
+  Q('w_heads', 'head', 25, 50, 20, (n) => `Land ${n} headshot eliminations`, { step: 5 }),
+  Q('w_vehkill', 'vehkill', 8, 15, 60, (n) => `Destroy ${n} enemy vehicles`),
+  Q('w_planes', 'planedown', 5, 10, 80, (n) => `Shoot down ${n} enemy planes`),
+  Q('w_caps', 'cap', 4, 8, 120, (n) => `Capture ${n} enemy flags`),
+  Q('w_crates', 'crate', 10, 20, 30, (n) => `Grab ${n} supply crates`),
+  Q('w_streak', 'streak', 8, 12, 80, (n) => `Get a ${n}-elimination streak`, { best: true }),
+  Q('w_long', 'long', 15, 30, 25, (n) => `Get ${n} eliminations from 60 m or farther`, { step: 5 }),
+  Q('w_nades', 'nadekill', 15, 30, 20, (n) => `Get ${n} grenade eliminations`, { step: 5 }),
+  Q('w_coins', 'coins', 3000, 6000, 0.25, (n) => `Earn ${n} coins from matches`, { step: 500 }),
+  Q('w_mount', 'mount', 10, 20, 20, (n) => `Deploy in a vehicle ${n} times`, { step: 5 }),
+  Q('w_party', 'partymatch', 5, 10, 60, (n) => `Play ${n} matches with a party`),
+  Q('w_duel', 'duelwin', 2, 4, 200, (n) => `Win ${n} 1v1 Commander matches`),
+  Q('w_cls', 'kill', 30, 60, 10, (n, p) => `Get ${n} eliminations with a ${p}`, { param: 'cls', step: 10 }),
+];
+const ALL_QUESTS = [...DAILY_POOL, ...WEEKLY_POOL];
 const MILESTONES = [
-  { id: 'kills', name: 'Eliminations', key: 'kills', tiers: [25, 100, 250, 500, 1000, 2500], rewards: [150, 300, 600, 1200, 2500, 5000] },
-  { id: 'wins', name: 'Victories', key: 'wins', tiers: [1, 5, 15, 40, 100], rewards: [100, 300, 700, 1500, 3500] },
-  { id: 'heads', name: 'Headshots', key: 'headshots', tiers: [10, 50, 150, 400], rewards: [150, 400, 900, 2000] },
-  { id: 'caps', name: 'Flag captures', key: 'caps', tiers: [1, 5, 20, 50], rewards: [150, 400, 1000, 2500] },
-  { id: 'veh', name: 'Vehicles destroyed', key: 'vehkills', tiers: [1, 10, 40, 100], rewards: [150, 500, 1200, 3000] },
-  { id: 'matches', name: 'Matches played', key: 'matches', tiers: [3, 10, 30, 75, 150], rewards: [100, 250, 600, 1200, 2500] },
-  { id: 'crates', name: 'Supply crates', key: 'crates', tiers: [5, 25, 75], rewards: [150, 500, 1200] },
-  { id: 'recruits', name: 'Units recruited', key: 'recruits', tiers: [10, 50, 150], rewards: [150, 500, 1200] },
+  { id: 'kills', name: 'Eliminations', key: 'kills', tiers: [25, 100, 250, 500, 1000, 2500, 5000], rewards: [150, 300, 600, 1200, 2500, 5000, 9000] },
+  { id: 'wins', name: 'Victories', key: 'wins', tiers: [1, 5, 15, 40, 100, 250], rewards: [100, 300, 700, 1500, 3500, 7000] },
+  { id: 'heads', name: 'Headshots', key: 'headshots', tiers: [10, 50, 150, 400, 1000], rewards: [150, 400, 900, 2000, 4500] },
+  { id: 'caps', name: 'Flag captures', key: 'caps', tiers: [1, 5, 20, 50, 120], rewards: [150, 400, 1000, 2500, 5000] },
+  { id: 'steals', name: 'Flag steals', key: 'steals', tiers: [3, 15, 50, 150], rewards: [120, 400, 1000, 2500] },
+  { id: 'veh', name: 'Vehicles destroyed', key: 'vehkills', tiers: [1, 10, 40, 100, 250], rewards: [150, 500, 1200, 3000, 6000] },
+  { id: 'planes', name: 'Planes shot down', key: 'planes', tiers: [1, 10, 30, 80], rewards: [150, 500, 1200, 3000] },
+  { id: 'tanks', name: 'Tanks destroyed', key: 'tanks', tiers: [1, 10, 30, 80], rewards: [150, 500, 1200, 3000] },
+  { id: 'nades', name: 'Grenade eliminations', key: 'nades', tiers: [5, 25, 100, 300], rewards: [150, 450, 1200, 3000] },
+  { id: 'long', name: 'Long-range eliminations', key: 'longshots', tiers: [5, 25, 100, 300], rewards: [150, 450, 1200, 3000] },
+  { id: 'streak', name: 'Best killstreak', key: 'beststreak', tiers: [5, 10, 15, 25], rewards: [200, 600, 1500, 4000] },
+  { id: 'cmdrs', name: 'Commanders eliminated', key: 'cmdrs', tiers: [1, 10, 40], rewards: [200, 800, 2500] },
+  { id: 'mounts', name: 'Vehicle deployments', key: 'mounts', tiers: [5, 25, 100], rewards: [150, 500, 1500] },
+  { id: 'matches', name: 'Matches played', key: 'matches', tiers: [3, 10, 30, 75, 150, 300], rewards: [100, 250, 600, 1200, 2500, 5000] },
+  { id: 'crates', name: 'Supply crates', key: 'crates', tiers: [5, 25, 75, 200], rewards: [150, 500, 1200, 3000] },
+  { id: 'recruits', name: 'Units recruited', key: 'recruits', tiers: [10, 50, 150, 400], rewards: [150, 500, 1200, 3000] },
+  { id: 'earned', name: 'Coins earned in matches', key: 'coinsEarned', tiers: [1000, 10000, 50000, 150000], rewards: [200, 1000, 4000, 10000] },
 ];
 
+function questParam(def) {
+  if (def.fixed) return def.fixed;
+  const pick = (a) => a[(Math.random() * a.length) | 0];
+  if (def.param === 'cls') return pick([...new Set([...FL.PRIMARIES, ...FL.SECONDARIES, ...FL.SNIPER_GUNS].filter((w) => WEAPONS[w].price === 0 || profile.owned.includes(w)).map((w) => WEAPONS[w].cls))]);
+  if (def.param === 'role') return pick(def.roles === 'all' ? FL.ROLE_IDS : PICK_ROLES);
+  if (def.param === 'mode') return pick(['ctf', 'warzone']);
+  if (def.param === 'map') return pick(FL.MAP_IDS);
+  return null;
+}
+function paramLabel(def, p) {
+  if (def.param === 'role') return FL.ROLES[p].name;
+  if (def.param === 'mode') return FL.MODES[p].name;
+  if (def.param === 'map') return FL.MAPS[p].name;
+  return p;
+}
 function makeQuest(def) {
-  const steps = Math.floor((def.max - def.min) / (def.step || 1));
-  const n = def.min + Math.floor(Math.random() * (steps + 1)) * (def.step || 1);
-  const q = { id: def.id, goal: n, prog: 0, claimed: false, reward: Math.max(100, Math.round((def.per * n) / 10) * 10) };
-  if (def.cls) {
-    const owned = [...new Set([...FL.PRIMARIES, ...FL.SECONDARIES].filter((w) => WEAPONS[w].price === 0 || profile.owned.includes(w)).map((w) => WEAPONS[w].cls))];
-    q.cls = owned[(Math.random() * owned.length) | 0];
-  }
-  return q;
+  const step = def.step || 1, steps = Math.floor((def.max - def.min) / step);
+  const n = def.min + Math.floor(Math.random() * (steps + 1)) * step;
+  return { id: def.id, goal: n, prog: 0, claimed: false, reward: Math.max(100, Math.round((def.per * n) / 10) * 10), p: questParam(def) };
 }
-function rollQuests() {
-  const pool = QUEST_POOL.slice().sort(() => Math.random() - 0.5);
-  return pool.slice(0, 3).map(makeQuest);
-}
+function rollFrom(pool, count) { return pool.slice().sort(() => Math.random() - 0.5).slice(0, count).map(makeQuest); }
+function weekKey() { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return dayKey(d); } // the Monday
 function ensureQuests() {
-  if (!profile.quests || profile.quests.day !== dayKey()) profile.quests = { day: dayKey(), list: rollQuests(), rerolled: false };
+  if (!profile.quests || profile.quests.day !== dayKey() || profile.quests.list.length < 5 || !questDef(profile.quests.list[0])) profile.quests = { day: dayKey(), list: rollFrom(DAILY_POOL, 5), rerolled: false };
+  if (!profile.weekly || profile.weekly.week !== weekKey()) profile.weekly = { week: weekKey(), list: rollFrom(WEEKLY_POOL, 4), rerolled: false };
 }
-const questDef = (q) => QUEST_POOL.find((d) => d.id === q.id);
-const questText = (q) => questDef(q).text(q.goal, q.cls);
+const questDef = (q) => ALL_QUESTS.find((d) => d.id === q.id);
+const questText = (q) => { const d = questDef(q); return d.text(q.goal, d.param ? paramLabel(d, q.p) : null); };
 
-// Something happened that quests or career stats care about.
+// Something happened that quests or career stats care about. info can carry cls / role / mode / map.
 function questEvent(key, amount = 1, info = {}) {
   ensureQuests();
-  for (const q of profile.quests.list) {
+  for (const q of [...profile.quests.list, ...profile.weekly.list]) {
     const def = questDef(q);
-    if (def.key !== key || q.prog >= q.goal) continue;
-    if (def.cls && info.cls !== q.cls) continue;
+    if (!def || def.key !== key || q.prog >= q.goal) continue;
+    if (def.param && info[def.param] !== q.p) continue;
     q.prog = def.best ? Math.max(q.prog, amount) : Math.min(q.goal, q.prog + amount);
     if (q.prog >= q.goal) { q.prog = q.goal; popup('QUEST COMPLETE: ' + questText(q).toUpperCase()); Snd.horn(true); }
   }
-  const careerKey = { kill: 'kills', head: 'headshots', win: 'wins', match: 'matches', cap: 'caps', vehkill: 'vehkills', crate: 'crates', recruit: 'recruits', bomb: 'bombs', death: 'deaths' }[key];
-  if (careerKey) profile.career[careerKey] += amount;
+  const C = profile.career;
+  const careerKey = { kill: 'kills', head: 'headshots', win: 'wins', match: 'matches', cap: 'caps', vehkill: 'vehkills', crate: 'crates', recruit: 'recruits', bomb: 'bombs', death: 'deaths',
+    planedown: 'planes', tankkill: 'tanks', nadekill: 'nades', take: 'steals', coins: 'coinsEarned', cmdr: 'cmdrs', long: 'longshots', mount: 'mounts' }[key];
+  if (careerKey) C[careerKey] = (C[careerKey] || 0) + amount;
+  if (key === 'streak') C.beststreak = Math.max(C.beststreak || 0, amount);
 }
 function claimableCount() {
   ensureQuests();
-  let n = profile.quests.list.filter((q) => q.prog >= q.goal && !q.claimed).length;
-  for (const m of MILESTONES) { const i = profile.claimed[m.id] || 0; if (i < m.tiers.length && profile.career[m.key] >= m.tiers[i]) n++; }
+  let n = [...profile.quests.list, ...profile.weekly.list].filter((q) => q.prog >= q.goal && !q.claimed).length;
+  for (const m of MILESTONES) { const i = profile.claimed[m.id] || 0; if (i < m.tiers.length && (profile.career[m.key] || 0) >= m.tiers[i]) n++; }
   return n;
 }
 
@@ -2630,6 +2718,7 @@ function bankMatch(final, won, draw) {
     if (top && top[0] === G.myId && top[4] > 0) add('MVP (top score)', 100);
   }
   const total = lines.reduce((s, l) => s + l[1], 0);
+  if (total) questEvent('coins', total);
   profile.coins += total;
   G.earn = {};
   return { lines, total };
@@ -2696,7 +2785,7 @@ function renderShop() {
        <button class="btn gold" id="buyCos" ${profile.coins < it.price ? 'disabled' : ''}>BUY ⛁ ${it.price.toLocaleString()}</button></div>`;
   if ($('buyCos')) $('buyCos').onclick = () => {
     if (profile.coins < it.price) return;
-    profile.coins -= it.price; profile.ownedCos.push(slot + ':' + id); profile.cos[slot] = id; home.cosPreview = null;
+    profile.coins -= it.price; profile.ownedCos.push(slot + ':' + id); profile.cos[slot] = id; home.cosPreview = null; questEvent('buy');
     saveProfile(); Snd.horn(true); renderShop();
   };
   refreshLineup(partyState ? partyState.members.map(memberLabel) : null);
@@ -2708,40 +2797,44 @@ $('loginOk').onclick = () => { Snd.ui(); $('loginM').classList.add('hidden'); re
 function renderQuests() {
   ensureQuests();
   const tab = home.qtab;
-  $('qTabs').innerHTML = ['daily', 'milestones'].map((t) => `<button class="btn ${tab === t ? 'blue' : ''}" data-q="${t}">${t === 'daily' ? 'DAILY QUESTS' : 'MILESTONES'}</button>`).join('');
+  const labels = { daily: 'DAILY', weekly: 'WEEKLY', milestones: 'MILESTONES' };
+  $('qTabs').innerHTML = Object.keys(labels).map((t) => `<button class="btn ${tab === t ? 'blue' : ''}" data-q="${t}">${labels[t]}</button>`).join('');
   $('qTabs').querySelectorAll('[data-q]').forEach((b) => (b.onclick = () => { home.qtab = b.dataset.q; renderQuests(); }));
   const bar = (p, g) => `<div class="qbar"><i style="width:${Math.min(100, (p / g) * 100)}%"></i></div>`;
-  if (tab === 'daily') {
-    const resetIn = new Date(); resetIn.setHours(24, 0, 0, 0);
-    const hrs = Math.ceil((resetIn - new Date()) / 3600000);
-    $('qBody').innerHTML = `<div class="note" style="margin-bottom:8px">New quests in ${hrs}h · one free reroll per day</div>` + profile.quests.list.map((q, i) => {
+  if (tab === 'daily' || tab === 'weekly') {
+    const set = tab === 'daily' ? profile.quests : profile.weekly, pool = tab === 'daily' ? DAILY_POOL : WEEKLY_POOL;
+    const reset = new Date();
+    if (tab === 'daily') reset.setHours(24, 0, 0, 0); else { reset.setDate(reset.getDate() + (8 - (reset.getDay() || 7))); reset.setHours(0, 0, 0, 0); }
+    const hrs = Math.ceil((reset - new Date()) / 3600000);
+    const when = hrs > 48 ? `${Math.ceil(hrs / 24)} days` : `${hrs}h`;
+    $('qBody').innerHTML = `<div class="note" style="margin-bottom:8px">New ${tab} quests in ${when} · one free reroll ${tab === 'daily' ? 'per day' : 'per week'}</div>` + set.list.map((q, i) => {
       const done = q.prog >= q.goal;
       return `<div class="qcard ${q.claimed ? 'claimed' : ''}"><div class="qt">${esc(questText(q))}</div>${bar(q.prog, q.goal)}
-        <div class="row" style="justify-content:space-between"><span class="note">${q.prog}/${q.goal}</span><span class="coins" style="font-size:16px">⛁ ${q.reward}</span>
-        ${q.claimed ? '<span class="note">CLAIMED</span>' : done ? `<button class="btn gold" data-claim="${i}">CLAIM</button>` : profile.quests.rerolled ? '' : `<button class="btn" data-reroll="${i}">REROLL</button>`}</div></div>`;
+        <div class="row" style="justify-content:space-between"><span class="note">${q.prog}/${q.goal}</span><span class="coins" style="font-size:16px">⛁ ${q.reward.toLocaleString()}</span>
+        ${q.claimed ? '<span class="note">CLAIMED</span>' : done ? `<button class="btn gold" data-claim="${i}">CLAIM</button>` : set.rerolled ? '' : `<button class="btn" data-reroll="${i}">REROLL</button>`}</div></div>`;
     }).join('');
     $('qBody').querySelectorAll('[data-claim]').forEach((b) => (b.onclick = () => {
-      const q = profile.quests.list[+b.dataset.claim]; if (q.claimed || q.prog < q.goal) return;
+      const q = set.list[+b.dataset.claim]; if (q.claimed || q.prog < q.goal) return;
       q.claimed = true; profile.coins += q.reward; saveProfile(); Snd.horn(true); renderQuests();
     }));
     $('qBody').querySelectorAll('[data-reroll]').forEach((b) => (b.onclick = () => {
-      const i = +b.dataset.reroll, used = new Set(profile.quests.list.map((q) => q.id));
-      const opts = QUEST_POOL.filter((d) => !used.has(d.id));
-      profile.quests.list[i] = makeQuest(opts[(Math.random() * opts.length) | 0]);
-      profile.quests.rerolled = true; saveProfile(); Snd.ui(); renderQuests();
+      const i = +b.dataset.reroll, used = new Set(set.list.map((q) => q.id));
+      const opts = pool.filter((d) => !used.has(d.id));
+      set.list[i] = makeQuest(opts[(Math.random() * opts.length) | 0]);
+      set.rerolled = true; saveProfile(); Snd.ui(); renderQuests();
     }));
   } else {
     $('qBody').innerHTML = MILESTONES.map((m) => {
-      const i = profile.claimed[m.id] || 0, have = profile.career[m.key];
-      if (i >= m.tiers.length) return `<div class="qcard claimed"><div class="qt">${m.name}: all tiers complete ✓</div><div class="note">${have} total</div></div>`;
+      const i = profile.claimed[m.id] || 0, have = profile.career[m.key] || 0;
+      if (i >= m.tiers.length) return `<div class="qcard claimed"><div class="qt">${m.name}: all tiers complete ✓</div><div class="note">${have.toLocaleString()} total</div></div>`;
       const goal = m.tiers[i], ready = have >= goal;
       return `<div class="qcard"><div class="qt">${m.name} <span class="note">tier ${i + 1}/${m.tiers.length}</span></div>${bar(have, goal)}
-        <div class="row" style="justify-content:space-between"><span class="note">${Math.min(have, goal)}/${goal}</span><span class="coins" style="font-size:16px">⛁ ${m.rewards[i]}</span>
+        <div class="row" style="justify-content:space-between"><span class="note">${Math.min(have, goal).toLocaleString()}/${goal.toLocaleString()}</span><span class="coins" style="font-size:16px">⛁ ${m.rewards[i].toLocaleString()}</span>
         ${ready ? `<button class="btn gold" data-ms="${m.id}">CLAIM</button>` : ''}</div></div>`;
     }).join('');
     $('qBody').querySelectorAll('[data-ms]').forEach((b) => (b.onclick = () => {
       const m = MILESTONES.find((x) => x.id === b.dataset.ms), i = profile.claimed[m.id] || 0;
-      if (profile.career[m.key] < m.tiers[i]) return;
+      if ((profile.career[m.key] || 0) < m.tiers[i]) return;
       profile.claimed[m.id] = i + 1; profile.coins += m.rewards[i]; saveProfile(); Snd.horn(true); renderQuests();
     }));
   }
@@ -2819,7 +2912,7 @@ function renderVehShop() {
     <div class="note" style="margin-top:6px">Pick it on the deploy screen before each life. If it's destroyed, it's ready again after ${FL.PERSONAL_COOLDOWN}s.</div>`;
   if ($('buyVeh')) $('buyVeh').onclick = () => {
     if (profile.coins < V.price) return;
-    profile.coins -= V.price; profile.ownedVeh.push(id); profile.lastVeh = id; saveProfile();
+    profile.coins -= V.price; profile.ownedVeh.push(id); profile.lastVeh = id; questEvent('buy'); saveProfile();
     Snd.horn(true); renderVehShop();
   };
   if (home.gun) homeScene.remove(home.gun);
@@ -2854,7 +2947,7 @@ function renderArmory() {
   if ($('eqBtn')) $('eqBtn').onclick = () => { profile[slotKey] = id; if (slotKey === 'primary' && w.cls === 'Sniper') profile.sniperGun = id; saveProfile(); Snd.ui(); renderArmory(); };
   if ($('buyBtn')) $('buyBtn').onclick = () => {
     if (profile.coins < w.price) return;
-    profile.coins -= w.price; profile.owned.push(id); profile[slotKey] = id; saveProfile();
+    profile.coins -= w.price; profile.owned.push(id); profile[slotKey] = id; questEvent('buy'); saveProfile();
     Snd.horn(true); renderArmory();
   };
   // 3D preview: soldier holds it, and a big copy floats beside the lineup.

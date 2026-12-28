@@ -118,8 +118,9 @@ Every soldier now has a face (eyes, eyebrows, nose, mouth), and bots wear random
 ## Coins, quests and rewards
 Coins, XP, owned guns, quests and career stats are saved in the browser.
 - **Daily login bonus:** 100 coins, plus 50 for each day in a row (up to 400).
-- **Daily quests:** 3 a day from a pool of 15, such as eliminations, headshots, flag captures, vehicle kills, kills with a gun class, supply crates, killstreaks, long shots, kills while ducking, bombs and 1v1 wins. Rewards run 100–640 coins. You get one free reroll a day, and new quests arrive at midnight.
-- **Milestones:** permanent tiered goals (eliminations, victories, headshots, captures, vehicles, matches, crates, recruits) worth up to 5,000 coins per tier.
+- **Daily quests:** 5 a day from a pool of 39 (eliminations, headshots, wins, flag steals/returns/captures, planes shot down, tanks destroyed, flak kills, kills from tanks or planes, kills with a gun class or as a role, wins on a map or mode, grenade and pistol kills, supply crates, killstreaks, long shots, best score or kills in one match, coins earned, vehicle deploys, outpost and friend spawns, party matches, 1v1 wins and more). Rewards are 100–700 coins, with one free reroll a day.
+- **Weekly quests:** 4 a week from a pool of 16 bigger goals (for example 100–200 eliminations, 5–8 wins or 5–10 planes shot down), worth 400–1,500 coins. They reset every Monday, with one free reroll a week.
+- **Milestones:** 17 permanent tiered goals (eliminations, victories, headshots, captures, flag steals, vehicles, planes, tanks, grenade kills, long shots, best killstreak, commanders, vehicle deploys, matches, crates, recruits, coins earned), worth up to 10,000 coins per tier.
 - **In a match:**
 
   | Source | Coins |
