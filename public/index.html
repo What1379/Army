@@ -227,7 +227,10 @@
   .sbt h3 { margin: 0; padding: 6px 12px; font-family: Teko; font-size: 30px; font-weight: 600; display: flex; justify-content: space-between; }
   .sbt.t0 h3 { background: linear-gradient(90deg, #1b5fc4, #2f8cff); color: #fff; }
   .sbt.t1 h3 { background: linear-gradient(90deg, #b62a20, #ff5a4c); color: #fff; }
-  .sbt table { width: 100%; border-collapse: collapse; font-size: 13px; color: var(--ink); }
+  .sbt table { width: 100%; border-collapse: collapse; font-size: 12px; color: var(--ink); }
+  /* 25 per team: keep the scoreboard on screen */
+  #scoreboard { max-height: 92vh; max-height: 92dvh; overflow-y: auto; }
+  .sbt td, .sbt th { padding: 2px 10px !important; }
   .sbt td, .sbt th { padding: 3px 10px; text-align: right; }
   .sbt td:first-child, .sbt th:first-child { text-align: left; }
   .sbt th { color: var(--dim); font-weight: 600; }
@@ -361,8 +364,8 @@
   </div>
 
   <div class="nav hidden" id="playNav">
-    <button class="modeCard" data-mode="ctf"><span>CAPTURE THE FLAG<span class="tag">15 v 15</span><small>Steal the enemy flag and bring it home. First to 3.</small></span></button>
-    <button class="modeCard" data-mode="warzone"><span>WARZONE<span class="tag">15 v 15</span><small>Charge the enemy lines. First team to 150 eliminations.</small></span></button>
+    <button class="modeCard" data-mode="ctf"><span>CAPTURE THE FLAG<span class="tag">25 v 25</span><small>Steal the enemy flag and bring it home. First to 3.</small></span></button>
+    <button class="modeCard" data-mode="warzone"><span>WARZONE<span class="tag">25 v 25</span><small>Charge the enemy lines. First team to 220 eliminations.</small></span></button>
     <button class="modeCard" data-mode="duel"><span>1 V 1 COMMANDER<span class="tag">RECRUIT BOTS</span><small>Duel a player, or an AI commander if nobody's searching. Recruit soldiers, tanks and bombers.</small></span></button>
     <div class="mapPick" id="mapPick"></div>
     <div class="trainRow"><span>TRAINING (offline):</span><button data-train="ctf">CTF</button><button data-train="warzone">WARZONE</button><button data-train="duel">1V1</button></div>
@@ -373,7 +376,7 @@
 
   <div class="news" id="news">
     <h4>DISPATCH</h4>
-    <div class="note">Matches are always 15 v 15. If not enough players are searching, bots fill the empty slots. Players who join later take over from bots. Create a party to queue with up to 4 friends on the same team. New: daily quests, milestones, supply crates and 8 new guns in the Armory.</div>
+    <div class="note">Matches are always 25 v 25. If not enough players are searching, bots fill the empty slots. Players who join later take over from bots. Create a party to queue with up to 4 friends on the same team. New: daily quests, milestones, supply crates and 8 new guns in the Armory.</div>
   </div>
 
   <div class="queuebar hidden" id="queuebar">

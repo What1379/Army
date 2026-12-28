@@ -2,7 +2,7 @@
   "name": "frontline",
   "version": "1.0.0",
   "private": true,
-  "description": "FRONTLINE: 15v15 first-person army shooter with parties, CTF and Warzone, bots fill empty slots.",
+  "description": "FRONTLINE: 25v25 first-person army shooter with parties, CTF and Warzone, bots fill empty slots.",
   "scripts": {
     "start": "node server.js"
   },

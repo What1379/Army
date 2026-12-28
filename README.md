@@ -1,10 +1,10 @@
-# FRONTLINE — 15 v 15 first-person battlezone
+# FRONTLINE — 25 v 25 first-person battlezone
 
-A browser-based first-person army shooter. Team up with friends in a party, queue for **Capture the Flag** or **Warzone**, and fight in 15 v 15 battles. Empty slots are always filled by bots, so a match starts even when nobody else is searching. Earn coins every match and spend them in the **Armory** on better guns.
+A browser-based first-person army shooter. Team up with friends in a party, queue for **Capture the Flag** or **Warzone**, and fight in 25 v 25 battles. Empty slots are always filled by bots, so a match starts even when nobody else is searching. Earn coins every match and spend them in the **Armory** on better guns.
 
 ## Modes
 - **Capture the Flag:** grab the enemy flag by running over it and bring it to your own flag. Your flag has to be at home to score. Touch your dropped flag to return it; otherwise it returns on its own after 20 seconds. First to 3 captures, or the most captures after 10 minutes.
-- **Warzone:** an all-out charge. Every elimination scores a point. First team to 150, or the most after 8 minutes.
+- **Warzone:** an all-out charge. Every elimination scores a point. First team to 220, or the most after 9 minutes.
 - **1v1 Commander:** duel another player, or an AI commander if nobody else is searching (within about 6 seconds). Command points build up over time and from kills (40 each, 150 for the enemy commander, 120 for a vehicle). Spend them to recruit:
 
   | Key | Recruit | Cost |
@@ -40,7 +40,7 @@ Picked on the deploy screen before every life.
 The **Sniper** role automatically spawns with your sniper rifle (any Sniper-class gun, including the Longbow .50 and Goliath AMR from the Primary tab). Buy them in the Armory's **Sniper** tab: Recon Sniper (free), Ghost SR (2,500, silent, so it doesn't reveal you), Hunter .338 (4,200) and Longshot X-12 (9,000, 9× scope, hurts vehicles).
 
 ## Vehicles
-On the 15v15 maps, each team has **4 tanks** at its base, **4 planes** at its air base and **4 flak cannons**. They respawn 30–40 s after being destroyed. Bots drive and fly them when nobody else does. Bots fight armor too: rocket and grenade troops hunt tanks (especially player-driven ones), and riflemen shoot at tanks that get close. Shot-down planes catch fire, spiral down and explode where they crash, damaging enemies underneath (the kill counts for whoever shot it down). Walk up and press `E`; if a bot is driving, it hops out for you.
+On the 25v25 maps, each team has **4 tanks** at its base, **4 planes** at its air base and **4 flak cannons**. They respawn 30–40 s after being destroyed. Bots drive and fly them when nobody else does. Bots fight armor too: rocket and grenade troops hunt tanks (especially player-driven ones), and riflemen shoot at tanks that get close. Shot-down planes catch fire, spiral down and explode where they crash, damaging enemies underneath (the kill counts for whoever shot it down). Walk up and press `E`; if a bot is driving, it hops out for you.
 - **Tank** (1,400 HP): `W/S` drive, `A/D` turn, the mouse aims the turret, left click fires the cannon (splash), right click fires the coaxial machine gun.
 - **Fighter-bomber** (520 HP): starts on the air base runway, and take-off is automatic. **Throttle:** `W`/`S` (▲/▼ SPD on phones) set your speed, and it stays where you leave it. The mouse steers, `W/S` sets the throttle, left click fires the wing guns, and right click or `Space` drops a bomb. Press `E` to bail out with a parachute. Hitting the ground or a building wrecks the plane.
 - Rifles barely scratch armor. The **Thumper RPG**, tank cannons and bombs do real damage to vehicles.

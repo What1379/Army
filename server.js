@@ -1,4 +1,4 @@
-// FRONTLINE server: parties, matchmaking (bots fill empty slots), and authoritative 15v15 matches.
+// FRONTLINE server: parties, matchmaking (bots fill empty slots), and authoritative 25v25 matches.
 const path = require('path');
 const http = require('http');
 const express = require('express');

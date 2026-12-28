@@ -6,14 +6,14 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  const TEAM_SIZE = 15;
+  const TEAM_SIZE = 25;
   const TICK = 1 / 20;
   const PHYS = { walk: 6, sprint: 9.2, ads: 3.4, crouch: 3.2, gravity: 24, jump: 8, eye: 1.62, crouchEye: 1.05, radius: 0.4, height: 1.85, step: 0.5, chute: 4 };
   const HEADSHOT = 1.8;
 
   const MODES = {
     ctf: { name: 'Capture the Flag', short: 'CTF', time: 600, capsToWin: 3, respawn: 5, desc: 'Steal the enemy flag and bring it home. First to 3 captures.' },
-    warzone: { name: 'Warzone', short: 'WARZONE', time: 480, killsToWin: 150, respawn: 3, desc: 'Charge the enemy lines. First team to 150 eliminations.' },
+    warzone: { name: 'Warzone', short: 'WARZONE', time: 540, killsToWin: 220, respawn: 3, desc: 'Charge the enemy lines. First team to 220 eliminations.' },
     duel: { name: '1v1 Commander', short: '1V1', time: 600, killsToWin: 5, respawn: 4, desc: 'Recruit bots, tanks and planes. First to eliminate the enemy commander 5 times.' },
   };
 
