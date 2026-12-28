@@ -1135,11 +1135,12 @@ function leaveMatch() {
   exitGame();
 }
 
-function startTraining(mode) {
+function startTraining(mode, side) {
   if (socket) socket.emit('queue:cancel');
   const m = new FL.Match({ mode, map: profile.mapPref !== 'any' ? profile.mapPref : null, broadcast: (t, d) => onGame(t, d), send: (cid, t, d) => onGame(t, d) });
   local = { match: m, timer: 0 };
-  const team = profile.side === 1 ? 1 : 0;
+  const pick = side === 0 || side === 1 ? side : profile.side;
+  const team = pick === 1 ? 1 : 0;
   onGame('joined', { mode, team, map: m.map.id });
   const e = m.addHuman('me', profile.name, team, profile.primary, null, profile.secondary, profile.cos);
   onGame('you', { id: e.id, team });
@@ -3139,14 +3140,29 @@ $('nameBtn').onclick = () => { Snd.ui(); openName(false); };
 $('nameSave').onclick = saveName;
 $('nameIn').onkeydown = (e) => { if (e.key === 'Enter') saveName(); };
 $('howDone').onclick = () => $('howM').classList.add('hidden');
-document.querySelectorAll('#playNav [data-mode]').forEach((b) => (b.onclick = () => {
-  Snd.ui();
+function queueFor(mode, side) {
   if (!socket || !socket.connected) { toast('Server offline. Try Training mode.'); return; }
   if (partyState && partyState.members.find((m) => m.id === socket.id && !m.leader)) { toast('Only the party leader can start matchmaking'); return; }
   syncProfile();
-  socket.emit('queue', { mode: b.dataset.mode, map: profile.mapPref, side: profile.side === 0 || profile.side === 1 ? profile.side : null });
+  socket.emit('queue', { mode, map: profile.mapPref, side: side === 0 || side === 1 ? side : null });
+}
+// D-Day asks which side you want to fight on before going in.
+function askDdaySide(go) {
+  $('ddayM').classList.remove('hidden');
+  $('ddayM').querySelectorAll('[data-dd]').forEach((b) => (b.onclick = () => { Snd.ui(); $('ddayM').classList.add('hidden'); go(+b.dataset.dd); }));
+}
+$('ddCancel').onclick = () => { Snd.ui(); $('ddayM').classList.add('hidden'); };
+document.querySelectorAll('#playNav [data-mode]').forEach((b) => (b.onclick = () => {
+  Snd.ui();
+  const mode = b.dataset.mode;
+  if (mode === 'dday') askDdaySide((side) => queueFor('dday', side));
+  else queueFor(mode, profile.side);
 }));
-document.querySelectorAll('#playNav [data-train]').forEach((b) => (b.onclick = () => { Snd.ui(); startTraining(b.dataset.train); }));
+document.querySelectorAll('#playNav [data-train]').forEach((b) => (b.onclick = () => {
+  Snd.ui();
+  if (b.dataset.train === 'dday') askDdaySide((side) => startTraining('dday', side));
+  else startTraining(b.dataset.train);
+}));
 function renderMapPick() {
   const el = $('mapPick');
   const btn = (id, label) => `<button data-map="${id}" class="${profile.mapPref === id ? 'sel' : ''}">${label}</button>`;
@@ -3160,7 +3176,7 @@ renderMapPick();
 function renderSidePick() {
   const el = $('sidePick'), cur = profile.side === 0 || profile.side === 1 ? profile.side : 'auto';
   const btn = (id, label) => `<button data-side="${id}" class="${String(cur) === String(id) ? 'sel' : ''}">${label}</button>`;
-  el.innerHTML = 'SIDE:' + btn('auto', 'AUTO') + btn(0, '<span class="t0">BLUE</span> · D-DAY ATTACK') + btn(1, '<span class="t1">RED</span> · D-DAY DEFEND');
+  el.innerHTML = 'SIDE:' + btn('auto', 'AUTO') + btn(0, '<span class="t0">BLUE</span>') + btn(1, '<span class="t1">RED</span>');
   el.querySelectorAll('[data-side]').forEach((b) => (b.onclick = () => { Snd.ui(); profile.side = b.dataset.side === 'auto' ? null : +b.dataset.side; saveProfile(); renderSidePick(); }));
 }
 renderSidePick();

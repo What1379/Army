@@ -116,6 +116,14 @@
   .stat b { color: var(--ink); text-align: right; }
 
   /* ---------- Modal ---------- */
+  .ddbox { max-width: 640px; text-align: center; }
+  .ddsides { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0; }
+  @media (max-width: 560px) { .ddsides { grid-template-columns: 1fr; } }
+  .ddside { display: flex; flex-direction: column; justify-content: flex-start; padding: 18px 14px; border-radius: 12px; border: 2px solid transparent; color: #fff; cursor: pointer; text-align: left; font: inherit; }
+  .ddside b { display: block; font-size: 26px; letter-spacing: 2px; margin-bottom: 6px; }
+  .ddside span { font-size: 14px; color: #dfe8f4; line-height: 1.35; }
+  .ddside.t0b { background: linear-gradient(160deg, #1f5fae, #173a66); } .ddside.t1b { background: linear-gradient(160deg, #b0352c, #64201b); }
+  .ddside:hover { border-color: #fff; transform: translateY(-2px); }
   .modal { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; z-index: 30; pointer-events: auto; }
   .mbox { background: #0d1524; border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; width: min(440px, 92vw); max-height: 90vh; overflow-y: auto; }
   .badge { display: inline-block; background: var(--red); color: #fff; font-family: Rajdhani; font-style: normal; font-size: 14px; border-radius: 10px; padding: 0 7px; vertical-align: middle; transform: skewX(12deg); }
@@ -516,6 +524,14 @@
   <div class="row"><input id="nameIn" maxlength="16" style="flex:1"><button class="btn blue" id="nameSave">SAVE</button></div>
 </div></div>
 
+<div class="modal hidden" id="ddayM"><div class="mbox ddbox">
+  <h2>D-DAY · CHOOSE YOUR SIDE</h2>
+  <div class="ddsides">
+    <button class="ddside t0b" data-dd="0"><b>ATTACK</b><span>Land on the beach by boat with 300 soldiers. Get past the mines and wipe out 150 defenders, then 150 paratroopers. You have 3 lives.</span></button>
+    <button class="ddside t1b" data-dd="1"><b>DEFEND</b><span>Hold the bunkers, trenches and village. Stop the landing until the attackers run out or time's up. Unlimited lives.</span></button>
+  </div>
+  <button class="btn" id="ddCancel">CANCEL</button>
+</div></div>
 <div class="modal hidden" id="howM"><div class="mbox">
   <h2>FIELD MANUAL</h2>
   <ul>
