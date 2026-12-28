@@ -80,14 +80,17 @@
   let bgCanvas = null;
 
   function resize() {
-    const r = cv.getBoundingClientRect();
-    dpr = Math.min(2, window.devicePixelRatio || 1);
-    cv.width = Math.max(1, Math.round(r.width * dpr));
-    cv.height = Math.max(1, Math.round(r.height * dpr));
-    const top = 54 * dpr;
-    ts = Math.min(cv.width / W, (cv.height - top - 6 * dpr) / H);
-    ox = (cv.width - ts * W) / 2;
-    oy = top + (cv.height - top - ts * H) / 2;
+    // Whole CSS pixels and a whole-pixel tile size keep the canvas 1:1 with the screen (no resampling blur).
+    const r = $('fieldWrap').getBoundingClientRect();
+    const w = Math.max(1, Math.floor(r.width)), h = Math.max(1, Math.floor(r.height));
+    dpr = Math.min(3, window.devicePixelRatio || 1);
+    cv.style.width = w + 'px'; cv.style.height = h + 'px';
+    cv.width = Math.round(w * dpr);
+    cv.height = Math.round(h * dpr);
+    const top = Math.round(54 * dpr);
+    ts = Math.max(1, Math.floor(Math.min(cv.width / W, (cv.height - top - 6 * dpr) / H)));
+    ox = Math.round((cv.width - ts * W) / 2);
+    oy = Math.round(top + (cv.height - top - ts * H) / 2);
     bgCanvas = null;
   }
   window.addEventListener('resize', resize);
@@ -111,7 +114,7 @@
     // Grass checker.
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       g.fillStyle = (x + y) % 2 ? '#62873a' : '#6b9140';
-      g.fillRect(ox + x * ts, oy + y * ts, ts + 0.5, ts + 0.5);
+      g.fillRect(ox + x * ts, oy + y * ts, ts, ts);
     }
     const rnd = prng(7);
     // Dirt lanes: bunker -> bridge -> enemy bunker.
@@ -209,6 +212,7 @@
       const r = s * 0.4;
       shadow(g, x, y, r * 1.1, r * 0.8);
       g.fillStyle = team; g.beginPath(); g.arc(x, y, r * 1.18, 0, 7); g.fill();
+      g.strokeStyle = 'rgba(0,0,0,.6)'; g.lineWidth = Math.max(1, s * 0.035); g.stroke();
       g.translate(x, y); g.rotate(a);
       // Back gear
       if (type === 'flamer') { g.fillStyle = '#b5462b'; g.beginPath(); g.arc(-r * 0.75, -r * 0.3, r * 0.32, 0, 7); g.arc(-r * 0.75, r * 0.3, r * 0.32, 0, 7); g.fill(); }
@@ -229,6 +233,7 @@
       // Helmet
       const helm = type === 'medic' ? '#e8e8e8' : type === 'sniper' ? '#3e5226' : type === 'demo' ? '#7a2a2a' : shade(body, -18);
       g.fillStyle = helm; g.beginPath(); g.arc(0, 0, r * 0.5, 0, 7); g.fill();
+      g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = Math.max(1, s * 0.025); g.stroke();
       g.fillStyle = 'rgba(255,255,255,.18)'; g.beginPath(); g.arc(-r * 0.12, -r * 0.15, r * 0.22, 0, 7); g.fill();
       if (type === 'medic') { g.fillStyle = '#d22'; g.fillRect(-r * 0.32, -r * 0.09, r * 0.64, r * 0.18); g.fillRect(-r * 0.09, -r * 0.32, r * 0.18, r * 0.64); }
       if (type === 'sniper') { g.fillStyle = '#2f4019'; for (let i = 0; i < 5; i++) { g.beginPath(); g.arc(Math.cos(i * 1.3) * r * 0.45, Math.sin(i * 1.3) * r * 0.45, r * 0.16, 0, 7); g.fill(); } }
@@ -369,7 +374,8 @@
   }
 
   function hpBar(g, x, y, w, frac, team, big, label) {
-    const h = big ? Math.max(9, ts * 0.42) : Math.max(3, ts * 0.13);
+    x = Math.round(x); y = Math.round(y); w = Math.round(w);
+    const h = Math.round(big ? Math.max(9, ts * 0.42) : Math.max(3, ts * 0.13));
     g.fillStyle = 'rgba(0,0,0,.65)'; g.fillRect(x - w / 2 - 1, y - 1, w + 2, h + 2);
     g.fillStyle = frac > 0.5 ? team : frac > 0.25 ? '#e0a030' : '#e04030';
     g.fillRect(x - w / 2, y, w * Math.max(0, frac), h);
@@ -383,8 +389,9 @@
   const iconCache = {};
   function icon(type) {
     if (iconCache[type]) return iconCache[type];
-    const c = document.createElement('canvas'); c.width = c.height = 100;
+    const c = document.createElement('canvas'); c.width = c.height = 200;
     const g = c.getContext('2d');
+    g.scale(2, 2);
     const s = UNITS[type].kind === 'inf' ? 84 : type === 'heli' ? 47 : 54;
     drawUnit(g, type, 50, 52, s, -Math.PI / 2 + (UNITS[type].kind === 'inf' ? 0.35 : 0), COL_ME, BODY_ME, 0.3);
     return (iconCache[type] = c.toDataURL());
@@ -525,7 +532,7 @@
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, cv.width, cv.height);
     const sh = battle ? battle.shake * ts * 0.35 : 0;
-    if (sh > 0.5) ctx.translate(jit(sh), jit(sh));
+    if (sh > 0.5) ctx.translate(Math.round(jit(sh)), Math.round(jit(sh)));
     ctx.drawImage(bgCanvas, 0, 0);
     if (!S) return;
     const t = battle ? battle.ft : wall;
