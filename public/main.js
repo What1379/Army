@@ -22,6 +22,16 @@ const pixelRatio = () => (settings.sharp ? Math.min(2, Math.max(devicePixelRatio
 const saveProfile = () => { store.set('fl3_profile', profile); syncProfile(); renderTopbar(); };
 const saveSettings = () => store.set('fl3_settings', settings);
 const isTouch = touchDevice;
+// Rebindable controls (Settings → Controls). Values are KeyboardEvent.code strings.
+const DEFAULT_KEYS = { forward: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', jump: 'Space', crouch: 'KeyC', sprint: 'ShiftLeft', reload: 'KeyR',
+  primary: 'Digit1', secondary: 'Digit2', swap: 'KeyQ', interact: 'KeyE', grenade: 'KeyF', zoom: 'KeyZ', scoreboard: 'Tab', orders: 'KeyG' };
+const KEY_LABELS = { forward: 'Move forward / speed up', back: 'Move back / slow down', left: 'Move left / turn left', right: 'Move right / turn right', jump: 'Jump / drop bomb',
+  crouch: 'Duck', sprint: 'Sprint', reload: 'Reload', primary: 'Primary weapon', secondary: 'Secondary weapon', swap: 'Quick swap', interact: 'Enter / exit vehicle',
+  grenade: 'Throw grenade', zoom: 'Zoom', scoreboard: 'Scoreboard', orders: 'Give orders (1v1)' };
+settings.keys = Object.assign({}, DEFAULT_KEYS, settings.keys || {});
+const keyIs = (code, action) => code === settings.keys[action] || (action === 'sprint' && settings.keys.sprint === 'ShiftLeft' && code === 'ShiftRight');
+const down = (action) => input.keys.has(settings.keys[action]) || (action === 'sprint' && settings.keys.sprint === 'ShiftLeft' && input.keys.has('ShiftRight'));
+const keyName = (code) => ({ ShiftLeft: 'Shift', ShiftRight: 'R-Shift', ControlLeft: 'Ctrl', ControlRight: 'R-Ctrl', AltLeft: 'Alt', AltRight: 'R-Alt', Space: 'Space', Tab: 'Tab', CapsLock: 'Caps' }[code] || code.replace(/^Key|^Digit|^Numpad/, '').replace(/^Arrow/, 'Arrow '));
 
 // ======================= Renderer =======================
 const canvas = $('gl');
@@ -304,40 +314,98 @@ function nameSprite(text, color, friend) {
   return sp;
 }
 
-function makeSoldier(team) {
-  const st = TEAM_STYLE[team];
+// Camo patterns for the uniform (null = team colours).
+const CAMO_STYLE = {
+  team: null, woodland: { cloth: '#4b5a32', dark: '#2f3a20' }, desert: { cloth: '#b59a6b', dark: '#8c7448' }, urban: { cloth: '#7d8085', dark: '#4e5155' },
+  arctic: { cloth: '#dfe5ea', dark: '#aeb7bf' }, tiger: { cloth: '#c27a2c', dark: '#2a2018' }, gold: { cloth: '#d9a520', dark: '#a87b10', metal: true },
+};
+const GUN_SKIN = { standard: null, olive: '#55603a', sand: '#b59a6b', chrome: '#d8dde2', gold: '#e0b022', neon: '#39ff88' };
+
+// A soldier with a face, wearing cosmetics (hat, face item, camo). The team vest and armband always stay team-coloured.
+function makeSoldier(team, cos) {
+  cos = cos || {};
+  const st = TEAM_STYLE[team], camo = CAMO_STYLE[cos.camo] || null;
+  const cloth = camo ? camo.cloth : st.cloth, clothDark = camo ? camo.dark : st.vest;
+  const clothOpts = camo && camo.metal ? { metalness: 0.7, roughness: 0.3 } : {};
   const root = new THREE.Group();
   const body = new THREE.Group(); root.add(body);
   const legs = [];
   for (const sx of [-0.13, 0.13]) {
     const hip = new THREE.Group(); hip.position.set(sx, 0.92, 0);
-    const leg = M(box(0.2, 0.82, 0.22), st.cloth); leg.position.y = -0.41; hip.add(leg);
+    const leg = M(box(0.2, 0.82, 0.22), cloth, clothOpts); leg.position.y = -0.41; hip.add(leg);
+    if (camo) { const patch = M(box(0.205, 0.22, 0.225), clothDark, clothOpts); patch.position.y = -0.3 - (sx > 0 ? 0.25 : 0); hip.add(patch); }
     const boot = M(box(0.22, 0.14, 0.3), '#1e1c1a'); boot.position.set(0, -0.86, -0.03); hip.add(boot);
     body.add(hip); legs.push(hip);
   }
-  const torso = M(box(0.5, 0.62, 0.3), st.cloth); torso.position.y = 1.22; body.add(torso);
+  const torso = M(box(0.5, 0.62, 0.3), cloth, clothOpts); torso.position.y = 1.22; body.add(torso);
   const vest = M(box(0.54, 0.42, 0.36), st.vest); vest.position.y = 1.26; body.add(vest);
   const band = M(box(0.52, 0.06, 0.37), st.band, { emissive: st.band, emissiveIntensity: 0.25 }); band.position.y = 1.08; body.add(band);
-  const pack = M(box(0.4, 0.42, 0.18), '#3d3a2c'); pack.position.set(0, 1.25, 0.24); body.add(pack);
+  const pack = M(box(0.4, 0.42, 0.18), camo ? clothDark : '#3d3a2c', clothOpts); pack.position.set(0, 1.25, 0.24); body.add(pack);
+  // Head with a face (the soldier faces -z).
   const head = new THREE.Group(); head.position.y = 1.56; body.add(head);
-  const face = M(box(0.25, 0.27, 0.25), '#c99573'); face.position.y = 0.14; head.add(face);
-  const helm = M(new THREE.SphereGeometry(0.18, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2), st.helmet); helm.position.y = 0.2; helm.scale.set(1.08, 0.95, 1.12); head.add(helm);
-  const rim = M(cyl(0.2, 0.2, 0.03, 16), st.helmet); rim.position.y = 0.2; head.add(rim);
-  const goggles = M(box(0.22, 0.05, 0.02), '#151515'); goggles.position.set(0, 0.2, -0.14); head.add(goggles);
+  const skin = '#c99573';
+  const face = M(box(0.25, 0.27, 0.25), skin); face.position.y = 0.14; head.add(face);
+  const fz = -0.128; // front of the face
+  const flat = (w, h, color, x, y, z = fz) => { const m = new THREE.Mesh(box(w, h, 0.012), new THREE.MeshStandardMaterial({ color, roughness: 0.6 })); m.position.set(x, y, z); head.add(m); return m; };
+  for (const ex of [-0.055, 0.055]) { flat(0.06, 0.04, '#f4f1ea', ex, 0.165); flat(0.026, 0.03, '#2a2018', ex, 0.163, fz - 0.004); flat(0.07, 0.014, '#3b2a1c', ex, 0.205); }
+  const nose = M(box(0.04, 0.06, 0.04), '#b9845f'); nose.position.set(0, 0.12, fz - 0.015); head.add(nose);
+  flat(0.09, 0.016, '#7a3b30', 0, 0.072);
+  // Face cosmetics
+  switch (cos.face) {
+    case 'paint': flat(0.24, 0.035, '#1f2a14', 0, 0.12, fz - 0.002); flat(0.24, 0.025, '#3d4a20', 0, 0.2, fz - 0.002); break;
+    case 'shades': flat(0.22, 0.05, '#0d0d0d', 0, 0.168, fz - 0.01); break;
+    case 'mustache': flat(0.12, 0.03, '#3b2a1c', 0, 0.092, fz - 0.012); break;
+    case 'beard': { const b = M(box(0.26, 0.11, 0.06), '#4a3322'); b.position.set(0, 0.05, fz + 0.01); head.add(b); flat(0.1, 0.025, '#3b2a1c', 0, 0.094, fz - 0.03); break; }
+    case 'gasmask': { const m = M(box(0.24, 0.17, 0.05), '#2c2f2a'); m.position.set(0, 0.11, fz - 0.02); head.add(m);
+      for (const ex of [-0.055, 0.055]) flat(0.06, 0.06, '#8fb3c4', ex, 0.16, fz - 0.05);
+      const can = M(cyl(0.04, 0.05, 0.08, 10), '#3d4230'); can.rotation.x = Math.PI / 2; can.position.set(0, 0.07, fz - 0.08); head.add(can); break; }
+    case 'skull': { const m = M(box(0.24, 0.2, 0.03), '#e8e4d8'); m.position.set(0, 0.12, fz - 0.012); head.add(m);
+      for (const ex of [-0.055, 0.055]) flat(0.05, 0.05, '#111', ex, 0.16, fz - 0.03);
+      flat(0.1, 0.03, '#111', 0, 0.07, fz - 0.03); break; }
+    case 'eyepatch': flat(0.065, 0.055, '#111', 0.055, 0.166, fz - 0.01); flat(0.25, 0.012, '#111', 0, 0.2, fz - 0.008); break;
+  }
+  // Hats
+  const helmColor = camo ? clothDark : st.helmet;
+  switch (cos.hat) {
+    case 'beret': { const b = M(cyl(0.16, 0.15, 0.06, 16), '#7a1f24'); b.position.set(0.02, 0.29, 0.01); b.rotation.z = 0.2; head.add(b); break; }
+    case 'cap': { const c = M(cyl(0.14, 0.14, 0.07, 16), helmColor); c.position.y = 0.3; head.add(c); const brim = M(box(0.18, 0.02, 0.12), helmColor); brim.position.set(0, 0.27, -0.17); head.add(brim); break; }
+    case 'bandana': { const b = M(box(0.27, 0.07, 0.27), '#b0272b'); b.position.y = 0.26; head.add(b); const knot = M(box(0.06, 0.08, 0.06), '#b0272b'); knot.position.set(0, 0.24, 0.15); head.add(knot); break; }
+    case 'cowboy': { const brim = M(cyl(0.3, 0.3, 0.025, 20), '#7a5230'); brim.position.y = 0.28; head.add(brim); const top = M(cyl(0.13, 0.15, 0.16, 16), '#7a5230'); top.position.y = 0.36; head.add(top); break; }
+    case 'tophat': { const brim = M(cyl(0.22, 0.22, 0.02, 20), '#151515'); brim.position.y = 0.28; head.add(brim); const top = M(cyl(0.14, 0.14, 0.3, 16), '#151515'); top.position.y = 0.43; head.add(top); const rib = M(cyl(0.142, 0.142, 0.05, 16), '#7a1f24'); rib.position.y = 0.32; head.add(rib); break; }
+    case 'viking': { const h = M(new THREE.SphereGeometry(0.18, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2), '#8a8f94', { metalness: 0.6, roughness: 0.4 }); h.position.y = 0.2; h.scale.set(1.08, 1, 1.12); head.add(h);
+      for (const sx of [-1, 1]) { const horn = M(new THREE.ConeGeometry(0.045, 0.22, 8), '#efe7d6'); horn.position.set(sx * 0.2, 0.33, 0); horn.rotation.z = -sx * 0.6; head.add(horn); } break; }
+    case 'crown': { const c = M(cyl(0.15, 0.15, 0.1, 10, true), '#f2c230', { metalness: 0.9, roughness: 0.2, side: THREE.DoubleSide }); c.position.y = 0.32; head.add(c);
+      for (let i = 0; i < 5; i++) { const sp = M(new THREE.ConeGeometry(0.03, 0.09, 6), '#f2c230', { metalness: 0.9, roughness: 0.2 }); const a = (i / 5) * Math.PI * 2; sp.position.set(Math.cos(a) * 0.14, 0.41, Math.sin(a) * 0.14); head.add(sp); } break; }
+    default: { const helm = M(new THREE.SphereGeometry(0.18, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2), helmColor); helm.position.y = 0.2; helm.scale.set(1.08, 0.95, 1.12); head.add(helm);
+      const rim = M(cyl(0.2, 0.2, 0.03, 16), helmColor); rim.position.y = 0.2; head.add(rim); }
+  }
   const upper = new THREE.Group(); upper.position.y = 1.42; body.add(upper);
-  const armR = M(box(0.12, 0.12, 0.46), st.cloth); armR.position.set(0.24, -0.1, -0.16); armR.rotation.y = 0.15; upper.add(armR);
-  const armL = M(box(0.12, 0.12, 0.52), st.cloth); armL.position.set(-0.17, -0.1, -0.24); armL.rotation.y = -0.45; upper.add(armL);
-  const hand = M(box(0.09, 0.09, 0.09), '#c99573'); hand.position.set(0.12, -0.14, -0.38); upper.add(hand);
+  const armR = M(box(0.12, 0.12, 0.46), cloth, clothOpts); armR.position.set(0.24, -0.1, -0.16); armR.rotation.y = 0.15; upper.add(armR);
+  const armL = M(box(0.12, 0.12, 0.52), cloth, clothOpts); armL.position.set(-0.17, -0.1, -0.24); armL.rotation.y = -0.45; upper.add(armL);
+  const hand = M(box(0.09, 0.09, 0.09), skin); hand.position.set(0.12, -0.14, -0.38); upper.add(hand);
   const gunHolder = new THREE.Group(); gunHolder.position.set(0.1, -0.12, -0.36); upper.add(gunHolder);
   const flagSlot = new THREE.Group(); flagSlot.position.set(0, 1.3, 0.3); body.add(flagSlot);
-  root.userData = { body, legs, head, upper, gunHolder, flagSlot, gunId: null, gun: null };
+  root.userData = { body, legs, head, upper, gunHolder, flagSlot, gunId: null, gun: null, gunSkin: cos.gun || 'standard' };
   return root;
+}
+// Recolour a gun's body parts for a gun skin.
+function skinGun(gun, skin) {
+  const col = GUN_SKIN[skin];
+  if (!col) return gun;
+  gun.traverse((o) => {
+    if (!o.isMesh) return;
+    o.material = o.material.clone();
+    o.material.color.set(col);
+    if (skin === 'chrome' || skin === 'gold') { o.material.metalness = 0.95; o.material.roughness = 0.18; }
+    if (skin === 'neon') { o.material.emissive = new THREE.Color(col); o.material.emissiveIntensity = 0.5; }
+  });
+  return gun;
 }
 function setSoldierGun(s, id) {
   const u = s.userData;
   if (u.gunId === id) return;
   if (u.gun) u.gunHolder.remove(u.gun);
-  u.gun = makeGun(id); u.gunId = id;
+  u.gun = skinGun(makeGun(id), u.gunSkin); u.gunId = id;
   u.gunHolder.add(u.gun);
 }
 
@@ -393,7 +461,7 @@ const home = { soldiers: [], platforms: [], gun: null, spin: 0, drag: null, armo
 function placeHomeCamera() {
   const wide = innerWidth / innerHeight;
   // Keep the lineup to the right of the menu, like a garage showcase.
-  const shift = home.armory ? -1.3 : wide > 1.2 ? -1.1 : 0;
+  const shift = home.armory || home.shopOpen ? -1.3 : wide > 1.2 ? -1.1 : 0;
   homeCam.position.set(shift, 1.75, wide > 1 ? 7.4 : 10.5);
   homeCam.lookAt(shift, 1.05, -0.6);
 }
@@ -402,9 +470,10 @@ function refreshLineup(members) {
   for (const s of home.soldiers) s.parent && s.parent.remove(s);
   home.soldiers = [];
   const list = members && members.length ? members : [{ name: profile.name, primary: profile.primary, level: FL.levelFor(profile.xp), me: true }];
+  for (const m of list) if (m.me) m.cos = home.cosPreview || profile.cos;
   list.slice(0, 5).forEach((m, i) => {
-    const s = makeSoldier(0);
-    setSoldierGun(s, home.armory && m.me ? home.preview || profile.primary : m.primary || 'carbine');
+    const s = makeSoldier(0, m.cos);
+    setSoldierGun(s, home.armory && m.me && GUNSPEC[home.preview] ? home.preview : (m.me ? profile.primary : m.primary) || 'carbine');
     s.position.y = 0.14;
     s.rotation.y = i ? (i % 2 ? 0.35 : -0.35) : 0.25;
     s.userData.label = m;
@@ -862,7 +931,7 @@ const net = {
   },
 };
 function syncProfile() {
-  if (socket && socket.connected) socket.emit('profile', { name: profile.name, level: FL.levelFor(profile.xp), primary: profile.primary, secondary: profile.secondary });
+  if (socket && socket.connected) socket.emit('profile', { name: profile.name, level: FL.levelFor(profile.xp), primary: profile.primary, secondary: profile.secondary, cos: profile.cos });
 }
 
 // ======================= Game state =======================
@@ -943,7 +1012,7 @@ function startTraining(mode) {
   const m = new FL.Match({ mode, map: profile.mapPref !== 'any' ? profile.mapPref : null, broadcast: (t, d) => onGame(t, d), send: (cid, t, d) => onGame(t, d) });
   local = { match: m, timer: 0 };
   onGame('joined', { mode, team: 0, map: m.map.id });
-  const e = m.addHuman('me', profile.name, 0, profile.primary, null, profile.secondary);
+  const e = m.addHuman('me', profile.name, 0, profile.primary, null, profile.secondary, profile.cos);
   onGame('you', { id: e.id, team: 0 });
   local.timer = setInterval(() => { if (local && !local.match.over) local.match.tick(FL.TICK); }, FL.TICK * 1000);
 }
@@ -977,7 +1046,7 @@ function onRoster(list) {
     let v = G.views.get(r.id);
     if (v && v.team !== r.team) { scene.remove(v.model); G.views.delete(r.id); v = null; }
     if (!v) {
-      const model = makeSoldier(r.team);
+      const model = makeSoldier(r.team, r.cos);
       const v2 = { id: r.id, team: r.team, model, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, alive: true, moving: false, w: 'carbine', hp: 100, fall: 0, tag: null, walk: Math.random() * 6 };
       scene.add(model);
       G.views.set(r.id, v2);
@@ -1044,7 +1113,7 @@ function handleEvent(ev) {
     }
     case 'r': {
       const v = G.views.get(ev.id);
-      if (v && ev.id !== me && !(FL.WEAPONS[ev.w] || {}).vel) { const sp = Snd.spatial(muzzleOf(v)); Snd.gun(/cannon/.test(ev.w) ? 'cannon' : ev.w === 'gl' ? 'gl' : 'rocket', sp.d, sp.pan); }
+      if (v && ev.id !== me && !(FL.WEAPONS[ev.w] || {}).vel) { const sp = Snd.spatial(muzzleOf(v)); Snd.gun(/cannon/.test(ev.w) ? 'cannon' : ev.w === 'gl' || ev.w === 'grenade' ? 'gl' : 'rocket', sp.d, sp.pan); }
       if (v) G.lastFired.set(ev.id, now());
       break;
     }
@@ -1096,8 +1165,9 @@ function handleEvent(ev) {
         if (G.streak === 10) earn('streak', 75, 'KILLSTREAK ×10');
         if (G.streak === 15) earn('streak', 150, 'KILLSTREAK ×15');
         questEvent('streak', G.streak);
-        questEvent('kill', 1, { cls: W.hidden ? 'Vehicle' : W.cls });
-        if (W.hidden) questEvent('vkill');
+        const fromVeh = W.hidden && !W.thrown;
+        questEvent('kill', 1, { cls: fromVeh ? 'Vehicle' : W.thrown ? 'Grenade' : W.cls });
+        if (fromVeh) questEvent('vkill');
         if (dist >= 60) questEvent('long');
         if (P.crouch && !P.veh) questEvent('duck');
         const r = G.roster.get(ev.v);
@@ -1137,6 +1207,7 @@ function onDeath() {
   P.chute = false;
   Wp.reloadEnd = 0; input.fire = false; input.aim = false;
   $('deadScr').classList.remove('hidden');
+  G.killcamUntil = now() + FL.MODES[G.mode].respawn + 0.5;
 }
 
 // ======================= Snapshot interpolation =======================
@@ -1215,8 +1286,8 @@ function updateViews(dt, t) {
     const kind = FL.WEAPON_IDS[r[7]];
     if (!m) {
       m = new THREE.Group();
-      if (kind === 'gl') {
-        m.add(M(new THREE.SphereGeometry(0.09, 10, 8), '#3d4a2a'));
+      if (kind === 'gl' || kind === 'grenade') {
+        m.add(M(new THREE.SphereGeometry(kind === 'grenade' ? 0.07 : 0.09, 10, 8), '#3d4a2a'));
       } else if (kind === 'bomb' || kind === 'salvo') {
         const body = M(cyl(0.22, 0.22, 1.1, 10), '#3a3d32'); body.rotation.x = Math.PI / 2; m.add(body);
         const fin = M(box(0.7, 0.05, 0.3), '#3a3d32'); fin.position.z = 0.6; m.add(fin);
@@ -1256,7 +1327,7 @@ function buildViewmodel() {
   vm.group.clear();
   const st = TEAM_STYLE[G.team];
   const g = new THREE.Group();
-  const gun = makeGun(curW());
+  const gun = skinGun(makeGun(curW()), profile.cos.gun);
   g.add(gun);
   const sleeveR = M(box(0.1, 0.1, 0.42), st.cloth); sleeveR.position.set(0.05, -0.1, 0.22); sleeveR.rotation.x = 0.3; g.add(sleeveR);
   const handR = M(box(0.08, 0.09, 0.1), '#c99573'); handR.position.set(0.0, -0.06, 0.04); g.add(handR);
@@ -1289,6 +1360,18 @@ function makeTank(team, type = 'tank') {
   const gunPivot = new THREE.Group(); gunPivot.position.set(0, 0.45, -1.2); turret.add(gunPivot);
   const mantlet = M(box(0.9, 0.6, 0.5), c.dark); gunPivot.add(mantlet);
   const barrel = M(cyl(light ? 0.08 : heavy ? 0.17 : 0.12, light ? 0.1 : heavy ? 0.19 : 0.14, light ? 3.6 : 3.3, 10), '#2a2c2e'); barrel.rotation.x = Math.PI / 2; barrel.position.z = -1.8; gunPivot.add(barrel);
+  if (type === 'td') {
+    // Tank destroyer: low turret, very long gun.
+    barrel.scale.set(1, 1.35, 1); barrel.position.z = -2.4; brake.position.z = -4.6; muzzle.position.z = -4.9; tb.scale.y = 0.7;
+  }
+  if (type === 'aatank') {
+    // AA tank: twin flak barrels pointing up, radar dish on the back.
+    barrel.visible = false; brake.visible = false; mantlet.visible = false;
+    for (const sx of [-0.35, 0.35]) { const b = M(cyl(0.08, 0.1, 2.8, 10), '#222'); b.rotation.x = Math.PI / 2; b.position.set(sx, 0, -1.4); gunPivot.add(b); }
+    muzzle.position.z = -2.9;
+    const dish = M(new THREE.CylinderGeometry(0.5, 0.1, 0.2, 14), '#9aa0a6'); dish.rotation.x = 1.2; dish.position.set(0, 1.2, 1.0); turret.add(dish);
+    gunPivot.rotation.x = 0.5;
+  }
   if (heavy) {
     for (const sx of [-1.75, 1.75]) { const sk = M(box(0.12, 0.7, 5.4), c.dark); sk.position.set(sx * 1.08, 0.9, 0); g.add(sk); }
     const bustle = M(box(2.0, 0.6, 1.0), c.dark); bustle.position.set(0, 0.45, 1.6); turret.add(bustle);
@@ -1304,6 +1387,11 @@ function makePlane(team, type = 'plane') {
   if (type === 'jet') return makeJet(team);
   const c = CAMO[team], g = new THREE.Group(), body = new THREE.Group(); g.add(body);
   if (type === 'bomber') body.scale.setScalar(1.45);
+  if (type === 'hawk') body.scale.setScalar(0.82);
+  if (type === 'warthog') {
+    body.scale.setScalar(1.2);
+    for (const sx of [-0.9, 0.9]) { const eng = M(cyl(0.38, 0.38, 1.6, 12), '#4a4f52'); eng.rotation.x = Math.PI / 2; eng.position.set(sx, 0.7, 1.8); body.add(eng); }
+  }
   const fus = M(cyl(0.6, 0.35, 7, 14), c.hull); fus.rotation.x = Math.PI / 2; body.add(fus);
   const nose = M(cyl(0.45, 0.6, 0.8, 14), '#2a2c2e'); nose.rotation.x = Math.PI / 2; nose.position.z = -3.8; body.add(nose);
   const canopy = M(new THREE.SphereGeometry(0.5, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2), '#9fc3d8', { metalness: 0.6, roughness: 0.15 }); canopy.position.set(0, 0.45, -0.6); canopy.scale.set(0.9, 0.9, 1.8); body.add(canopy);
@@ -1480,7 +1568,7 @@ function toggleVehicle() {
   const v = nearestVehicle();
   if (!v) return;
   const need = FL.roleFor(FL.VEHICLES[v.type].kind);
-  if (need !== G.kit) { toast(`Only the ${FL.ROLES[need].name} role can use that`); return; }
+  if (need !== G.kit && !isFlak(v.type)) { toast(`Only the ${FL.ROLES[need].name} role can use that`); return; }
   net.send('enter', v.id);
 }
 
@@ -1495,10 +1583,10 @@ function crashVehicle() {
 function updateDrive(dt, controlling) {
   const pv = P.veh, V = FL.VEHICLES[pv.type], k = input.keys, t = now(), map = G.map;
   const plane = isPlane(pv.type);
-  const keysThr = controlling ? (k.has('KeyW') ? 1 : 0) - (k.has('KeyS') ? 1 : 0) : 0;
+  const keysThr = controlling ? (down('forward') ? 1 : 0) - (down('back') ? 1 : 0) : 0;
   // In a plane the on-screen stick flies (up/down = climb/dive); on the ground it drives.
   const thr = plane ? keysThr : controlling ? keysThr - input.stick.y : 0;
-  const turn = controlling ? (k.has('KeyA') ? 1 : 0) - (k.has('KeyD') ? 1 : 0) - input.stick.x : 0;
+  const turn = controlling ? (down('left') ? 1 : 0) - (down('right') ? 1 : 0) - input.stick.x : 0;
   if (isFlak(pv.type)) {
     // Fixed gun: the mouse (or drag) aims, high angles allowed.
     P.pitch = Math.max(-0.05, Math.min(1.35, P.pitch));
@@ -1554,13 +1642,14 @@ function updateDrive(dt, controlling) {
   }
   P.x = pv.x; P.y = pv.y; P.z = pv.z;
   if (fx.shake > 0.01) camera.position.add(new THREE.Vector3((Math.random() - 0.5) * fx.shake * 0.4, (Math.random() - 0.5) * fx.shake * 0.4, 0));
-  camera.fov = settings.fov + (isPlane(pv.type) ? (pv.speed - 30) * 0.25 : 0);
+  // Zoom key: a closer look from vehicles too.
+  camera.fov = (settings.fov + (isPlane(pv.type) ? (pv.speed - 30) * 0.25 : 0)) / (input.zoomOn ? (isPlane(pv.type) ? 1.8 : 2.6) : 1);
   camera.updateProjectionMatrix();
   // Weapons
   const mv = G.vviews.get(pv.id);
   if (controlling && mv) {
     if (input.fire) vehFire(pv, mv, V.main);
-    if (!isFlak(pv.type) && (input.aim || (isPlane(pv.type) && k.has('Space')))) vehFire(pv, mv, V.alt);
+    if (!isFlak(pv.type) && V.main !== V.alt && (input.aim || (isPlane(pv.type) && down('jump')))) vehFire(pv, mv, V.alt);
   }
   P.sendT -= dt;
   if (P.sendT <= 0) {
@@ -1645,25 +1734,27 @@ addEventListener('contextmenu', (e) => { if (G.active) e.preventDefault(); });
 addEventListener('wheel', (e) => { if (input.locked && G.alive && !P.veh) swapTo(Wp.cur ? 0 : 1); });
 addEventListener('keydown', (e) => {
   if (!G.active) return;
-  if (e.code === 'Tab') { e.preventDefault(); G.scoreboard = true; renderScoreboard(); $('scoreboard').classList.remove('hidden'); return; }
+  if (keyIs(e.code, 'scoreboard')) { e.preventDefault(); G.scoreboard = true; renderScoreboard(); $('scoreboard').classList.remove('hidden'); return; }
   if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
   input.keys.add(e.code);
   if (e.repeat) return;
-  if (e.code === 'KeyE') toggleVehicle();
+  if (keyIs(e.code, 'interact')) toggleVehicle();
+  if (keyIs(e.code, 'grenade')) throwGrenade();
+  if (keyIs(e.code, 'zoom')) input.zoomOn = !input.zoomOn;
   if (G.mode === 'duel') {
     const n = ['Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9'].indexOf(e.code);
     if (n >= 0) recruit(FL.RECRUIT_IDS[n]);
-    if (e.code === 'KeyG') cycleOrders();
+    if (keyIs(e.code, 'orders')) cycleOrders();
   }
   if (P.veh) return;
-  if (e.code === 'KeyR') startReload();
-  if (e.code === 'Digit1') swapTo(0);
-  if (e.code === 'Digit2') swapTo(1);
-  if (e.code === 'KeyQ') swapTo(Wp.cur ? 0 : 1);
+  if (keyIs(e.code, 'reload')) startReload();
+  if (keyIs(e.code, 'primary')) swapTo(0);
+  if (keyIs(e.code, 'secondary')) swapTo(1);
+  if (keyIs(e.code, 'swap')) swapTo(Wp.cur ? 0 : 1);
 });
 addEventListener('keyup', (e) => {
   input.keys.delete(e.code);
-  if (e.code === 'Tab') { G.scoreboard = false; $('scoreboard').classList.add('hidden'); }
+  if (keyIs(e.code, 'scoreboard')) { G.scoreboard = false; $('scoreboard').classList.add('hidden'); }
 });
 addEventListener('blur', () => { input.keys.clear(); input.fire = false; });
 
@@ -1694,11 +1785,13 @@ addEventListener('blur', () => { input.keys.clear(); input.fire = false; });
   hold('tFire', () => { input.fire = true; Wp.fired = false; }, () => (input.fire = false));
   // In a vehicle the AIM button becomes the secondary weapon (machine gun, bombs, rockets): hold to fire.
   hold('tAim', () => { if (P.veh) input.aim = true; else input.touchAim = !input.touchAim; }, () => { if (P.veh) input.aim = false; });
-  hold('tJump', () => input.keys.add('Space'), () => input.keys.delete('Space'));
+  hold('tJump', () => input.keys.add(settings.keys.jump), () => input.keys.delete(settings.keys.jump));
   hold('tRel', () => startReload());
   hold('tSwap', () => swapTo(Wp.cur ? 0 : 1));
+  hold('tNade', () => throwGrenade());
   hold('tEnter', () => toggleVehicle());
   hold('tThrUp', () => (input.thrUp = true), () => (input.thrUp = false));
+  hold('tZoom', () => { input.zoomOn = !input.zoomOn; $('tZoom').classList.toggle('on', input.zoomOn); });
   hold('tThrDn', () => (input.thrDown = true), () => (input.thrDown = false));
   hold('tCrouch', () => { input.touchCrouch = !input.touchCrouch; $('tCrouch').classList.toggle('on', input.touchCrouch); });
   hold('tSprint', () => { input.touchSprint = !input.touchSprint; $('tSprint').classList.toggle('on', input.touchSprint); });
@@ -1706,6 +1799,21 @@ addEventListener('blur', () => { input.keys.clear(); input.fire = false; });
 })();
 
 // ======================= Local player =======================
+// Grenadier: throw a grenade (unlimited, short cooldown).
+let nadeReady = 0;
+function throwGrenade() {
+  if (!G.alive || P.veh || G.kit !== 'grenadier' || G.paused) return;
+  const t = now();
+  if (t < nadeReady) return;
+  nadeReady = t + WEAPONS.grenade.rate;
+  camera.updateMatrixWorld();
+  const d = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
+  d.y += 0.25; d.normalize(); // a little lob
+  const o = camera.position.clone().addScaledVector(d, 0.6);
+  net.send('shot', { w: 'grenade', o: [o.x, o.y, o.z], d: [d.x, d.y, d.z] });
+  Wp.kick = 1; Snd.tone(300, 180, 0.12, 0.1, 'triangle');
+}
+
 function swapTo(i) {
   if (i === Wp.cur || !G.alive) return;
   Wp.cur = i; Wp.reloadEnd = 0; Wp.burstLeft = 0; Wp.spinT = 0; Wp.swapEnd = now() + 0.35; Wp.nextFire = Math.max(Wp.nextFire, Wp.swapEnd);
@@ -1729,15 +1837,15 @@ function updatePlayer(dt) {
   let ix = 0, iz = 0;
   if (controlling) {
     const k = input.keys;
-    iz = (k.has('KeyW') ? 1 : 0) - (k.has('KeyS') ? 1 : 0) - input.stick.y;
-    ix = (k.has('KeyD') ? 1 : 0) - (k.has('KeyA') ? 1 : 0) + input.stick.x;
+    iz = (down('forward') ? 1 : 0) - (down('back') ? 1 : 0) - input.stick.y;
+    ix = (down('right') ? 1 : 0) - (down('left') ? 1 : 0) + input.stick.x;
   }
   const len = Math.hypot(ix, iz);
   if (len > 1) { ix /= len; iz /= len; }
-  const aiming = controlling && (input.aim || input.touchAim);
+  const aiming = controlling && (input.aim || input.touchAim || input.zoomOn);
   P.ads = lerp(P.ads, aiming ? 1 : 0, Math.min(1, dt * 12));
-  const wantCrouch = controlling && (input.keys.has('KeyC') || input.touchCrouch);
-  const sprintKey = input.keys.has('ShiftLeft') || input.keys.has('ShiftRight') || input.touchSprint || Math.hypot(input.stick.x, input.stick.y) > 0.95;
+  const wantCrouch = controlling && (down('crouch') || input.touchCrouch);
+  const sprintKey = down('sprint') || input.touchSprint || Math.hypot(input.stick.x, input.stick.y) > 0.95;
   const sprint = controlling && sprintKey && iz > 0.3 && P.ads < 0.3 && !input.fire && !wantCrouch;
   // Ducking mid-sprint turns into a short slide.
   if (wantCrouch && !P.crouch && P.wasSprint && P.onGround) P.slideT = SLIDE;
@@ -1759,7 +1867,7 @@ function updatePlayer(dt) {
   if (G.alive) {
     P.x += P.vx * dt; P.z += P.vz * dt;
     FL.collide(G.map, P, PHYS.radius);
-    if (controlling && input.keys.has('Space') && P.onGround) { P.vy = PHYS.jump; P.onGround = false; }
+    if (controlling && down('jump') && P.onGround) { P.vy = PHYS.jump; P.onGround = false; }
     P.vy -= PHYS.gravity * dt;
     if (P.chute) P.vy = Math.max(P.vy, -PHYS.chute); // parachute after bailing out of a plane
     P.y += P.vy * dt;
@@ -2019,7 +2127,7 @@ function vehicleMarkers() {
     const mine = v.team === G.team, d = Math.hypot(v.x - P.x, v.z - P.z);
     const free = mine && (!v.driver || (G.roster.get(v.driver) || {}).bot);
     if (mine ? !free || d > 160 || d < 4 : d > 260) continue;
-    if (mine && FL.roleFor(FL.VEHICLES[v.type].kind) !== G.kit) continue; // only show what your role can use
+    if (mine && !isFlak(v.type) && FL.roleFor(FL.VEHICLES[v.type].kind) !== G.kit) continue; // only show what you can use (anyone can man flak)
     const pos = new THREE.Vector3(v.x, v.y + (isPlane(v.type) ? 3.2 : 4), v.z);
     const p = pos.clone().project(camera);
     if (p.z > 1 || Math.abs(p.x) > 1.05 || Math.abs(p.y) > 1.05) continue; // only when on screen
@@ -2031,7 +2139,34 @@ function vehicleMarkers() {
   return html;
 }
 function updateMarkers() { $('markers').innerHTML = objectiveMarkers() + vehicleMarkers(); }
+// Top 5 of your team, live.
+let boardT = 0;
+function updateTeamBoard() {
+  const t = now();
+  if (t - boardT < 0.5) return;
+  boardT = t;
+  const rows = [];
+  for (const [id, r] of G.roster) {
+    if (r.team !== G.team) continue;
+    const st = G.stats.get(id) || [id, 0, 0, 0, 0];
+    rows.push({ id, name: r.name, k: st[1], d: st[2], sc: st[4] });
+  }
+  rows.sort((a, b) => b.sc - a.sc || b.k - a.k);
+  const mine = rows.findIndex((r) => r.id === G.myId);
+  const top = rows.slice(0, 5);
+  if (mine >= 5) top.push(rows[mine]);
+  $('teamBoard').innerHTML = `<div class="tbh t${G.team}">YOUR TEAM</div>` + top.map((r) => {
+    const pos = rows.indexOf(r) + 1;
+    return `<div class="tbr ${r.id === G.myId ? 'me' : ''}"><span>${pos}.</span><span class="n">${esc(r.name)}</span><span>${r.k}/${r.d}</span><b>${r.sc}</b></div>`;
+  }).join('');
+}
+
 function updateHUD() {
+  updateTeamBoard();
+  const nade = G.kit === 'grenadier' && G.alive && !P.veh;
+  $('nadeHud').classList.toggle('hidden', !nade);
+  if (nade) { const w = nadeReady - now(); $('nadeHud').innerHTML = `GRENADES ∞ [${isTouch ? 'NADE' : 'F'}] ${w > 0 ? '<span style="color:var(--dim)">' + w.toFixed(1) + 's</span>' : '<b style="color:var(--good)">READY</b>'}`; }
+  if (isTouch) $('tNade').classList.toggle('hidden', !nade);
   const w = WEAPONS[curW()];
   const hp = Math.max(0, Math.round(G.alive ? (G.hp ?? 100) : 0)), maxHp = FL.ROLES[G.kit || 'assault'].hp;
   $('hpNum').textContent = hp;
@@ -2084,7 +2219,7 @@ function updateHUD() {
     $('vehWpn').innerHTML = isFlak(pv.type) ? `[${isTouch ? 'FIRE' : 'LMB'}] FLAK (hold)` : !isPlane(pv.type)
       ? `[${isTouch ? 'FIRE' : 'LMB'}] ${wn(V.main)} ${ready('nextMain')} · [${isTouch ? 'ALT' : 'RMB'}] ${wn(V.alt)}`
       : `[${isTouch ? 'FIRE' : 'LMB'}] ${wn(V.main)} · [${isTouch ? 'ALT' : 'RMB/SPACE'}] ${wn(V.alt)} ${ready('nextAlt')}`;
-    $('vehInfo').innerHTML = isFlak(pv.type) ? 'Aim ahead of enemy planes: shells burst near them' : isPlane(pv.type) ? `THROTTLE <b>${Math.round((pv.throttle ?? 0.5) * 100)}%</b> (${isTouch ? '▲/▼' : 'W/S'}) · SPEED ${Math.round(pv.speed * 3.6)} km/h · ALT ${Math.round(pv.y)} m${pv.y < 0.6 ? ' · TAKING OFF…' : ''}` : `SPEED ${Math.round(Math.abs(pv.speed) * 3.6)} km/h`;
+    $('vehInfo').innerHTML = isFlak(pv.type) || V.main === 'flak' ? 'Aim at enemy planes: shells hit instantly and burst near them' + (isFlak(pv.type) ? '' : ` · SPEED ${Math.round(Math.abs(pv.speed) * 3.6)} km/h`) : isPlane(pv.type) ? `THROTTLE <b>${Math.round((pv.throttle ?? 0.5) * 100)}%</b> (${isTouch ? '▲/▼' : 'W/S'}) · SPEED ${Math.round(pv.speed * 3.6)} km/h · ALT ${Math.round(pv.y)} m${pv.y < 0.6 ? ' · TAKING OFF…' : ''}` : `SPEED ${Math.round(Math.abs(pv.speed) * 3.6)} km/h`;
     $('hpNum').textContent = Math.round(hpv / V.hp * 100);
     $('hpFill').style.width = (hpv / V.hp) * 100 + '%';
   }
@@ -2094,7 +2229,7 @@ function updateHUD() {
   $('prompt').classList.toggle('hidden', !near);
   if (near) {
     const need = FL.roleFor(FL.VEHICLES[near.type].kind);
-    $('prompt').innerHTML = need !== G.kit
+    $('prompt').innerHTML = need !== G.kit && !isFlak(near.type)
       ? `${FL.VEHICLES[near.type].name}: only the <b>${FL.ROLES[need].name}</b> role can ${need === 'pilot' ? 'fly' : 'drive'} it`
       : `<kbd>${isTouch ? 'E button' : 'E'}</kbd> ${!isPlane(near.type) ? 'Drive' : 'Fly'} ${FL.VEHICLES[near.type].name}${near.driver ? ' (bot hops out)' : ''}`;
   }
@@ -2158,6 +2293,22 @@ function renderScoreboard() {
   }).join('');
 }
 
+// Top three of the whole match; first place is the MVP.
+function podiumHtml() {
+  const all = [...G.roster.entries()].map(([id, r]) => { const st = G.stats.get(id) || [id, 0, 0, 0, 0]; return { id, name: r.name, team: r.team, bot: r.bot, k: st[1], sc: st[4] }; });
+  all.sort((a, b) => b.sc - a.sc || b.k - a.k);
+  const top = all.slice(0, 3);
+  if (!top.length) return '';
+  const order = [top[1], top[0], top[2]].filter(Boolean); // 2nd, 1st, 3rd like a real podium
+  return `<div class="podium">${order.map((p) => {
+    const place = top.indexOf(p) + 1;
+    return `<div class="pod p${place} ${p.id === G.myId ? 'me' : ''}">
+      ${place === 1 ? '<div class="mvp">♛ MVP</div>' : ''}
+      <div class="pn t${p.team}">${esc(p.name)}</div><div class="note">${p.k} elims · ${p.sc} pts</div>
+      <div class="step">${place}</div></div>`;
+  }).join('')}</div>`;
+}
+
 function onEnd(d) {
   G.over = true; G.endData = d;
   if (document.pointerLockElement) document.exitPointerLock();
@@ -2183,6 +2334,7 @@ function onEnd(d) {
   $('endBox').innerHTML = `
     <div class="big" style="color:${draw ? 'var(--gold)' : won ? 'var(--good)' : 'var(--red)'}">${res}</div>
     <div class="teko" style="font-size:34px"><span class="t0">${d.score[0]}</span> — <span class="t1">${d.score[1]}</span></div>
+    ${podiumHtml()}
     <table>
       <tr><td>Eliminations</td><td>${me[1]}</td></tr>
       <tr><td>Deaths</td><td>${me[2]}</td></tr>
@@ -2205,6 +2357,8 @@ profile.ownedVeh = profile.ownedVeh || ['tank', 'plane'];
 profile.lastVeh = profile.lastVeh || 'foot';
 profile.role = FL.ROLES[profile.role] ? profile.role : 'assault';
 profile.sniperGun = FL.SNIPER_GUNS.includes(profile.sniperGun) ? profile.sniperGun : 'srecruit';
+// If your normal primary is already a sniper rifle, the Sniper role starts with it.
+if (profile.sniperGun === 'srecruit' && WEAPONS[profile.primary].cls === 'Sniper') profile.sniperGun = profile.primary;
 G.spawnSel = 'hq';
 const ownsVeh = (id) => FL.VEHICLES[id].price === 0 || profile.ownedVeh.includes(id);
 function showDeploy(d) {
@@ -2267,7 +2421,8 @@ function doDeploy() {
   G.kit = profile.role;
   // The Sniper role swaps your primary for your sniper rifle.
   const prim = profile.role === 'sniper' ? profile.sniperGun : profile.primary;
-  if (Wp.slots[0] !== prim) { Wp.slots[0] = prim; Wp.mag[prim] = WEAPONS[prim].mag; Wp.cur = 0; buildViewmodel(); }
+  const side = profile.role === 'grenadier' ? 'pistol' : profile.secondary || 'pistol';
+  if (Wp.slots[0] !== prim || Wp.slots[1] !== side) { Wp.slots = [prim, side]; Wp.mag[prim] = WEAPONS[prim].mag; Wp.mag[side] = WEAPONS[side].mag; Wp.cur = 0; buildViewmodel(); }
   net.send('deploy', { veh, spawn: G.spawnSel, role: profile.role, gun: profile.sniperGun });
   Snd.ui();
   requestLock();
@@ -2340,6 +2495,9 @@ const dayKey = (d = new Date()) => d.toLocaleDateString('en-CA'); // YYYY-MM-DD 
 profile.career = Object.assign({ kills: 0, deaths: 0, wins: 0, matches: 0, headshots: 0, caps: 0, vehkills: 0, crates: 0, recruits: 0, bombs: 0 }, profile.career || {});
 profile.claimed = profile.claimed || {};
 profile.secondary = profile.secondary || 'pistol';
+profile.cos = FL.cleanCos(profile.cos);
+profile.ownedCos = profile.ownedCos || [];
+const ownsCos = (slot, id) => FL.COSMETICS[slot][id].price === 0 || profile.ownedCos.includes(slot + ':' + id);
 
 // Daily quest pool. `per` = coins per unit of the goal; `max` quests track a best-in-one-match value instead of a sum.
 const QUEST_POOL = [
@@ -2468,8 +2626,10 @@ function showNav(which) {
   $('mainNav').classList.toggle('hidden', which !== 'main');
   $('playNav').classList.toggle('hidden', which !== 'play');
   $('armory').classList.toggle('hidden', which !== 'armory');
-  $('party').classList.toggle('hidden', which === 'armory');
-  $('news').classList.toggle('hidden', which === 'armory');
+  $('shop').classList.toggle('hidden', which !== 'shop');
+  home.shopOpen = which === 'shop';
+  $('party').classList.toggle('hidden', which === 'armory' || which === 'shop');
+  $('news').classList.toggle('hidden', which === 'armory' || which === 'shop');
   home.armory = which === 'armory';
   if (!home.armory && home.gun) { homeScene.remove(home.gun); home.gun = null; }
   placeHomeCamera();
@@ -2481,6 +2641,40 @@ $('playBack').onclick = () => { Snd.ui(); showNav('main'); };
 $('navArmory').onclick = () => { Snd.ui(); home.tab = 'primary'; home.preview = profile.primary; showNav('armory'); renderArmory(); };
 $('armBack').onclick = () => { Snd.ui(); showNav('main'); };
 $('navSettings').onclick = () => { Snd.ui(); openSettings(); };
+// ----- Cosmetics shop -----
+const COS_LABEL = { hat: 'HATS', face: 'FACES', camo: 'CAMO', gun: 'GUN SKINS' };
+$('navShop').onclick = () => { Snd.ui(); home.shopSlot = home.shopSlot || 'hat'; showNav('shop'); renderShop(); };
+$('shopBack').onclick = () => { Snd.ui(); home.cosPreview = null; showNav('main'); };
+function renderShop() {
+  const slot = home.shopSlot;
+  $('shopTabs').innerHTML = FL.COS_SLOTS.map((t) => `<button class="btn ${slot === t ? 'blue' : ''}" data-s="${t}">${COS_LABEL[t]}</button>`).join('');
+  $('shopTabs').querySelectorAll('[data-s]').forEach((b) => (b.onclick = () => { Snd.ui(); home.shopSlot = b.dataset.s; home.cosPreview = null; renderShop(); }));
+  const items = FL.COSMETICS[slot];
+  const preview = home.cosPreview || profile.cos;
+  $('shopGrid').innerHTML = Object.entries(items).map(([id, it]) => {
+    const owned = ownsCos(slot, id), eq = profile.cos[slot] === id, sel = preview[slot] === id;
+    return `<button class="gcard ${sel ? 'sel' : ''}" data-c="${id}"><div class="nm">${it.name}</div>
+      <div class="pr ${eq ? 'eq' : owned ? 'owned' : ''}">${eq ? 'EQUIPPED' : owned ? 'OWNED' : '⛁ ' + it.price.toLocaleString()}</div></button>`;
+  }).join('');
+  $('shopGrid').querySelectorAll('[data-c]').forEach((b) => (b.onclick = () => {
+    Snd.ui();
+    const id = b.dataset.c;
+    home.cosPreview = Object.assign({}, profile.cos, { [slot]: id }); // try it on
+    if (ownsCos(slot, id)) { profile.cos[slot] = id; saveProfile(); home.cosPreview = null; }
+    renderShop();
+  }));
+  const id = preview[slot], it = items[id], owned = ownsCos(slot, id);
+  $('shopDetail').innerHTML = owned ? `<div class="teko" style="font-size:28px">${it.name}</div><div class="note">Equipped. Everyone in your matches sees it.</div>`
+    : `<div class="row" style="justify-content:space-between"><div><div class="teko" style="font-size:28px">${it.name}</div><div class="note">Previewing on your soldier</div></div>
+       <button class="btn gold" id="buyCos" ${profile.coins < it.price ? 'disabled' : ''}>BUY ⛁ ${it.price.toLocaleString()}</button></div>`;
+  if ($('buyCos')) $('buyCos').onclick = () => {
+    if (profile.coins < it.price) return;
+    profile.coins -= it.price; profile.ownedCos.push(slot + ':' + id); profile.cos[slot] = id; home.cosPreview = null;
+    saveProfile(); Snd.horn(true); renderShop();
+  };
+  refreshLineup(partyState ? partyState.members.map(memberLabel) : null);
+  if (home.soldiers[0]) home.platforms[0].rotation.y = slot === 'face' ? 0 : home.platforms[0].rotation.y; // face the camera for faces
+}
 $('navQuests').onclick = () => { Snd.ui(); home.qtab = home.qtab || 'daily'; renderQuests(); $('questsM').classList.remove('hidden'); };
 $('questsDone').onclick = () => { $('questsM').classList.add('hidden'); renderTopbar(); };
 $('loginOk').onclick = () => { Snd.ui(); $('loginM').classList.add('hidden'); renderTopbar(); };
@@ -2630,7 +2824,7 @@ function renderArmory() {
     ${bar('Range', w.range, STAT_MAX.range, w.range + 'm')}
     ${bar('Mobility', w.fast || 1, STAT_MAX.mob, Math.round((w.fast || 1) * 100) + '%')}
     ${bar('Magazine', w.mag, 100, w.mag)}`;
-  if ($('eqBtn')) $('eqBtn').onclick = () => { profile[slotKey] = id; saveProfile(); Snd.ui(); renderArmory(); };
+  if ($('eqBtn')) $('eqBtn').onclick = () => { profile[slotKey] = id; if (slotKey === 'primary' && w.cls === 'Sniper') profile.sniperGun = id; saveProfile(); Snd.ui(); renderArmory(); };
   if ($('buyBtn')) $('buyBtn').onclick = () => {
     if (profile.coins < w.price) return;
     profile.coins -= w.price; profile.owned.push(id); profile[slotKey] = id; saveProfile();
@@ -2654,8 +2848,29 @@ function openSettings() {
   $('sSharp').onchange = () => { settings.sharp = $('sSharp').checked; saveSettings(); resize(); };
   $('sShadow').checked = settings.shadows;
   $('sShadow').onchange = () => { settings.shadows = $('sShadow').checked; renderer.shadowMap.enabled = settings.shadows; scene.traverse((o) => o.material && (o.material.needsUpdate = true)); saveSettings(); };
+  renderKeys();
   $('settingsM').classList.remove('hidden');
 }
+// Click an action, then press the key you want for it.
+let rebinding = null;
+function renderKeys() {
+  $('keyList').innerHTML = Object.keys(DEFAULT_KEYS).map((a) => `<div class="krow"><span>${KEY_LABELS[a]}</span><button class="btn kbtn ${rebinding === a ? 'gold' : ''}" data-k="${a}">${rebinding === a ? 'Press a key…' : keyName(settings.keys[a])}</button></div>`).join('')
+    + '<div class="note" style="margin-top:4px">Mouse: left click fire, right click aim / vehicle secondary weapon. Keys 4–9 recruit in 1v1.</div>';
+  $('keyList').querySelectorAll('[data-k]').forEach((b) => (b.onclick = () => { rebinding = b.dataset.k; renderKeys(); }));
+}
+addEventListener('keydown', (e) => {
+  if (!rebinding) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  if (e.code !== 'Escape') {
+    // Swap if another action already uses this key.
+    const other = Object.keys(settings.keys).find((a) => a !== rebinding && settings.keys[a] === e.code);
+    if (other) settings.keys[other] = settings.keys[rebinding];
+    settings.keys[rebinding] = e.code;
+    saveSettings();
+  }
+  rebinding = null; renderKeys();
+}, true);
+$('keysReset').onclick = () => { settings.keys = Object.assign({}, DEFAULT_KEYS); saveSettings(); renderKeys(); };
 $('sDone').onclick = () => {
   const n = $('sName').value.replace(/[^\w \-.]/g, '').trim().slice(0, 16);
   if (n) { profile.name = n; profile.named = true; saveProfile(); refreshLineup(partyState ? partyState.members.map(memberLabel) : null); }
@@ -2669,7 +2884,7 @@ $('leaveBtn').onclick = () => leaveMatch();
 
 // Party
 let partyState = null;
-const memberLabel = (m) => ({ name: m.name, level: m.level, primary: m.primary, leader: m.leader, me: socket && m.id === socket.id });
+const memberLabel = (m) => ({ name: m.name, level: m.level, primary: m.primary, cos: m.cos, leader: m.leader, me: socket && m.id === socket.id });
 function renderParty() {
   const el = $('party');
   if (!socket) { el.innerHTML = '<h3>PARTY</h3><div class="note">Start the server (npm start) to play online with friends.</div>'; return; }
@@ -2731,10 +2946,24 @@ function frame() {
       camera.lookAt(0, 0, 0);
       camera.fov = settings.fov; camera.updateProjectionMatrix();
     } else if (!G.alive) {
-      // Death cam: orbit above where you fell.
-      const a = (t - G.deadAt) * 0.4;
-      camera.position.set(P.x + Math.sin(a) * 6, P.y + 4.5, P.z + Math.cos(a) * 6);
-      camera.lookAt(P.x, P.y + 0.5, P.z);
+      // Killcam: follow the player who got you (in their vehicle if they're in one).
+      const k = G.killer && G.killer.id && G.killer.id !== G.myId ? G.views.get(G.killer.id) : null;
+      const kv = k && k.veh && G.vviews.get(k.veh);
+      const target = kv || (k && k.alive ? k : null);
+      if (target && t < G.killcamUntil) {
+        const back = kv ? 12 : 3.2, up = kv ? 5 : 1.4, yaw = kv ? kv.yaw : k.yaw;
+        const want = new THREE.Vector3(target.x + Math.sin(yaw) * back, target.y + (kv ? 1 : 1.6) + up, target.z + Math.cos(yaw) * back);
+        camera.position.lerp(want, Math.min(1, dt * 6));
+        camera.lookAt(target.x - Math.sin(yaw) * 8, target.y + 1.2, target.z - Math.cos(yaw) * 8);
+        $('killcam').classList.remove('hidden');
+        $('killcam').innerHTML = `KILLCAM · <span class="t${teamOf(G.killer.id)}">${esc(nameOf(G.killer.id))}</span>`;
+      } else {
+        // Otherwise orbit above where you fell.
+        $('killcam').classList.add('hidden');
+        const a = (t - G.deadAt) * 0.4;
+        camera.position.set(P.x + Math.sin(a) * 6, P.y + 4.5, P.z + Math.cos(a) * 6);
+        camera.lookAt(P.x, P.y + 0.5, P.z);
+      }
       camera.fov = settings.fov; camera.updateProjectionMatrix();
     }
     renderer.render(scene, camera);

@@ -43,8 +43,13 @@
     ghost:    { name: 'Ghost SR',       cls: 'Sniper', role: 'sniper', price: 2500, dmg: 72,  rate: 0.42, auto: false, mag: 10, reload: 2.4, spread: 0.004,  range: 200, zoom: 4, recoil: 0.04, sound: 'dmr', scope: true, hipPenalty: 2, silent: true },
     hunter:   { name: 'Hunter .338',    cls: 'Sniper', role: 'sniper', price: 4200, dmg: 135, rate: 1.1,  auto: false, mag: 6,  reload: 3.0, spread: 0.002,  range: 300, zoom: 6, recoil: 0.09, sound: 'sniper', scope: true, hipPenalty: 3 },
     longshot: { name: 'Longshot X-12',  cls: 'Sniper', role: 'sniper', price: 9000, dmg: 175, rate: 1.8,  auto: false, mag: 3,  reload: 3.6, spread: 0.0015, range: 450, zoom: 9, recoil: 0.12, sound: 'sniper', scope: true, hipPenalty: 3, av: 1.2, fast: 0.85 },
+    // Grenadier hand grenade: thrown in an arc, unlimited, short cooldown.
+    grenade: { name: 'Frag Grenade', hidden: true, thrown: true, dmg: 115, splash: 5, rate: 1.2, mag: 1, projectile: 24, grav: 16, av: 0.6, sound: 'gl', range: 60 },
     // Vehicle weapons (not sold in the shop).
-    flak:    { name: 'Flak Cannon', hidden: true, dmg: 40, rate: 0.16, auto: true, mag: 999, spread: 0.012, range: 300, sound: 'flak', av: 1, prox: 4.5 },
+    flak:    { name: 'Flak Cannon', hidden: true, dmg: 60, rate: 0.14, auto: true, mag: 999, spread: 0.01, range: 320, sound: 'flak', av: 1, prox: 7 },
+    tdcannon: { name: 'Long Cannon', hidden: true, dmg: 200, splash: 2.5, rate: 3, mag: 1, projectile: 140, av: 1.5, sound: 'cannon', range: 300 },
+    gattling: { name: 'Avenger Cannon', hidden: true, dmg: 22, rate: 0.05, auto: true, mag: 999, spread: 0.02, range: 150, sound: 'lmg', av: 0.8 },
+    lbomb:   { name: 'Light Bomb', hidden: true, vel: true, dmg: 150, splash: 5.5, rate: 0.9, mag: 1, projectile: 1, grav: 22, av: 1.1, sound: 'bomb', range: 0 },
     vcannon: { name: 'Tank Cannon', hidden: true, dmg: 150, splash: 3, rate: 2.6, mag: 1, projectile: 95, av: 1.2, sound: 'cannon', range: 250 },
     lcannon: { name: 'Light Cannon', hidden: true, dmg: 100, splash: 2.5, rate: 1.4, mag: 1, projectile: 110, av: 1.2, sound: 'cannon', range: 220 },
     hcannon: { name: 'Heavy Cannon', hidden: true, dmg: 230, splash: 4, rate: 3.6, mag: 1, projectile: 85, av: 1.3, sound: 'cannon', range: 260 },
@@ -57,7 +62,7 @@
   };
   const WEAPON_IDS = Object.keys(WEAPONS);
   const PRIMARIES = WEAPON_IDS.filter((w) => !WEAPONS[w].hidden && WEAPONS[w].slot !== 'secondary' && !WEAPONS[w].role);
-  const SNIPER_GUNS = WEAPON_IDS.filter((w) => WEAPONS[w].role === 'sniper');
+  const SNIPER_GUNS = WEAPON_IDS.filter((w) => WEAPONS[w].role === 'sniper' || (!WEAPONS[w].hidden && WEAPONS[w].cls === 'Sniper'));
   const SECONDARIES = WEAPON_IDS.filter((w) => WEAPONS[w].slot === 'secondary');
 
   // ---------- Vehicles ----------
@@ -68,12 +73,50 @@
     htank:  { kind: 'tank',  name: 'Mammoth Heavy Tank', price: 6000, hp: 2400, speed: 5.5, turn: 0.85, radius: 2.5, scale: 1.22, respawn: 30, main: 'hcannon', alt: 'vmg', desc: 'Slow fortress with a huge cannon and the thickest armor.' },
     plane:  { kind: 'plane', name: 'Fighter-Bomber',     price: 0,    hp: 520,  minSpeed: 24, maxSpeed: 55, radius: 3.4, respawn: 40, main: 'pmg', alt: 'bomb', ceiling: 110, desc: 'Wing guns plus one bomb at a time.' },
     jet:    { kind: 'plane', name: 'Falcon Interceptor', price: 4000, hp: 420,  minSpeed: 32, maxSpeed: 72, radius: 3.2, respawn: 40, main: 'jmg', alt: 'procket', ceiling: 120, desc: 'Very fast. Heavy cannon pods and air-to-ground rockets.' },
-    flak:   { kind: 'aa',    name: 'Flak Cannon',        price: 0,    hp: 900,  radius: 1.8, scale: 1, respawn: 45, main: 'flak', alt: 'flak', desc: 'Fixed anti-aircraft gun. Shells burst near planes.' },
+    td:     { kind: 'tank',  name: 'Scorpion Tank Destroyer', price: 4500, hp: 1100, speed: 10, turn: 1.5, radius: 2, scale: 0.95, respawn: 30, main: 'tdcannon', alt: 'vmg', desc: 'Long-range cannon that cracks armor. Lighter hull.' },
+    aatank: { kind: 'tank',  name: 'Hornet AA Tank',     price: 5000, hp: 1200, speed: 9, turn: 1.4, radius: 2.1, scale: 1, respawn: 30, main: 'flak', alt: 'vmg', desc: 'Mobile flak: a tank whose twin guns shred aircraft.' },
+    hawk:   { kind: 'plane', name: 'Hawk Trainer',       price: 1500, hp: 380, minSpeed: 22, maxSpeed: 60, radius: 3, respawn: 40, main: 'pmg', alt: 'lbomb', ceiling: 110, desc: 'Cheap, nimble and fast. Light bombs reload quickly.' },
+    warthog: { kind: 'plane', name: 'Warthog Gunship',   price: 5500, hp: 900, minSpeed: 24, maxSpeed: 46, radius: 4, respawn: 40, main: 'gattling', alt: 'procket', ceiling: 100, desc: 'Armored ground-attack plane with a huge cannon and rockets.' },
+    flak:   { kind: 'aa',    name: 'Flak Cannon',        price: 0,    hp: 1400,  radius: 1.8, scale: 1, respawn: 45, main: 'flak', alt: 'flak', desc: 'Fixed anti-aircraft gun. Shells burst near planes.' },
     bomber: { kind: 'plane', name: 'Thunderbolt Bomber', price: 7000, hp: 1100, minSpeed: 20, maxSpeed: 40, radius: 4.2, respawn: 40, main: 'pmg', alt: 'salvo', ceiling: 100, desc: 'Slow and tough. Drops a salvo of three bombs.' },
   };
   const kindOf = (v) => VEHICLES[v.type].kind;
   const PERSONAL_COOLDOWN = 45;
   const VEH_IDS = Object.keys(VEHICLES);
+
+  // ---------- Cosmetics ----------
+  // Bought with coins in the Shop. Everyone in the match sees them.
+  const COSMETICS = {
+    hat: {
+      helmet: { name: 'Combat Helmet', price: 0 }, beret: { name: 'Beret', price: 400 }, cap: { name: 'Field Cap', price: 300 },
+      bandana: { name: 'Bandana', price: 500 }, cowboy: { name: 'Cowboy Hat', price: 1200 }, tophat: { name: 'Top Hat', price: 2000 },
+      viking: { name: 'Viking Helmet', price: 2500 }, crown: { name: 'Golden Crown', price: 6000 },
+    },
+    face: {
+      none: { name: 'Clean', price: 0 }, paint: { name: 'War Paint', price: 300 }, shades: { name: 'Sunglasses', price: 500 },
+      mustache: { name: 'Mustache', price: 600 }, beard: { name: 'Beard', price: 900 }, gasmask: { name: 'Gas Mask', price: 1500 },
+      skull: { name: 'Skull Mask', price: 2500 }, eyepatch: { name: 'Eyepatch', price: 800 },
+    },
+    camo: {
+      team: { name: 'Team Colors', price: 0 }, woodland: { name: 'Woodland', price: 800 }, desert: { name: 'Desert', price: 800 },
+      urban: { name: 'Urban', price: 1000 }, arctic: { name: 'Arctic', price: 1000 }, tiger: { name: 'Tiger Stripe', price: 2500 },
+      gold: { name: 'Gold Plated', price: 8000 },
+    },
+    gun: {
+      standard: { name: 'Factory', price: 0 }, olive: { name: 'Olive Drab', price: 300 }, sand: { name: 'Sand', price: 300 },
+      chrome: { name: 'Chrome', price: 2000 }, gold: { name: 'Gold', price: 5000 }, neon: { name: 'Neon', price: 3000 },
+    },
+  };
+  const COS_SLOTS = Object.keys(COSMETICS);
+  function cleanCos(c) {
+    const out = {};
+    for (const slot of COS_SLOTS) out[slot] = c && COSMETICS[slot][c[slot]] ? c[slot] : Object.keys(COSMETICS[slot])[0];
+    return out;
+  }
+  function randomCos(rnd) {
+    const pick = (slot, chance) => { const ids = Object.keys(COSMETICS[slot]); return rnd() < chance ? ids[1 + ((rnd() * (ids.length - 1)) | 0)] : ids[0]; };
+    return { hat: pick('hat', 0.3), face: pick('face', 0.45), camo: 'team', gun: pick('gun', 0.2) };
+  }
 
   // ---------- Roles ----------
   // Picked on the deploy screen. Only Drivers drive tanks and only Pilots fly planes.
@@ -83,6 +126,7 @@
     medic:   { name: 'Medic',   icon: '✚', hp: 100, desc: 'Heals nearby teammates. Your own health comes back faster.' },
     driver:  { name: 'Driver',  icon: '▣', hp: 100, desc: 'Can drive tanks. Your tank takes 20% less damage and repairs itself.' },
     pilot:   { name: 'Pilot',   icon: '✈', hp: 100, desc: 'Can fly planes. Your plane has 25% more armor and faster bombs.' },
+    grenadier: { name: 'Grenadier', icon: '◉', hp: 100, desc: 'Unlimited hand grenades (F) plus your gun and a pistol.' },
     flak:    { name: 'Flak Gunner', icon: '✷', hp: 100, desc: 'Mans flak cannons near your HQ and outposts to shoot down enemy planes.' },
   };
   const ROLE_IDS = Object.keys(ROLES);
@@ -117,7 +161,7 @@
         [-45, -8, 6, 3.5, 2.4, 'wreck'], [-75, -45, 3, 3, 1, 'rubble'], [-20, -40, 7, 4, 1.4, 'pwreck'],
       ],
       center: [[0, -14, 6, 4, 2.4, 'wreck'], [0, -4, 2, 2, 1.4, 'hay'], [0, -44, 7, 4, 1.4, 'pwreck'], [8, -22, 3, 3, 1, 'rubble']],
-      pads: [['tank', -91, -31], ['tank', -91, 31]],
+      pads: [['tank', -91, -31], ['tank', -91, 31], ['tank', -78, -46], ['tank', -78, 46]],
     },
     desert: {
       // Wide open sand: no cover at all.
@@ -125,7 +169,7 @@
       lanes: [-38, 0, 38], laneXs: [-100, -75, -50, -25, 0, 25, 50, 75, 100],
       quarter: [],
       center: [],
-      pads: [['tank', -112, -33], ['tank', -112, 33]],
+      pads: [['tank', -112, -33], ['tank', -112, 33], ['tank', -112, -50], ['tank', -112, 50]],
     },
     town: {
       name: 'Mountain Pass', theme: 'snow', hx: 90, hz: 60, flagX: 68, spawn: [76, 86, 22],
@@ -136,7 +180,7 @@
         [-75, -12, 2, 8, 1.1, 'sandbag'], [-40, -38, 6, 3.5, 2.4, 'wreck'], [-62, -36, 7, 4, 1.4, 'pwreck'], [-70, -24, 3, 3, 1, 'rubble'],
       ],
       center: [[0, -14, 10, 8, 12, 'cliff'], [0, -48, 16, 10, 20, 'cliff'], [0, -5, 2, 2, 1, 'rubble'], [-6, -26, 3, 2.5, 1.8, 'boulder']],
-      pads: [['tank', -84, -29], ['tank', -84, 29]],
+      pads: [['tank', -84, -29], ['tank', -84, 29], ['tank', -70, -42], ['tank', -70, 42]],
     },
   };
 
@@ -202,6 +246,8 @@
       ...d.pads.filter(([type]) => type === 'tank').map(([type, x, z]) => ({ type, x: t ? -x : x, z, yaw: t ? Math.PI / 2 : -Math.PI / 2 })),
       { type: 'plane', x: air[t].x, z: air[t].z0 + 6, yaw: Math.PI, air: true },
       { type: 'plane', x: air[t].x + (t ? 1 : -1) * 14, z: air[t].z0 + 6, yaw: Math.PI, air: true },
+      { type: 'plane', x: air[t].x, z: air[t].z0 + 24, yaw: Math.PI, air: true },
+      { type: 'plane', x: air[t].x + (t ? 1 : -1) * 14, z: air[t].z0 + 24, yaw: Math.PI, air: true },
     ]);
     const compiled = Object.assign({}, d, { id, boxes, base: [{ x: -d.flagX, z: 0 }, { x: d.flagX, z: 0 }], pads, air, trenches });
     // Forward outposts: two spawn points per team, halfway to the middle on the outer lanes.
@@ -410,7 +456,8 @@
       const name = opts.name || (opts.recruited ? 'Pvt. ' : '') + this.botName();
       return this.makeEnt(team, {
         bot: true, name, primary: gun, weapon: gun, skill,
-        kit: gun === 'sniper' || gun === 'dmr' || gun === 'scout' ? 'sniper' : this.rnd() < 0.3 ? 'medic' : 'assault', commander: !!opts.commander, recruited: !!opts.recruited,
+        kit: gun === 'sniper' || gun === 'dmr' || gun === 'scout' ? 'sniper' : this.rnd() < 0.25 ? 'medic' : this.rnd() < 0.3 ? 'grenadier' : 'assault',
+        cos: randomCos(this.rnd), nadeT: 0, commander: !!opts.commander, recruited: !!opts.recruited,
         role: this.rnd() < 0.68 ? 'attack' : 'defend', lane: (this.rnd() * 3) | 0,
         scanT: 0, target: null, reactT: 0, nextFire: 0, mag: WEAPONS[gun].mag, reloadT: 0,
         strafeDir: 1, strafeT: 0, goal: null, goalT: 0, stuckT: 0, lastPos: null, unstuckT: 0, unstuckDir: 0,
@@ -446,12 +493,12 @@
       return opts[0];
     }
 
-    addHuman(cid, name, team, primary, party, secondary) {
+    addHuman(cid, name, team, primary, party, secondary, cos) {
       const bot = this.replaceable(team)[0];
       if (!bot) return null;
       this.removeEnt(bot);
       const gun = PRIMARIES.includes(primary) ? primary : 'carbine';
-      const e = this.makeEnt(team, { cid, name: String(name || 'Soldier').slice(0, 16), primary: gun, basePrimary: gun, weapon: gun, secondary: SECONDARIES.includes(secondary) ? secondary : 'pistol', party: party || null, commander: this.mode === 'duel', vehReadyT: 0 });
+      const e = this.makeEnt(team, { cid, name: String(name || 'Soldier').slice(0, 16), primary: gun, basePrimary: gun, weapon: gun, secondary: SECONDARIES.includes(secondary) ? secondary : 'pistol', baseSecondary: SECONDARIES.includes(secondary) ? secondary : 'pistol', cos: cleanCos(cos), party: party || null, commander: this.mode === 'duel', vehReadyT: 0 });
       e.alive = false; e.hp = 0; e.waitDeploy = true; e.respawnT = 0;
       this.sendTo(cid, 'deploy', { vehIn: 0 });
       return e;
@@ -505,7 +552,7 @@
     enterVehicle(cid, vid) {
       const e = this.byCid(cid), v = this.vehById(vid);
       if (!e || !e.alive || e.veh || !v || !v.alive || v.team !== e.team) return;
-      if (e.kit !== roleFor(kindOf(v))) return this.sendTo(cid, 'note', `Only the ${ROLES[roleFor(kindOf(v))].name} role can use that`);
+      if (kindOf(v) !== 'aa' && e.kit !== roleFor(kindOf(v))) return this.sendTo(cid, 'note', `Only the ${ROLES[roleFor(kindOf(v))].name} role can use that`);
       if (Math.hypot(v.x - e.x, v.z - e.z) > (kindOf(v) === 'plane' ? 7 : 5.5) || Math.abs(v.y - e.y) > 4) return;
       if (v.driver) {
         const d = this.byId(v.driver);
@@ -544,7 +591,8 @@
       const wid = m.w, w = WEAPONS[wid];
       if (!w) return;
       const v = e.veh && this.vehById(e.veh);
-      if (v) {
+      if (wid === 'grenade') { if (e.kit !== 'grenadier' || v) return; }
+      else if (v) {
         const V = VEHICLES[v.type];
         if (wid !== V.main && wid !== V.alt) return;
       } else if (wid !== e.secondary && wid !== e.primary) return;
@@ -602,6 +650,7 @@
 
     damageVehicle(v, amt, src, wid) {
       if (!v.alive || this.over) return;
+      if (kindOf(v) === 'aa' && src && src.bot) return; // bots can't hurt flak cannons (or whoever is manning them)
       const w = WEAPONS[wid] || {};
       let k = w.av === undefined ? 0.12 : w.av;
       if (w.av === undefined && kindOf(v) === 'plane') k *= 3;
@@ -682,6 +731,7 @@
       e.waitDeploy = false;
       if (ROLES[kit]) e.kit = kit;
       e.primary = e.kit === 'sniper' ? (SNIPER_GUNS.includes(gun) ? gun : 'srecruit') : e.basePrimary;
+      e.secondary = e.kit === 'grenadier' ? 'pistol' : e.baseSecondary; // grenadiers carry a pistol
       e.weapon = e.primary;
       this.respawn(e);
       let V = VEHICLES[vtype];
@@ -734,23 +784,29 @@
     // Bot on a flak gun: track the nearest enemy plane, lead it, and fire bursts.
     botFlak(b, v, dt) {
       b.x = v.x; b.y = 0; b.z = v.z; b.moving = false;
-      b.scanT -= dt;
-      if (b.scanT <= 0) {
-        b.scanT = 0.6; b.target = null;
-        let bd = 260;
-        for (const o of this.vehicles) {
-          if (!o.alive || o.team === v.team || kindOf(o) !== 'plane' || o.y < 3) continue;
-          const d = Math.hypot(o.x - v.x, o.y - v.y, o.z - v.z);
-          if (d < bd && this.los(b, o)) { bd = d; b.target = o; }
-        }
+      this.aaAim(b, v, dt);
+    }
+
+    aaAim(b, v, dt) {
+      b.aaScan = (b.aaScan || 0) - dt;
+      if (b.aaScan > 0) return this.aaFire(b, v, dt);
+      b.aaScan = 0.6;
+      b.aaT = null;
+      let bd = 260;
+      for (const o of this.vehicles) {
+        if (!o.alive || o.team === v.team || kindOf(o) !== 'plane' || o.y < 3) continue;
+        const d = Math.hypot(o.x - v.x, o.y - v.y, o.z - v.z);
+        if (d < bd && this.los(b, o)) { bd = d; b.aaT = o; }
       }
-      const t = b.target;
+      this.aaFire(b, v, dt);
+    }
+
+    aaFire(b, v, dt) {
+      const t = b.aaT;
       if (!t || !t.alive) { v.tp += (0.6 - v.tp) * dt; return; }
-      const lead = Math.hypot(t.x - v.x, t.z - v.z) / 280; // shell flight time
-      const tx = t.x - Math.sin(t.yaw) * t.speed * lead, tz = t.z - Math.cos(t.yaw) * t.speed * lead;
-      const want = Math.atan2(-(tx - v.x), -(tz - v.z));
+      const want = Math.atan2(-(t.x - v.x), -(t.z - v.z));
       v.tyaw += clamp(angDiff(v.tyaw, want), -1.4 * dt, 1.4 * dt);
-      v.tp += clamp(Math.atan2(t.y - 2, Math.hypot(tx - v.x, tz - v.z)) - v.tp, -dt, dt);
+      v.tp += clamp(Math.atan2(t.y - 2, Math.hypot(t.x - v.x, t.z - v.z)) - v.tp, -dt, dt);
       if (Math.abs(angDiff(v.tyaw, want)) < 0.1 && this.time >= v.nextMain) {
         v.nextMain = this.time + WEAPONS.flak.rate * 1.5;
         b.firedT = this.time;
@@ -936,7 +992,7 @@
       }
       const antiArmor = (WEAPONS[b.weapon].av || 0) >= 1 || b.veh;
       for (const v of this.vehicles) {
-        if (!v.alive || v.team === b.team || !v.driver) continue;
+        if (!v.alive || v.team === b.team || !v.driver || kindOf(v) === 'aa') continue; // flak cannons are off-limits to bots
         const k = kindOf(v), flat = Math.hypot(v.x - b.x, v.z - b.z);
         // Planes are only worth shooting at when they are low and close.
         const d = flat + (k === 'plane' ? v.y : 0);
@@ -1051,7 +1107,8 @@
           mz = fz * adv * Math.max(0, 1 - push * 0.5) + fx * b.strafeDir * strafe + gz * push;
           speed *= 0.8;
         }
-        if (this.time >= b.reactT && this.time >= b.nextFire && this.time >= b.reloadT && Math.hypot(d, t.y - b.y) <= w.range * 1.3) this.botFire(b, t, d);
+        if (b.kit === 'grenadier' && !t.isVeh && d > 6 && d < 28 && this.time >= b.nadeT && this.time >= b.reactT) this.botGrenade(b, t, d);
+        else if (this.time >= b.reactT && this.time >= b.nextFire && this.time >= b.reloadT && Math.hypot(d, t.y - b.y) <= w.range * 1.3) this.botFire(b, t, d);
       } else if (gl > 0.01) {
         b.yaw = Math.atan2(-mx, -mz);
         b.pitch *= 0.9;
@@ -1078,6 +1135,17 @@
       const gh = groundHeight(M, b.x, b.z, b.y, PHYS.radius * 0.9);
       b.y = b.y > gh + 0.1 ? Math.max(gh, b.y - PHYS.chute * dt) : gh;
       this.checkStuck(b, dt);
+    }
+
+    botGrenade(b, t, d) {
+      b.nadeT = this.time + 4 + this.rnd() * 3;
+      const o = [b.x, b.y + PHYS.eye, b.z], sp = WEAPONS.grenade.projectile, T = d / (sp * 0.9);
+      // Aim high enough that gravity brings it down on the target, with some error.
+      const err = (1 - b.skill) * 3;
+      const dx = t.x + (this.rnd() - 0.5) * err - o[0], dz = t.z + (this.rnd() - 0.5) * err - o[2];
+      const dy = t.y + 0.5 - o[1] + 0.5 * WEAPONS.grenade.grav * T * T;
+      this.spawnProjectile(b, 'grenade', o, [dx, dy, dz]);
+      b.firedT = this.time;
     }
 
     checkStuck(b, dt) {
@@ -1140,6 +1208,7 @@
       const p = { x: v.x, y: 0, z: v.z }; collide(M, p, V.radius); v.x = p.x; v.z = p.z;
       b.x = v.x; b.y = v.y; b.z = v.z; b.moving = v.speed > 0.5;
       this.checkStuck(b, dt);
+      if (V.main === 'flak') { this.aaAim(b, v, dt); return; }
       if (t) {
         const dx = t.x - v.x, dz = t.z - v.z, d = Math.hypot(dx, dz) || 1;
         v.tyaw += clamp(angDiff(v.tyaw, Math.atan2(-dx, -dz)), -1.5 * dt, 1.5 * dt);
@@ -1175,7 +1244,7 @@
             if (d < bd) { bd = d; best = e; }
           }
           for (const o of this.vehicles) {
-            if (!o.alive || o.team === b.team || kindOf(o) === 'plane') continue;
+            if (!o.alive || o.team === b.team || kindOf(o) === 'plane' || kindOf(o) === 'aa') continue;
             const d = Math.hypot(o.x - v.x, o.z - v.z) * 0.7;
             if (d < bd) { bd = d; best = o; }
           }
@@ -1329,7 +1398,7 @@
 
       if (this.rosterDirty) {
         this.rosterDirty = false;
-        this.broadcast('roster', this.ents.map((e) => ({ id: e.id, name: e.name, team: e.team, bot: !!e.bot, p: e.party || null, c: e.commander ? 1 : 0, r: e.recruited ? 1 : 0 })));
+        this.broadcast('roster', this.ents.map((e) => ({ id: e.id, name: e.name, team: e.team, bot: !!e.bot, p: e.party || null, c: e.commander ? 1 : 0, r: e.recruited ? 1 : 0, cos: e.cos || null })));
       }
       const snap = {
         t: r2(this.time), tl: Math.ceil(this.timeLeft()), sc: this.score,
@@ -1366,7 +1435,7 @@
   function levelFor(xp) { return Math.floor(Math.sqrt(xp / 120)) + 1; }
 
   return {
-    TEAM_SIZE, TICK, PHYS, HEADSHOT, MODES, SNIPER_GUNS, MAP_SCALE, ROLES, ROLE_IDS, roleFor, PERSONAL_COOLDOWN, kindOf, WEAPONS, WEAPON_IDS, PRIMARIES, SECONDARIES, VEHICLES, VEH_IDS, RECRUITS, RECRUIT_IDS, MAX_RECRUITS, ORDERS,
+    TEAM_SIZE, TICK, PHYS, HEADSHOT, MODES, COSMETICS, COS_SLOTS, cleanCos, SNIPER_GUNS, MAP_SCALE, ROLES, ROLE_IDS, roleFor, PERSONAL_COOLDOWN, kindOf, WEAPONS, WEAPON_IDS, PRIMARIES, SECONDARIES, VEHICLES, VEH_IDS, RECRUITS, RECRUIT_IDS, MAX_RECRUITS, ORDERS,
     MAPS, MAP_IDS,
     clamp, blocked, groundHeight, collide, solidAt, raycastWorld, rayPlayer, rayVehicle, dirFrom, randomSpawn, levelFor, angDiff,
     Match,

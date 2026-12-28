@@ -34,12 +34,13 @@ Picked on the deploy screen before every life.
 | Medic | Heals nearby teammates (8 HP/s within 6 m); your own health starts coming back after 2.5 s instead of 5 s |
 | Driver | The only role that can drive tanks. Your tank takes 20% less damage and repairs itself when not under fire |
 | Pilot | The only role that can fly planes. Your own plane has 25% more armor, and bombs and rockets reload 30% faster |
-| Flak Gunner | Deploys straight into a flak cannon (4 per team: 2 by the HQ, 1 behind each outpost). Shells burst near planes, so aim ahead of them. Flak can't hurt ground targets |
+| Grenadier | Unlimited hand grenades (`F`, or NADE on phones) with a 1.2 s cooldown, plus your normal gun and a pistol. Some bots play Grenadier too |
+| Flak Gunner | Deploys straight into a flak cannon (4 per team: 2 by the HQ, 1 behind each outpost). Anyone can also man one with `E`. Flak hits instantly and bursts near planes (7 m), so aim right at them. It can't hurt ground targets. Bots never target flak cannons, so you're safe from bots while manning one |
 
-The **Sniper** role uses its own rifles instead of your primary. Buy them in the Armory's **Sniper** tab: Recon Sniper (free), Ghost SR (2,500, silent, so it doesn't reveal you), Hunter .338 (4,200) and Longshot X-12 (9,000, 9× scope, hurts vehicles).
+The **Sniper** role automatically spawns with your sniper rifle (any Sniper-class gun, including the Longbow .50 and Goliath AMR from the Primary tab). Buy them in the Armory's **Sniper** tab: Recon Sniper (free), Ghost SR (2,500, silent, so it doesn't reveal you), Hunter .338 (4,200) and Longshot X-12 (9,000, 9× scope, hurts vehicles).
 
 ## Vehicles
-On the 15v15 maps, each base has **2 tanks and 1 fighter-bomber** on pads. They respawn 30–40 s after being destroyed. Bots drive and fly them when nobody else does. Bots fight armor too: rocket and grenade troops hunt tanks (especially player-driven ones), and riflemen shoot at tanks that get close. Shot-down planes catch fire, spiral down and explode where they crash, damaging enemies underneath (the kill counts for whoever shot it down). Walk up and press `E`; if a bot is driving, it hops out for you.
+On the 15v15 maps, each team has **4 tanks** at its base, **4 planes** at its air base and **4 flak cannons**. They respawn 30–40 s after being destroyed. Bots drive and fly them when nobody else does. Bots fight armor too: rocket and grenade troops hunt tanks (especially player-driven ones), and riflemen shoot at tanks that get close. Shot-down planes catch fire, spiral down and explode where they crash, damaging enemies underneath (the kill counts for whoever shot it down). Walk up and press `E`; if a bot is driving, it hops out for you.
 - **Tank** (1,400 HP): `W/S` drive, `A/D` turn, the mouse aims the turret, left click fires the cannon (splash), right click fires the coaxial machine gun.
 - **Fighter-bomber** (520 HP): starts on the air base runway, and take-off is automatic. **Throttle:** `W`/`S` (▲/▼ SPD on phones) set your speed, and it stays where you leave it. The mouse steers, `W/S` sets the throttle, left click fires the wing guns, and right click or `Space` drops a bomb. Press `E` to bail out with a parachute. Hitting the ground or a building wrecks the plane.
 - Rifles barely scratch armor. The **Thumper RPG**, tank cannons and bombs do real damage to vehicles.
@@ -81,9 +82,13 @@ Laid out like Rocket League's garage menu: big menu on the left (Play, Armory, F
 | Vehicle | Price | Notes |
 |---|---|---|
 | Battle Tank | free | All-round: 1,400 HP, cannon + machine gun |
+| Scorpion Tank Destroyer | 4,500 | Very long cannon that cracks armor, 1,100 HP |
+| Hornet AA Tank | 5,000 | Mobile flak: twin anti-air guns |
 | Jackal Light Tank | 3,000 | Fast (47 km/h), quick-firing light cannon, 850 HP |
 | Mammoth Heavy Tank | 6,000 | 2,400 HP, huge cannon, slow |
 | Fighter-Bomber | free | Wing guns + one bomb at a time |
+| Hawk Trainer | 1,500 | Cheap, nimble and fast, with light bombs |
+| Warthog Gunship | 5,500 | 900 HP, huge Avenger cannon + rockets |
 | Falcon Interceptor | 4,000 | Very fast, cannon pods, air-to-ground rockets |
 | Thunderbolt Bomber | 7,000 | 1,100 HP, drops a salvo of three bombs |
 
@@ -95,6 +100,20 @@ Each team has an air base behind its wall, with a runway, hangars and a control 
 
 ## Mobile
 Phones and tablets get lighter graphics by default (no shadows, normal resolution), which you can change in Settings. Green on-screen markers show friendly tanks and planes you can take, and red markers show enemy armor and aircraft. In a vehicle, the buttons switch to FIRE (main gun), ALT (hold for the machine gun, bombs or rockets) and EXIT. In a tank the stick drives and dragging aims. In a plane the stick flies (left/right turn, up/down climb/dive), dragging steers too, and throttle is automatic. Double-tap zoom, pinch zoom and the long-press magnifier are blocked on the game controls, so rapid taps on FIRE no longer zoom the page.
+
+## Shop (cosmetics)
+Spend coins on looks. Everyone in your matches sees them, and you can try items on before buying.
+- **Hats:** Combat Helmet (free), Field Cap, Beret, Bandana, Cowboy Hat, Top Hat, Viking Helmet, Golden Crown (6,000)
+- **Faces:** War Paint, Sunglasses, Mustache, Eyepatch, Beard, Gas Mask, Skull Mask
+- **Camo:** Woodland, Desert, Urban, Arctic, Tiger Stripe, Gold Plated (8,000). Your vest and armband always stay team-coloured so teams are easy to tell apart.
+- **Gun skins:** Olive Drab, Sand, Chrome, Neon, Gold
+
+Every soldier now has a face (eyes, eyebrows, nose, mouth), and bots wear random hats and faces.
+
+## In-match extras
+- **Team leaderboard:** the top 5 on your team (and your own place) are shown live on the right.
+- **Killcam:** when you're eliminated, the camera follows the player who got you for a few seconds.
+- **Podium:** the end screen shows 1st, 2nd and 3rd for the whole match; 1st is the **MVP**.
 
 ## Coins, quests and rewards
 Coins, XP, owned guns, quests and career stats are saved in the browser.
@@ -127,6 +146,8 @@ Coins, XP, owned guns, quests and career stats are saved in the browser.
   If you leave early, you keep what you'd earned so far.
 
 ## Controls
+Every key can be changed in **Settings → Controls** (click an action, then press a key). `Z` zooms: on foot it aims down sights; in tanks, flak and planes it zooms the view (ZOOM button on phones).
+
 `E` enter/exit vehicle · `WASD` move · `Shift` sprint · `C` duck (hold; duck while sprinting to slide) · `Space` jump · `Left click` fire · `Right click` aim · `R` reload · `1`/`2`/`Q`/scroll switch gun · `Tab` scoreboard · `Esc` pause.
 Phones and tablets get on-screen controls (move stick, drag to look, fire/aim/jump/duck/run/reload/swap).
 

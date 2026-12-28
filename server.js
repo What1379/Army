@@ -32,7 +32,7 @@ function sendParty(p) {
   if (!p) return;
   const members = p.members.map((id) => {
     const s = sock(id);
-    return { id, name: s ? s.data.name : '?', level: s ? s.data.level : 1, primary: s ? s.data.primary : 'carbine', leader: id === p.leader };
+    return { id, name: s ? s.data.name : '?', level: s ? s.data.level : 1, primary: s ? s.data.primary : 'carbine', cos: s ? s.data.cos : null, leader: id === p.leader };
   });
   const q = queue.find((q) => q.partyCode === p.code);
   for (const id of p.members) {
@@ -89,7 +89,7 @@ function joinMatch(entry, members, teams) {
     s.join(entry.room);
     s.data.match = entry.id;
     s.emit('joined', { mode: entry.mode, team, map: m.map.id });
-    const e = m.addHuman(id, s.data.name, team, s.data.primary, s.data.party, s.data.secondary);
+    const e = m.addHuman(id, s.data.name, team, s.data.primary, s.data.party, s.data.secondary, s.data.cos);
     s.emit('you', { id: e.id, team });
   });
   m.rosterDirty = true;
@@ -187,6 +187,7 @@ io.on('connection', (s) => {
     s.data.level = Math.max(1, Math.min(999, p.level | 0));
     s.data.primary = FL.PRIMARIES.includes(p.primary) ? p.primary : 'carbine';
     s.data.secondary = FL.SECONDARIES.includes(p.secondary) ? p.secondary : 'pistol';
+    s.data.cos = FL.cleanCos(p.cos);
     sendParty(partyOf(s));
   });
 
