@@ -12,9 +12,9 @@
   const HEADSHOT = 1.8;
 
   const MODES = {
-    ctf: { name: 'Capture the Flag', short: 'CTF', time: 600, capsToWin: 3, respawn: 5, desc: 'Steal the enemy flag and bring it home. First to 3 captures.' },
-    warzone: { name: 'Warzone', short: 'WARZONE', time: 540, killsToWin: 220, respawn: 3, desc: 'Charge the enemy lines. First team to 220 eliminations.' },
-    duel: { name: '1v1 Commander', short: '1V1', time: 600, killsToWin: 5, respawn: 4, desc: 'Recruit bots, tanks and planes. First to eliminate the enemy commander 5 times.' },
+    ctf: { name: 'Capture the Flag', short: 'CTF', time: 300, capsToWin: 3, respawn: 5, desc: 'Steal the enemy flag and bring it home. First to 3 captures.' },
+    warzone: { name: 'Warzone', short: 'WARZONE', time: 300, killsToWin: 180, respawn: 3, desc: 'Charge the enemy lines. First team to 180 eliminations.' },
+    duel: { name: '1v1 Commander', short: '1V1', time: 300, killsToWin: 5, respawn: 4, desc: 'Recruit bots, tanks and planes. First to eliminate the enemy commander 5 times.' },
   };
 
   // ---------- Guns ----------
@@ -315,6 +315,8 @@
   const MAPS = {};
   for (const id of Object.keys(MAP_DEFS)) MAPS[id] = compileMap(id);
   const MAP_IDS = Object.keys(MAPS);
+  // Normal (land) maps. Ocean Front, with its ships, is only played when someone picks it.
+  const LAND_MAP_IDS = MAP_IDS.filter((id) => !MAPS[id].water);
 
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
@@ -454,7 +456,7 @@
       this.mode = opts.mode in MODES ? opts.mode : 'ctf';
       this.cfg = MODES[this.mode];
       this.rnd = opts.rnd || Math.random;
-      this.map = MAPS[opts.map] || MAPS[MAP_IDS[(this.rnd() * MAP_IDS.length) | 0]];
+      this.map = MAPS[opts.map] || MAPS[LAND_MAP_IDS[(this.rnd() * LAND_MAP_IDS.length) | 0]];
       this.broadcast = opts.broadcast;
       this.sendTo = opts.send;
       this.ents = [];
@@ -1549,7 +1551,7 @@
 
   return {
     TEAM_SIZE, TICK, PHYS, HEADSHOT, MODES, COSMETICS, COS_SLOTS, cleanCos, SNIPER_GUNS, MAP_SCALE, ROLES, ROLE_IDS, roleFor, PERSONAL_COOLDOWN, kindOf, WEAPONS, WEAPON_IDS, PRIMARIES, SECONDARIES, VEHICLES, VEH_IDS, RECRUITS, RECRUIT_IDS, MAX_RECRUITS, ORDERS,
-    MAPS, MAP_IDS,
+    MAPS, MAP_IDS, LAND_MAP_IDS,
     clamp, blocked, groundHeight, collide, inWater, clampShip, solidAt, raycastWorld, rayPlayer, rayVehicle, dirFrom, randomSpawn, levelFor, angDiff,
     Match,
   };

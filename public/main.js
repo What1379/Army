@@ -3074,7 +3074,10 @@ document.querySelectorAll('#playNav [data-mode]').forEach((b) => (b.onclick = ()
 document.querySelectorAll('#playNav [data-train]').forEach((b) => (b.onclick = () => { Snd.ui(); startTraining(b.dataset.train); }));
 function renderMapPick() {
   const el = $('mapPick');
-  el.innerHTML = 'MAP:' + ['any', ...FL.MAP_IDS].map((id) => `<button data-map="${id}" class="${profile.mapPref === id ? 'sel' : ''}">${id === 'any' ? 'ANY' : FL.MAPS[id].name.toUpperCase()}</button>`).join('');
+  const btn = (id, label) => `<button data-map="${id}" class="${profile.mapPref === id ? 'sel' : ''}">${label}</button>`;
+  // Land maps first; the ocean map (ships) is a separate, deliberate choice.
+  el.innerHTML = 'MAP:' + btn('any', 'ANY LAND MAP') + FL.LAND_MAP_IDS.map((id) => btn(id, FL.MAPS[id].name.toUpperCase())).join('')
+    + '<span class="oceanSep">OR</span>' + FL.MAP_IDS.filter((id) => FL.MAPS[id].water).map((id) => btn(id, '⛴ ' + FL.MAPS[id].name.toUpperCase() + ' (SHIPS)')).join('');
   el.querySelectorAll('[data-map]').forEach((b) => (b.onclick = () => { Snd.ui(); profile.mapPref = b.dataset.map; saveProfile(); renderMapPick(); }));
 }
 renderMapPick();

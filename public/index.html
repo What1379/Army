@@ -57,6 +57,7 @@
   .mapPick, .trainRow { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 16px 4px 40px; align-items: center; font-size: 13px; color: var(--dim); }
   .mapPick button, .trainRow button { background: rgba(10,18,34,.85); border: 1px solid var(--line); border-radius: 5px; padding: 5px 10px; font-weight: 700; color: #dfe8f7; transform: skewX(-12deg); }
   .mapPick button.sel { background: var(--blue2); border-color: #fff; }
+  .mapPick .oceanSep { color: var(--dim); font-size: 11px; margin: 0 2px; }
   .mapPick button:hover, .trainRow button:hover { background: var(--blue2); }
   .modeCard { padding: 12px 26px 12px 40px !important; }
   .modeCard .tag { font-family: Rajdhani; font-style: normal; font-size: 12px; background: var(--gold); color: #1a1200; padding: 1px 6px; border-radius: 3px; margin-left: 8px; vertical-align: middle; letter-spacing: 0; }
@@ -364,8 +365,8 @@
   </div>
 
   <div class="nav hidden" id="playNav">
-    <button class="modeCard" data-mode="ctf"><span>CAPTURE THE FLAG<span class="tag">25 v 25</span><small>Steal the enemy flag and bring it home. First to 3.</small></span></button>
-    <button class="modeCard" data-mode="warzone"><span>WARZONE<span class="tag">25 v 25</span><small>Charge the enemy lines. First team to 220 eliminations.</small></span></button>
+    <button class="modeCard" data-mode="ctf"><span>CAPTURE THE FLAG<span class="tag">25 v 25</span><small>Steal the enemy flag and bring it home. First to 3 · 5 min.</small></span></button>
+    <button class="modeCard" data-mode="warzone"><span>WARZONE<span class="tag">25 v 25</span><small>Charge the enemy lines. First team to 180 eliminations · 5 min.</small></span></button>
     <button class="modeCard" data-mode="duel"><span>1 V 1 COMMANDER<span class="tag">RECRUIT BOTS</span><small>Duel a player, or an AI commander if nobody's searching. Recruit soldiers, tanks and bombers.</small></span></button>
     <div class="mapPick" id="mapPick"></div>
     <div class="trainRow"><span>TRAINING (offline):</span><button data-train="ctf">CTF</button><button data-train="warzone">WARZONE</button><button data-train="duel">1V1</button></div>

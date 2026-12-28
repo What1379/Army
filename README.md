@@ -3,8 +3,8 @@
 A browser-based first-person army shooter. Team up with friends in a party, queue for **Capture the Flag** or **Warzone**, and fight in 25 v 25 battles. Empty slots are always filled by bots, so a match starts even when nobody else is searching. Earn coins every match and spend them in the **Armory** on better guns.
 
 ## Modes
-- **Capture the Flag:** grab the enemy flag by running over it and bring it to your own flag. Your flag has to be at home to score. Touch your dropped flag to return it; otherwise it returns on its own after 20 seconds. First to 3 captures, or the most captures after 10 minutes.
-- **Warzone:** an all-out charge. Every elimination scores a point. First team to 220, or the most after 9 minutes.
+- **Capture the Flag:** grab the enemy flag by running over it and bring it to your own flag. Your flag has to be at home to score. Touch your dropped flag to return it; otherwise it returns on its own after 20 seconds. First to 3 captures, or the most captures after 5 minutes.
+- **Warzone:** an all-out charge. Every elimination scores a point. First team to 180, or the most after 5 minutes.
 - **1v1 Commander:** duel another player, or an AI commander if nobody else is searching (within about 6 seconds). Command points build up over time and from kills (40 each, 150 for the enemy commander, 120 for a vehicle). Spend them to recruit:
 
   | Key | Recruit | Cost |
@@ -16,11 +16,11 @@ A browser-based first-person army shooter. Team up with friends in a party, queu
   | 8 | Tank + crew | 650 |
   | 9 | Bomber + pilot | 850 |
 
-  Up to 12 recruits; they don't respawn. `G` cycles orders: **Follow** you, **Attack**, or **Defend** the base. Commanders wear heavy armor (half damage). Eliminate the enemy commander 5 times to win. A party of two queuing 1v1 duels each other.
+  Up to 12 recruits; they don't respawn. `G` cycles orders: **Follow** you, **Attack**, or **Defend** the base. Commanders wear heavy armor (half damage). Eliminate the enemy commander 5 times to win (or lead after 5 minutes). A party of two queuing 1v1 duels each other.
 - **Training:** any mode offline against bots. No server needed.
 
 ## Maps
-Pick one in the Play menu, or **Any** for a random map. All maps are big (280–350 m across): bots also spawn at the forward outposts, and each team has a **trench line** in front of its outposts. Stand to shoot over the berm, crouch to hide, and use the gaps at each lane to cross.
+Pick one in the Play menu, or **Any land map** for a random land map. Ships only appear on **Ocean Front**, which you have to pick on purpose; *Any* never sends you there. All maps are big (280–350 m across): bots also spawn at the forward outposts, and each team has a **trench line** in front of its outposts. Stand to shoot over the berm, crouch to hide, and use the gaps at each lane to cross.
 - **Green Farm:** farmland with red barns, a silo, hay bales, fences and crop fields. Burned-out tanks, a crashed plane and rubble are scattered around as cover.
 - **Desert Flats:** a huge, completely flat desert with no cover at all. Tanks, planes and snipers rule here.
 - **Ocean Front:** two coasts with open ocean between them. Soldiers and tanks cross on two causeways while **warships** fight in the water: Patrol Boats, Destroyers, Battleships and Aircraft Carriers. Ships fire shells at each other and at the coast, and the bigger ones carry flak. Drivers can sail ships (pick one on the deploy screen; they launch from your side of the sea), and Pilots can **launch planes off your team's carrier**. Buy ships in the Armory's **Ships** tab.
