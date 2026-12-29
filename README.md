@@ -41,7 +41,7 @@ Picked on the deploy screen before every life.
 | Grenadier | Unlimited hand grenades (`F`, or NADE on phones) with a 1.2 s cooldown, plus your normal gun and a pistol. Some bots play Grenadier too |
 | Flak Gunner | Deploys straight into a flak cannon (4 per team: 2 by the HQ, 1 behind each outpost). Anyone can also man one with `E`. Flak hits instantly and bursts near planes (7 m), so aim right at them. It can't hurt ground targets. Bots never target flak cannons, so you're safe from bots while manning one |
 
-The **Sniper** role automatically spawns with your sniper rifle (any Sniper-class gun, including the Longbow .50 and Goliath AMR from the Primary tab). Buy them in the Armory's **Sniper** tab: Recon Sniper (free), Ghost SR (2,500, silent, so it doesn't reveal you), Hunter .338 (4,200) and Longshot X-12 (9,000, 9× scope, hurts vehicles).
+The **Sniper** role automatically spawns with your sniper rifle (any Sniper-class gun, including the Longbow .50 and Goliath AMR from the Primary tab). Buy them in the Armory's **Sniper** tab: Recon Sniper (free), Ghost SR (2,500, silent, so it doesn't reveal you), Hunter .338 (4,200), Vulture Semi-Auto (6,000, 8-round semi-auto) and Longshot X-12 (9,000, 9× scope, hurts vehicles).
 
 ## Vehicles
 On the 25v25 maps, each team has **4 tanks** at its base, **6 planes** at its air base and **4 flak cannons**. They respawn 30–40 s after being destroyed. Bots drive and fly them when nobody else does. Bots fight armor too: rocket and grenade troops hunt tanks (especially player-driven ones), and riflemen shoot at tanks that get close. Shot-down planes catch fire, spiral down and explode where they crash, damaging enemies underneath (the kill counts for whoever shot it down). Walk up and press `E`; if a bot is driving, it hops out for you.
@@ -74,6 +74,14 @@ Laid out like Rocket League's garage menu: big menu on the left (Play, Armory, F
 | Thumper RPG | 5,000 | Rocket with splash; best anti-vehicle weapon |
 | Thunder Minigun | 6,500 | 200 rounds, spins up before firing, very slow movement |
 | Goliath AMR | 7,500 | 6× scoped anti-materiel rifle; damages vehicles |
+| Hornet PDW | 1,800 | 40-round SMG, fastest movement |
+| Twin Fang Double | 1,900 | Double-barrel shotgun: two huge blasts, then reload |
+| Jackal Bullpup | 2,000 | Fast, accurate full-auto rifle |
+| Sledge Slug Gun | 2,400 | Shotgun that fires one heavy slug (78 damage) out to 60 m |
+| Warden Battle Rifle | 3,200 | Full-auto, 38 damage per shot, 1.8× zoom |
+| Bulwark HMG | 5,500 | Heavy machine gun: 30 damage, scratches vehicles, slow movement |
+| Stormcaller Rockets | 6,000 | 4 quick-fire rockets per load; hurts vehicles |
+| Lancer Rail Rifle | 8,000 | 95-damage marksman shot that cracks armor |
 
 **Secondary**
 | Gun | Price | Notes |
@@ -81,6 +89,8 @@ Laid out like Rocket League's garage menu: big menu on the left (Play, Armory, F
 | M9 Sidearm | free | Reliable semi-auto pistol |
 | Magnum .44 | 900 | 6-shot revolver, 55 damage per shot |
 | Stinger MP | 1,100 | Full-auto machine pistol |
+| Kestrel Burst Pistol | 1,400 | 3-round burst pistol |
+| Stub Sawn-Off | 1,700 | 2-shot sawn-off shotgun, deadly up close |
 
 **Tanks and planes** (Tanks / Planes tabs)
 | Vehicle | Price | Notes |

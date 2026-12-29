@@ -258,6 +258,17 @@ const GUNSPEC = {
   ghost:   { L: 0.56, bar: 0.5,  stock: 0.26, mag: 0.12, acc: '#2a2e30', scope: 0.24, barR: 0.03 },
   hunter:  { L: 0.64, bar: 0.52, stock: 0.3,  mag: 0.08, acc: '#6b5236', scope: 0.3 },
   longshot: { L: 0.78, bar: 0.7, stock: 0.32, mag: 0.1,  acc: '#3b4a5a', scope: 0.4, barR: 0.02 },
+  bpistol: { L: 0.22, bar: 0.06, stock: 0,    mag: 0.12, acc: '#3b4b5b' },
+  sawnoff: { L: 0.28, bar: 0.14, stock: 0.08, mag: 0,    acc: '#6b4a2b', barR: 0.024 },
+  pdw:     { L: 0.3,  bar: 0.08, stock: 0.12, mag: 0.26, acc: '#4a3a2a' },
+  dbarrel: { L: 0.48, bar: 0.34, stock: 0.26, mag: 0,    acc: '#7a5530', barR: 0.026 },
+  bullpup: { L: 0.4,  bar: 0.18, stock: 0.06, mag: 0.15, acc: '#5a5040', scope: 0.1 },
+  slug:    { L: 0.52, bar: 0.36, stock: 0.24, mag: 0,    acc: '#3a3a3a', pump: true, barR: 0.02, scope: 0.08 },
+  battle:  { L: 0.52, bar: 0.3,  stock: 0.24, mag: 0.14, acc: '#4b3a26', scope: 0.14 },
+  hmg:     { L: 0.62, bar: 0.44, stock: 0.18, mag: 0,    acc: '#30352a', box: true, barR: 0.026 },
+  mrl:     { tube: true },
+  rail:    { L: 0.66, bar: 0.5,  stock: 0.28, mag: 0.1,  acc: '#2a4a6a', scope: 0.22, barR: 0.028 },
+  vulture: { L: 0.62, bar: 0.48, stock: 0.28, mag: 0.14, acc: '#3a3a30', scope: 0.3 },
 };
 function makeGun(id) {
   const s = GUNSPEC[id], g = new THREE.Group(), metal = '#2a2d31';
@@ -1492,7 +1503,7 @@ function updateViews(dt, t) {
     const grav = (FL.WEAPONS[kind] && FL.WEAPONS[kind].grav) || 0;
     m.position.set(r[1] + r[4] * age, r[2] + r[5] * age - 0.5 * grav * age * age, r[3] + r[6] * age);
     m.lookAt(m.position.x + r[4], m.position.y + r[5] - grav * age, m.position.z + r[6]);
-    if (kind === 'rocket' && Math.random() < 0.6) sprite(smokeTex, m.position, 0.6, 0.8, { color: '#bdbdbd', opacity: 0.5, grow: 1.4, rise: 0.4 });
+    if ((kind === 'rocket' || kind === 'mrl') && Math.random() < 0.6) sprite(smokeTex, m.position, 0.6, 0.8, { color: '#bdbdbd', opacity: 0.5, grow: 1.4, rise: 0.4 });
   }
   for (const [id, m] of fx.rockets) if (!seen.has(id)) { scene.remove(m); fx.rockets.delete(id); }
 }
@@ -1522,7 +1533,7 @@ function buildViewmodel() {
   g.add(gun);
   const sleeveR = M(box(0.1, 0.1, 0.42), st.cloth); sleeveR.position.set(0.05, -0.1, 0.22); sleeveR.rotation.x = 0.3; g.add(sleeveR);
   const handR = M(box(0.08, 0.09, 0.1), '#c99573'); handR.position.set(0.0, -0.06, 0.04); g.add(handR);
-  const fwd = WEAPONS[curW()].slot === 'secondary' ? -0.1 : curW() === 'rocket' ? -0.45 : -GUNSPEC[curW()].L * 0.65;
+  const fwd = WEAPONS[curW()].slot === 'secondary' ? -0.1 : GUNSPEC[curW()].tube ? -0.45 : -GUNSPEC[curW()].L * 0.65;
   const sleeveL = M(box(0.1, 0.1, 0.5), st.cloth); sleeveL.position.set(-0.14, -0.12, fwd + 0.25); sleeveL.rotation.set(0.25, -0.5, 0); g.add(sleeveL);
   const handL = M(box(0.08, 0.08, 0.1), '#c99573'); handL.position.set(-0.03, -0.035, fwd); g.add(handL);
   const flash = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }));
@@ -2238,7 +2249,7 @@ function updateViewmodel(dt, hspeed, sprint) {
   if (vm.gunId !== curW()) buildViewmodel();
   const w = WEAPONS[curW()], t = now();
   const hip = new THREE.Vector3(0.17, -0.17, -0.48), ads = new THREE.Vector3(0, -0.1 - (GUNSPEC[curW()].scope ? 0.03 : 0), -0.34);
-  if (curW() === 'rocket') { hip.set(0.24, -0.18, -0.3); ads.set(0.07, -0.13, -0.26); }
+  if (GUNSPEC[curW()].tube) { hip.set(0.24, -0.18, -0.3); ads.set(0.07, -0.13, -0.26); }
   const p = hip.lerp(ads, P.ads);
   const bobK = Math.min(1, hspeed / 6) * (1 - P.ads * 0.85);
   p.x += Math.cos(P.bob) * 0.012 * bobK;

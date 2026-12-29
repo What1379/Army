@@ -25,6 +25,8 @@
     pistol:  { name: 'M9 Sidearm',      cls: 'Pistol',  slot: 'secondary', price: 0, dmg: 26,  rate: 0.2,  auto: false, mag: 12,  reload: 1.3, spread: 0.014, range: 60,  zoom: 1.25, recoil: 0.02,  sound: 'pistol' },
     revolver: { name: 'Magnum .44',     cls: 'Pistol',  slot: 'secondary', price: 900, dmg: 55, rate: 0.42, auto: false, mag: 6, reload: 2.0, spread: 0.01, range: 70, zoom: 1.3, recoil: 0.06, sound: 'dmr' },
     mpistol: { name: 'Stinger MP',      cls: 'Pistol',  slot: 'secondary', price: 1100, dmg: 13, rate: 0.055, auto: true, mag: 20, reload: 1.4, spread: 0.035, range: 35, zoom: 1.2, recoil: 0.01, sound: 'smg', fast: 1.05 },
+    bpistol: { name: 'Kestrel Burst Pistol', cls: 'Pistol', slot: 'secondary', price: 1400, dmg: 21, rate: 0.05, burst: 3, burstDelay: 0.3, auto: false, mag: 18, reload: 1.5, spread: 0.012, range: 55, zoom: 1.25, recoil: 0.015, sound: 'pistol' },
+    sawnoff: { name: 'Stub Sawn-Off',   cls: 'Shotgun', slot: 'secondary', price: 1700, dmg: 12, pellets: 8, rate: 0.3, auto: false, mag: 2, reload: 1.8, spread: 0.1, range: 14, zoom: 1.15, recoil: 0.07, sound: 'shotgun' },
     carbine: { name: 'Recruit Carbine', cls: 'Rifle',   price: 0,    dmg: 20,  rate: 0.12, auto: true,  mag: 25,  reload: 1.8, spread: 0.022, range: 80,  zoom: 1.45, recoil: 0.012, sound: 'rifle' },
     smg:     { name: 'Viper SMG',       cls: 'SMG',     price: 800,  dmg: 15,  rate: 0.065, auto: true, mag: 32,  reload: 1.6, spread: 0.032, range: 45,  zoom: 1.3,  recoil: 0.009, sound: 'smg', fast: 1.08 },
     scout:   { name: 'Scout Carbine',   cls: 'Marksman', price: 1200, dmg: 38, rate: 0.2, auto: false, mag: 15, reload: 1.9, spread: 0.01, range: 110, zoom: 1.8, recoil: 0.03, sound: 'dmr' },
@@ -38,16 +40,25 @@
     gl:      { name: 'Bulldog Launcher', cls: 'Launcher', price: 4500, dmg: 110, splash: 4.5, rate: 0.75, auto: false, mag: 6, reload: 3.2, spread: 0.004, range: 120, zoom: 1.3, recoil: 0.05, sound: 'gl', projectile: 42, grav: 14, av: 1.2, fast: 0.92 },
     rocket:  { name: 'Thumper RPG',     cls: 'Launcher', price: 5000, dmg: 135, splash: 5.5, rate: 1.4, auto: false, mag: 1, reload: 2.6, spread: 0.004, range: 200, zoom: 1.3, recoil: 0.08, sound: 'rocket', projectile: 55, fast: 0.88, av: 2 },
     minigun: { name: 'Thunder Minigun', cls: 'LMG',     price: 6500, dmg: 16, rate: 0.045, auto: true, spin: 0.5, mag: 200, reload: 5.0, spread: 0.035, range: 80, zoom: 1.2, recoil: 0.006, sound: 'lmg', fast: 0.72 },
+    pdw:     { name: 'Hornet PDW',      cls: 'SMG',     price: 1800, dmg: 14, rate: 0.05, auto: true, mag: 40, reload: 1.7, spread: 0.028, range: 42, zoom: 1.3, recoil: 0.008, sound: 'smg', fast: 1.1 },
+    dbarrel: { name: 'Twin Fang Double', cls: 'Shotgun', price: 1900, dmg: 15, pellets: 10, rate: 0.22, auto: false, mag: 2, reload: 2.2, spread: 0.09, range: 18, zoom: 1.2, recoil: 0.08, sound: 'shotgun' },
+    bullpup: { name: 'Jackal Bullpup',  cls: 'Rifle',   price: 2000, dmg: 25, rate: 0.09, auto: true, mag: 30, reload: 1.9, spread: 0.013, range: 95, zoom: 1.6, recoil: 0.012, sound: 'rifle', fast: 1.03 },
+    slug:    { name: 'Sledge Slug Gun', cls: 'Shotgun', price: 2400, dmg: 78, rate: 0.75, auto: false, mag: 5, reload: 2.6, spread: 0.006, range: 60, zoom: 1.4, recoil: 0.07, sound: 'shotgun' },
+    battle:  { name: 'Warden Battle Rifle', cls: 'Rifle', price: 3200, dmg: 38, rate: 0.15, auto: true, mag: 20, reload: 2.3, spread: 0.012, range: 120, zoom: 1.8, recoil: 0.024, sound: 'dmr' },
+    hmg:     { name: 'Bulwark HMG',     cls: 'LMG',     price: 5500, dmg: 30, rate: 0.1, auto: true, mag: 80, reload: 4.8, spread: 0.03, range: 110, zoom: 1.4, recoil: 0.016, sound: 'lmg', fast: 0.78, av: 0.4 },
+    mrl:     { name: 'Stormcaller Rockets', cls: 'Launcher', price: 6000, dmg: 80, splash: 4, rate: 0.35, auto: false, mag: 4, reload: 4.0, spread: 0.012, range: 180, zoom: 1.3, recoil: 0.05, sound: 'rocket', projectile: 50, fast: 0.88, av: 1.5 },
+    rail:    { name: 'Lancer Rail Rifle', cls: 'Marksman', price: 8000, dmg: 95, rate: 0.9, auto: false, mag: 5, reload: 3.0, spread: 0.002, range: 260, zoom: 3, recoil: 0.07, sound: 'sniper', av: 1.5, fast: 0.9 },
     amr:     { name: 'Goliath AMR',     cls: 'Sniper',  price: 7500, dmg: 140, rate: 1.6, auto: false, mag: 4, reload: 3.6, spread: 0.002, range: 300, zoom: 6, recoil: 0.12, sound: 'sniper', scope: true, hipPenalty: 3, av: 1.1, fast: 0.85 },
     // Sniper-role rifles: only usable by the Sniper role (bought in the Armory's Sniper tab).
     srecruit: { name: 'Recon Sniper',   cls: 'Sniper', role: 'sniper', price: 0,    dmg: 70,  rate: 0.9,  auto: false, mag: 6,  reload: 2.4, spread: 0.004,  range: 200, zoom: 4, recoil: 0.06, sound: 'sniper', scope: true, hipPenalty: 3 },
     ghost:    { name: 'Ghost SR',       cls: 'Sniper', role: 'sniper', price: 2500, dmg: 72,  rate: 0.42, auto: false, mag: 10, reload: 2.4, spread: 0.004,  range: 200, zoom: 4, recoil: 0.04, sound: 'dmr', scope: true, hipPenalty: 2, silent: true },
     hunter:   { name: 'Hunter .338',    cls: 'Sniper', role: 'sniper', price: 4200, dmg: 135, rate: 1.1,  auto: false, mag: 6,  reload: 3.0, spread: 0.002,  range: 300, zoom: 6, recoil: 0.09, sound: 'sniper', scope: true, hipPenalty: 3 },
+    vulture:  { name: 'Vulture Semi-Auto', cls: 'Sniper', role: 'sniper', price: 6000, dmg: 92, rate: 0.55, auto: false, mag: 8, reload: 2.8, spread: 0.003, range: 260, zoom: 5, recoil: 0.07, sound: 'sniper', scope: true, hipPenalty: 3 },
     longshot: { name: 'Longshot X-12',  cls: 'Sniper', role: 'sniper', price: 9000, dmg: 175, rate: 1.8,  auto: false, mag: 3,  reload: 3.6, spread: 0.0015, range: 450, zoom: 9, recoil: 0.12, sound: 'sniper', scope: true, hipPenalty: 3, av: 1.2, fast: 0.85 },
     // Grenadier hand grenade: thrown in an arc, unlimited, short cooldown.
     grenade: { name: 'Frag Grenade', hidden: true, thrown: true, dmg: 115, splash: 5, rate: 1.2, mag: 1, projectile: 24, grav: 16, av: 0.6, sound: 'gl', range: 60 },
     // Vehicle weapons (not sold in the shop).
-    flak:    { name: 'Flak Cannon', hidden: true, dmg: 60, rate: 0.14, auto: true, mag: 999, spread: 0.01, range: 320, sound: 'flak', av: 1, prox: 7 },
+    flak:    { name: 'Flak Cannon', hidden: true, dmg: 15, rate: 0.14, auto: true, mag: 999, spread: 0.01, range: 320, sound: 'flak', av: 1, prox: 7 },
     tdcannon: { name: 'Long Cannon', hidden: true, dmg: 200, splash: 2.5, rate: 3, mag: 1, projectile: 140, av: 1.5, sound: 'cannon', range: 300 },
     gattling: { name: 'Avenger Cannon', hidden: true, dmg: 22, rate: 0.05, auto: true, mag: 999, spread: 0.02, range: 150, sound: 'lmg', av: 0.8 },
     sgun:    { name: 'Deck Gun',     hidden: true, dmg: 90, splash: 2.5, rate: 1.2, mag: 1, projectile: 120, av: 1.2, sound: 'cannon', range: 220 },
@@ -502,7 +513,7 @@
   const BOT_NAMES = ['Hawk', 'Viper', 'Ghost', 'Bulldog', 'Rook', 'Maverick', 'Dutch', 'Sarge', 'Tank', 'Echo', 'Kilo', 'Bravo', 'Nomad', 'Spike', 'Rex',
     'Fox', 'Brick', 'Diesel', 'Ace', 'Hammer', 'Jinx', 'Rocco', 'Patch', 'Scout', 'Moose', 'Cobra', 'Blaze', 'Grit', 'Ranger', 'Duke', 'Mako', 'Wolf', 'Ozzy', 'Flint',
     'Bishop', 'Raven', 'Tex', 'Gunner', 'Dozer', 'Sparks', 'Junior', 'Mac', 'Hollywood', 'Lucky', 'Doc', 'Shadow', 'Chief', 'Ziggy', 'Boomer', 'Rhino'];
-  const BOT_GUNS = ['carbine', 'carbine', 'smg', 'rifle', 'rifle', 'shotgun', 'dmr', 'sniper', 'lmg', 'smg', 'rifle', 'scout', 'rocket', 'gl'];
+  const BOT_GUNS = ['carbine', 'carbine', 'smg', 'rifle', 'rifle', 'shotgun', 'dmr', 'sniper', 'lmg', 'smg', 'rifle', 'scout', 'rocket', 'gl', 'bullpup', 'pdw', 'battle', 'dbarrel', 'hmg'];
 
   const angDiff = (a, b) => { let d = b - a; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return d; };
 
