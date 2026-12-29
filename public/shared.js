@@ -6,14 +6,14 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  const TEAM_SIZE = 25;
+  const TEAM_SIZE = 50;
   const TICK = 1 / 20;
   const PHYS = { walk: 6, sprint: 9.2, ads: 3.4, crouch: 3.2, gravity: 24, jump: 8, eye: 1.62, crouchEye: 1.05, radius: 0.4, height: 1.85, step: 0.5, chute: 4 };
   const HEADSHOT = 1.8;
 
   const MODES = {
     ctf: { name: 'Capture the Flag', short: 'CTF', time: 300, capsToWin: 3, respawn: 5, desc: 'Steal the enemy flag and bring it home. First to 3 captures.' },
-    warzone: { name: 'Warzone', short: 'WARZONE', time: 300, killsToWin: 180, respawn: 3, desc: 'Charge the enemy lines. First team to 180 eliminations.' },
+    warzone: { name: 'Warzone', short: 'WARZONE', time: 300, killsToWin: 300, respawn: 3, desc: 'Charge the enemy lines. First team to 300 eliminations.' },
     dday: { name: 'D-Day', short: 'D-DAY', time: 900, killsToWin: 300, capTime: 30, respawn: 4, defenders: 150, paras: 150, attackers: 300, onField: 50, lives: 3, map: 'dday', roles: ['assault', 'sniper', 'medic'], desc: 'Storm the beach: 150 defenders, then 150 paratroopers. 300 attackers, 3 lives.' },
     duel: { name: '1v1 Commander', short: '1V1', time: 300, killsToWin: 5, respawn: 4, desc: 'Recruit bots, tanks and planes. First to eliminate the enemy commander 5 times.' },
   };
@@ -27,6 +27,8 @@
     mpistol: { name: 'Stinger MP',      cls: 'Pistol',  slot: 'secondary', price: 1100, dmg: 13, rate: 0.055, auto: true, mag: 20, reload: 1.4, spread: 0.035, range: 35, zoom: 1.2, recoil: 0.01, sound: 'smg', fast: 1.05 },
     bpistol: { name: 'Kestrel Burst Pistol', cls: 'Pistol', slot: 'secondary', price: 1400, dmg: 21, rate: 0.05, burst: 3, burstDelay: 0.3, auto: false, mag: 18, reload: 1.5, spread: 0.012, range: 55, zoom: 1.25, recoil: 0.015, sound: 'pistol' },
     sawnoff: { name: 'Stub Sawn-Off',   cls: 'Shotgun', slot: 'secondary', price: 1700, dmg: 12, pellets: 8, rate: 0.3, auto: false, mag: 2, reload: 1.8, spread: 0.1, range: 14, zoom: 1.15, recoil: 0.07, sound: 'shotgun' },
+    hawk50:  { name: 'Desert Hawk .50', cls: 'Pistol',  slot: 'secondary', price: 2200, dmg: 68, rate: 0.5, auto: false, mag: 7, reload: 1.9, spread: 0.009, range: 75, zoom: 1.3, recoil: 0.08, sound: 'dmr' },
+    apistol: { name: 'Riot Auto Pistol', cls: 'Pistol', slot: 'secondary', price: 1600, dmg: 15, rate: 0.07, auto: true, mag: 18, reload: 1.4, spread: 0.03, range: 40, zoom: 1.2, recoil: 0.012, sound: 'pistol', fast: 1.05 },
     carbine: { name: 'Recruit Carbine', cls: 'Rifle',   price: 0,    dmg: 20,  rate: 0.12, auto: true,  mag: 25,  reload: 1.8, spread: 0.022, range: 80,  zoom: 1.45, recoil: 0.012, sound: 'rifle' },
     smg:     { name: 'Viper SMG',       cls: 'SMG',     price: 800,  dmg: 15,  rate: 0.065, auto: true, mag: 32,  reload: 1.6, spread: 0.032, range: 45,  zoom: 1.3,  recoil: 0.009, sound: 'smg', fast: 1.08 },
     scout:   { name: 'Scout Carbine',   cls: 'Marksman', price: 1200, dmg: 38, rate: 0.2, auto: false, mag: 15, reload: 1.9, spread: 0.01, range: 110, zoom: 1.8, recoil: 0.03, sound: 'dmr' },
@@ -49,12 +51,20 @@
     mrl:     { name: 'Stormcaller Rockets', cls: 'Launcher', price: 6000, dmg: 80, splash: 4, rate: 0.35, auto: false, mag: 4, reload: 4.0, spread: 0.012, range: 180, zoom: 1.3, recoil: 0.05, sound: 'rocket', projectile: 50, fast: 0.88, av: 1.5 },
     rail:    { name: 'Lancer Rail Rifle', cls: 'Marksman', price: 8000, dmg: 95, rate: 0.9, auto: false, mag: 5, reload: 3.0, spread: 0.002, range: 260, zoom: 3, recoil: 0.07, sound: 'sniper', av: 1.5, fast: 0.9 },
     amr:     { name: 'Goliath AMR',     cls: 'Sniper',  price: 7500, dmg: 140, rate: 1.6, auto: false, mag: 4, reload: 3.6, spread: 0.002, range: 300, zoom: 6, recoil: 0.12, sound: 'sniper', scope: true, hipPenalty: 3, av: 1.1, fast: 0.85 },
+    talon:   { name: 'Talon Carbine',   cls: 'Rifle',   price: 1200, dmg: 22, rate: 0.11, auto: true, mag: 30, reload: 1.8, spread: 0.018, range: 90, zoom: 1.5, recoil: 0.012, sound: 'rifle', fast: 1.04 },
+    wasp:    { name: 'Wasp Compact SMG', cls: 'SMG',    price: 2300, dmg: 12, rate: 0.042, auto: true, mag: 35, reload: 1.5, spread: 0.036, range: 38, zoom: 1.25, recoil: 0.008, sound: 'smg', fast: 1.12 },
+    kite:    { name: 'Kite Marksman',   cls: 'Marksman', price: 2800, dmg: 44, rate: 0.24, auto: false, mag: 16, reload: 2.1, spread: 0.006, range: 140, zoom: 2.6, recoil: 0.03, sound: 'dmr' },
+    brute:   { name: 'Brute Heavy AR',  cls: 'Rifle',   price: 3800, dmg: 31, rate: 0.12, auto: true, mag: 30, reload: 2.2, spread: 0.016, range: 105, zoom: 1.6, recoil: 0.02, sound: 'dmr' },
+    saw:     { name: 'Buzzsaw LMG',     cls: 'LMG',     price: 4800, dmg: 19, rate: 0.06, auto: true, mag: 150, reload: 4.5, spread: 0.03, range: 95, zoom: 1.4, recoil: 0.009, sound: 'lmg', fast: 0.82 },
+    mauler:  { name: 'Mauler Drum Shotgun', cls: 'Shotgun', price: 5000, dmg: 10, pellets: 8, rate: 0.2, auto: true, mag: 20, reload: 3.4, spread: 0.085, range: 20, zoom: 1.2, recoil: 0.035, sound: 'shotgun', fast: 0.95 },
+    spear:   { name: 'Spear AT Launcher', cls: 'Launcher', price: 7000, dmg: 170, splash: 3.5, rate: 2.2, auto: false, mag: 1, reload: 3.2, spread: 0.003, range: 250, zoom: 1.6, recoil: 0.08, sound: 'rocket', projectile: 75, fast: 0.85, av: 3 },
     // Sniper-role rifles: only usable by the Sniper role (bought in the Armory's Sniper tab).
     srecruit: { name: 'Recon Sniper',   cls: 'Sniper', role: 'sniper', price: 0,    dmg: 70,  rate: 0.9,  auto: false, mag: 6,  reload: 2.4, spread: 0.004,  range: 200, zoom: 4, recoil: 0.06, sound: 'sniper', scope: true, hipPenalty: 3 },
     ghost:    { name: 'Ghost SR',       cls: 'Sniper', role: 'sniper', price: 2500, dmg: 72,  rate: 0.42, auto: false, mag: 10, reload: 2.4, spread: 0.004,  range: 200, zoom: 4, recoil: 0.04, sound: 'dmr', scope: true, hipPenalty: 2, silent: true },
     hunter:   { name: 'Hunter .338',    cls: 'Sniper', role: 'sniper', price: 4200, dmg: 135, rate: 1.1,  auto: false, mag: 6,  reload: 3.0, spread: 0.002,  range: 300, zoom: 6, recoil: 0.09, sound: 'sniper', scope: true, hipPenalty: 3 },
     vulture:  { name: 'Vulture Semi-Auto', cls: 'Sniper', role: 'sniper', price: 6000, dmg: 92, rate: 0.55, auto: false, mag: 8, reload: 2.8, spread: 0.003, range: 260, zoom: 5, recoil: 0.07, sound: 'sniper', scope: true, hipPenalty: 3 },
     longshot: { name: 'Longshot X-12',  cls: 'Sniper', role: 'sniper', price: 9000, dmg: 175, rate: 1.8,  auto: false, mag: 3,  reload: 3.6, spread: 0.0015, range: 450, zoom: 9, recoil: 0.12, sound: 'sniper', scope: true, hipPenalty: 3, av: 1.2, fast: 0.85 },
+    wraith:   { name: 'Wraith Silenced .338', cls: 'Sniper', role: 'sniper', price: 7500, dmg: 120, rate: 1.0, auto: false, mag: 5, reload: 2.8, spread: 0.002, range: 320, zoom: 7, recoil: 0.09, sound: 'dmr', scope: true, hipPenalty: 3, silent: true },
     // Grenadier hand grenade: thrown in an arc, unlimited, short cooldown.
     grenade: { name: 'Frag Grenade', hidden: true, thrown: true, dmg: 115, splash: 5, rate: 1.2, mag: 1, projectile: 24, grav: 16, av: 0.6, sound: 'gl', range: 60 },
     // Vehicle weapons (not sold in the shop).
@@ -77,6 +87,12 @@
     jmg:     { name: 'Cannon Pods',  hidden: true, dmg: 18, rate: 0.05, auto: true, mag: 999, spread: 0.02, range: 150, sound: 'smg', av: 0.4 },
     procket: { name: 'Air Rockets',  hidden: true, dmg: 120, splash: 3.5, rate: 0.7, mag: 1, projectile: 90, av: 1.4, sound: 'rocket', range: 200 },
     salvo:   { name: 'Bomb Salvo',   hidden: true, vel: true, salvo: 3, dmg: 200, splash: 7, rate: 2.4, mag: 1, projectile: 1, grav: 22, av: 1.2, sound: 'bomb', range: 0 },
+    acannon: { name: 'Autocannon',    hidden: true, dmg: 45, splash: 1.5, rate: 0.3, mag: 1, projectile: 130, av: 1, sound: 'cannon', range: 200 },
+    trockets: { name: 'Rocket Rack',  hidden: true, salvo: 4, dmg: 90, splash: 4.5, rate: 2.5, mag: 1, projectile: 70, av: 1.3, sound: 'rocket', range: 260 },
+    howitzer: { name: 'Howitzer',     hidden: true, dmg: 280, splash: 7, rate: 5, mag: 1, projectile: 80, av: 1.4, sound: 'cannon', range: 380 },
+    scannon: { name: 'Siege Cannon',  hidden: true, dmg: 280, splash: 5, rate: 4.2, mag: 1, projectile: 80, av: 1.4, sound: 'cannon', range: 260 },
+    smissile: { name: 'Ship Missiles', hidden: true, salvo: 2, dmg: 160, splash: 5, rate: 1.6, mag: 1, projectile: 85, av: 1.5, sound: 'rocket', range: 300 },
+    rmg:     { name: 'Rotary Nose Guns', hidden: true, dmg: 13, rate: 0.035, auto: true, mag: 999, spread: 0.024, range: 140, sound: 'smg', av: 0.35 },
     vmg:     { name: 'Coaxial MG',  hidden: true, dmg: 13, rate: 0.09, auto: true, mag: 999, spread: 0.02, range: 90, sound: 'lmg', av: 0.1 },
     pmg:     { name: 'Wing Guns',   hidden: true, dmg: 16, rate: 0.06, auto: true, mag: 999, spread: 0.022, range: 140, sound: 'smg', av: 0.35 },
     bomb:    { name: 'Bomb',        hidden: true, vel: true, dmg: 230, splash: 7.5, rate: 1.1, mag: 1, projectile: 1, grav: 22, av: 1.2, sound: 'bomb', range: 0 },
@@ -112,6 +128,17 @@
     titan:  { kind: 'plane', name: 'Titan Gunship',       price: 8500, hp: 1600, minSpeed: 18, maxSpeed: 34, radius: 5, respawn: 45, main: 'gattling', alt: 'hbomb', ceiling: 90, desc: 'Slow flying fortress: huge cannon and heavy bombs.' },
     colossus: { kind: 'plane', name: 'Colossus Bomber',   price: 10000, hp: 1800, minSpeed: 18, maxSpeed: 36, radius: 5.5, respawn: 50, main: 'pmg', alt: 'carpet', ceiling: 100, desc: 'Four-engine bomber that carpet-bombs 5 bombs at once.' },
     flak:   { kind: 'aa',    name: 'Flak Cannon',        price: 0,    hp: 1400,  radius: 1.8, scale: 1, respawn: 45, main: 'flak', alt: 'flak', desc: 'Fixed anti-aircraft gun. Shells burst near planes.' },
+    apc:    { kind: 'tank',  name: 'Badger Armored Car', price: 2000, hp: 700, speed: 15, turn: 2.1, radius: 1.7, scale: 0.78, respawn: 30, main: 'acannon', alt: 'vmg', desc: 'Fastest thing on wheels. Rapid autocannon, light armor.' },
+    rtank:  { kind: 'tank',  name: 'Hailstorm Rocket Tank', price: 5500, hp: 1100, speed: 9, turn: 1.3, radius: 2.1, scale: 1, respawn: 30, main: 'trockets', alt: 'vmg', desc: 'Fires a rack of four rockets at once. Wrecks groups.' },
+    arty:   { kind: 'tank',  name: 'Thunder Artillery',  price: 6500, hp: 1000, speed: 6.5, turn: 1, radius: 2.2, scale: 1.05, respawn: 30, main: 'howitzer', alt: 'vmg', desc: 'Huge long-range shells with a massive blast. Slow to reload.' },
+    behemoth: { kind: 'tank', name: 'Behemoth Super-Heavy', price: 9500, hp: 3400, speed: 4.2, turn: 0.6, radius: 2.9, scale: 1.4, respawn: 35, main: 'scannon', alt: 'vmg', desc: 'A walking fortress: twin siege cannons and the most armor in the game.' },
+    mustang: { kind: 'plane', name: 'Mustang Escort',     price: 3000, hp: 500, minSpeed: 24, maxSpeed: 68, radius: 3.2, respawn: 40, main: 'quadmg', alt: 'lbomb', ceiling: 115, desc: 'Long-range prop fighter: four guns and a light bomb.' },
+    corsair: { kind: 'plane', name: 'Corsair Navy Fighter', price: 4200, hp: 620, minSpeed: 22, maxSpeed: 60, radius: 3.6, respawn: 40, main: 'pmg', alt: 'procket', ceiling: 110, desc: 'Bent gull wings, a tough airframe and rockets for ships and armor.' },
+    raptor: { kind: 'plane', name: 'Raptor Strike Jet',   price: 9000, hp: 600, minSpeed: 34, maxSpeed: 82, radius: 3.4, respawn: 40, main: 'rmg', alt: 'pbomb', ceiling: 125, desc: 'Twin-tail jet with a rotary nose gun and paired bombs.' },
+    zephyr: { kind: 'plane', name: 'Zephyr Jet Bomber',   price: 11000, hp: 1300, minSpeed: 28, maxSpeed: 60, radius: 5, respawn: 50, main: 'jmg', alt: 'salvo', ceiling: 120, desc: 'Big, fast jet bomber that drops a salvo of three bombs.' },
+    corvette: { kind: 'ship', name: 'Corvette',           price: 2000, hp: 1300, speed: 14, turn: 1, radius: 5, len: 14, respawn: 45, main: 'sgun', alt: 'flak', desc: 'Quick little warship with a deck gun and flak.' },
+    cruiser: { kind: 'ship', name: 'Heavy Cruiser',       price: 6000, hp: 3200, speed: 9, turn: 0.55, radius: 8.5, len: 25, respawn: 75, main: 'navalgun', alt: 'flak', desc: 'Two gun turrets and thick armor. Between a destroyer and a battleship.' },
+    frigate: { kind: 'ship', name: 'Missile Frigate',     price: 8000, hp: 2600, speed: 10, turn: 0.6, radius: 7.5, len: 22, respawn: 70, main: 'smissile', alt: 'flak', desc: 'Fires missiles in pairs that hit hard at long range.' },
     bomber: { kind: 'plane', name: 'Thunderbolt Bomber', price: 7000, hp: 1100, minSpeed: 20, maxSpeed: 40, radius: 4.2, respawn: 40, main: 'pmg', alt: 'salvo', ceiling: 100, desc: 'Slow and tough. Drops a salvo of three bombs.' },
   };
   const kindOf = (v) => VEHICLES[v.type].kind;
@@ -125,20 +152,34 @@
       helmet: { name: 'Combat Helmet', price: 0 }, beret: { name: 'Beret', price: 400 }, cap: { name: 'Field Cap', price: 300 },
       bandana: { name: 'Bandana', price: 500 }, cowboy: { name: 'Cowboy Hat', price: 1200 }, tophat: { name: 'Top Hat', price: 2000 },
       viking: { name: 'Viking Helmet', price: 2500 }, crown: { name: 'Golden Crown', price: 6000 },
+      beanie: { name: 'Beanie', price: 350 }, ushanka: { name: 'Ushanka', price: 900 }, pilot: { name: 'Pilot Cap', price: 1100 },
+      santa: { name: 'Santa Hat', price: 1500 }, pirate: { name: 'Pirate Hat', price: 2200 }, goldhelm: { name: 'Gold Helmet', price: 4500 },
     },
     face: {
       none: { name: 'Clean', price: 0 }, paint: { name: 'War Paint', price: 300 }, shades: { name: 'Sunglasses', price: 500 },
       mustache: { name: 'Mustache', price: 600 }, beard: { name: 'Beard', price: 900 }, gasmask: { name: 'Gas Mask', price: 1500 },
       skull: { name: 'Skull Mask', price: 2500 }, eyepatch: { name: 'Eyepatch', price: 800 },
+      balaclava: { name: 'Balaclava', price: 700 }, goggles: { name: 'Aviator Goggles', price: 1000 }, monocle: { name: 'Monocle', price: 1200 },
+      nvg: { name: 'Night Vision', price: 3000 },
     },
     camo: {
       team: { name: 'Team Colors', price: 0 }, woodland: { name: 'Woodland', price: 800 }, desert: { name: 'Desert', price: 800 },
       urban: { name: 'Urban', price: 1000 }, arctic: { name: 'Arctic', price: 1000 }, tiger: { name: 'Tiger Stripe', price: 2500 },
       gold: { name: 'Gold Plated', price: 8000 },
+      jungle: { name: 'Jungle', price: 900 }, navy: { name: 'Navy Blue', price: 1200 }, night: { name: 'Night Ops', price: 1500 },
+      crimson: { name: 'Crimson', price: 2000 }, diamond: { name: 'Diamond', price: 12000 },
     },
     gun: {
       standard: { name: 'Factory', price: 0 }, olive: { name: 'Olive Drab', price: 300 }, sand: { name: 'Sand', price: 300 },
       chrome: { name: 'Chrome', price: 2000 }, gold: { name: 'Gold', price: 5000 }, neon: { name: 'Neon', price: 3000 },
+      carbon: { name: 'Carbon Black', price: 800 }, ruby: { name: 'Ruby', price: 2500 }, ice: { name: 'Ice', price: 3000 },
+      lava: { name: 'Lava', price: 3500 }, diamond: { name: 'Diamond', price: 7000 },
+    },
+    // Accessories worn on the body.
+    gear: {
+      none: { name: 'Nothing', price: 0 }, scarf: { name: 'Scarf', price: 400 }, bandolier: { name: 'Bandolier', price: 600 },
+      radio: { name: 'Field Radio', price: 900 }, medals: { name: 'Medals', price: 1200 }, cape: { name: 'Officer Cape', price: 2000 },
+      parrot: { name: 'Pet Parrot', price: 3500 }, jetpack: { name: 'Jetpack (looks only)', price: 5000 },
     },
   };
   const COS_SLOTS = Object.keys(COSMETICS);
@@ -149,7 +190,7 @@
   }
   function randomCos(rnd) {
     const pick = (slot, chance) => { const ids = Object.keys(COSMETICS[slot]); return rnd() < chance ? ids[1 + ((rnd() * (ids.length - 1)) | 0)] : ids[0]; };
-    return { hat: pick('hat', 0.3), face: pick('face', 0.45), camo: 'team', gun: pick('gun', 0.2) };
+    return { hat: pick('hat', 0.3), face: pick('face', 0.45), camo: 'team', gun: pick('gun', 0.2), gear: pick('gear', 0.25) };
   }
 
   // ---------- Roles ----------
@@ -226,7 +267,7 @@
       // Only used by the D-Day mode. `center` boxes are mirrored over z only, so the layout runs west to east.
       name: 'D-Day Beach', theme: 'beach', modeOnly: 'dday', noAir: true, noTrench: true, hx: 110, hz: 70, flagX: 90, spawn: [68, 74, 58],
       lanes: [-40, 0, 40], laneXs: [-70, -50, -30, -10, 10, 30, 50, 70, 90],
-      sea: { x0: -110, x1: -75 }, mines: 40, seawallX: -40, capture: 7,
+      scale: 1.4, sea: { x0: -110, x1: -75 }, mines: 40, seawallX: -40, capture: 7,
       quarter: [],
       center: [
         // beach obstacles
@@ -277,11 +318,12 @@
   };
 
   // Every map is laid out on a base grid and scaled up (positions only; objects keep their size).
-  const MAP_SCALE = 1.4;
+  // A map can keep its own scale (D-Day is balanced for its original size).
+  const MAP_SCALE = 2;
   function scaleDef(d0) {
-    const S = MAP_SCALE, sc = (a) => a.map(([x, z, ...r]) => [x * S, z * S, ...r]);
+    const S = d0.scale || MAP_SCALE, sc = (a) => a.map(([x, z, ...r]) => [x * S, z * S, ...r]);
     return Object.assign({}, d0, {
-      hx: d0.hx * S, hz: d0.hz * S, flagX: d0.flagX * S, spawn: [d0.spawn[0] * S, d0.spawn[1] * S, d0.spawn[2] * S],
+      scale: S, hx: d0.hx * S, hz: d0.hz * S, flagX: d0.flagX * S, spawn: [d0.spawn[0] * S, d0.spawn[1] * S, d0.spawn[2] * S],
       lanes: d0.lanes.map((z) => z * S), laneXs: d0.laneXs.map((x) => x * S),
       quarter: sc(d0.quarter), center: sc(d0.center), pads: d0.pads.map(([t, x, z]) => [t, x * S, z * S]),
       water: d0.water ? { x: d0.water.x * S, bridge: d0.water.bridge } : null, sea: d0.sea ? { x0: d0.sea.x0 * S, x1: d0.sea.x1 * S } : null, ships: (d0.ships || []).map(([t, x, z]) => [t, x * S, z * S]),
@@ -352,7 +394,7 @@
     compiled.mines = [];
     if (d.mines) {
       let seed = 1337; const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
-      const x0 = d.sea.x1 + 7, x1 = d.seawallX * MAP_SCALE - 5;
+      const x0 = d.sea.x1 + 7, x1 = d.seawallX * d.scale - 5;
       for (let i = 0; i < d.mines * 30 && compiled.mines.length < d.mines; i++) {
         const x = x0 + rnd() * (x1 - x0), z = (rnd() - 0.5) * 2 * (d.hz - 3);
         if (d.lanes.some((l) => Math.abs(z - l) < 5) && rnd() < 0.85) continue;
@@ -516,7 +558,7 @@
   const BOT_NAMES = ['Hawk', 'Viper', 'Ghost', 'Bulldog', 'Rook', 'Maverick', 'Dutch', 'Sarge', 'Tank', 'Echo', 'Kilo', 'Bravo', 'Nomad', 'Spike', 'Rex',
     'Fox', 'Brick', 'Diesel', 'Ace', 'Hammer', 'Jinx', 'Rocco', 'Patch', 'Scout', 'Moose', 'Cobra', 'Blaze', 'Grit', 'Ranger', 'Duke', 'Mako', 'Wolf', 'Ozzy', 'Flint',
     'Bishop', 'Raven', 'Tex', 'Gunner', 'Dozer', 'Sparks', 'Junior', 'Mac', 'Hollywood', 'Lucky', 'Doc', 'Shadow', 'Chief', 'Ziggy', 'Boomer', 'Rhino'];
-  const BOT_GUNS = ['carbine', 'carbine', 'smg', 'rifle', 'rifle', 'shotgun', 'dmr', 'sniper', 'lmg', 'smg', 'rifle', 'scout', 'rocket', 'gl', 'bullpup', 'pdw', 'battle', 'dbarrel', 'hmg'];
+  const BOT_GUNS = ['carbine', 'carbine', 'smg', 'rifle', 'rifle', 'shotgun', 'dmr', 'sniper', 'lmg', 'smg', 'rifle', 'scout', 'rocket', 'gl', 'bullpup', 'pdw', 'battle', 'dbarrel', 'hmg', 'talon', 'brute', 'wasp', 'saw'];
 
   const angDiff = (a, b) => { let d = b - a; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return d; };
 
@@ -644,7 +686,7 @@
 
     // Defender positions: trench lines, around bunkers and nests, and spread through the village.
     ddayPosts(n) {
-      const M = this.map, out = [], S = MAP_SCALE;
+      const M = this.map, out = [], S = M.scale;
       const zones = [
         { w: 0.3, x: () => (this.rnd() < 0.5 ? -12 : 18) * S, z: () => (this.rnd() - 0.5) * 2 * M.hz * 0.95 },
         { w: 0.25, x: () => (-30 + this.rnd() * 60) * S, z: () => (this.rnd() - 0.5) * 2 * M.hz * 0.9 },
@@ -916,7 +958,7 @@
       const d = v.driver && this.byId(v.driver);
       v.driver = 0;
       if (d) { d.veh = 0; d.x = v.x; d.y = v.y; d.z = v.z; this.kill(d, src && src.team !== d.team ? src : d, wid, false); }
-      if (src && src.team !== v.team) { src.score += 200; if (this.mode === 'duel') this.cp[src.team] += 120; }
+      if (src && src.team !== v.team) { src.score += kindOf(v) === 'tank' ? 250 : 200; if (this.mode === 'duel') this.cp[src.team] += 120; }
       v.respawnT = this.time + VEHICLES[v.type].respawn;
       const owner = v.owner && this.byId(v.owner);
       if (owner) owner.vehReadyT = Math.max(owner.vehReadyT, this.time + PERSONAL_COOLDOWN);

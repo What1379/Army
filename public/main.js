@@ -16,7 +16,7 @@ const store = {
 const profile = Object.assign({ uid: Math.random().toString(36).slice(2, 12) + Date.now().toString(36), name: 'Soldier' + ((Math.random() * 900 + 100) | 0), coins: 500, xp: 0, owned: ['carbine'], primary: 'carbine', mapPref: 'any' }, store.get('fl3_profile', {}));
 const touchDevice = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 // Phones and tablets start with lighter graphics so everything (tanks and planes included) renders smoothly.
-const settings = Object.assign({ sens: 1, fov: 80, vol: 0.7, shadows: !touchDevice, sharp: !touchDevice }, store.get('fl3_settings', {}));
+const settings = Object.assign({ sens: 1, scopeToggle: true, fov: 80, vol: 0.7, shadows: !touchDevice, sharp: !touchDevice }, store.get('fl3_settings', {}));
 // Sharp: render at least 1.5× (supersampled on regular screens, native on Retina).
 const pixelRatio = () => (settings.sharp ? Math.min(2, Math.max(devicePixelRatio, 1.5)) : Math.min(devicePixelRatio, 1.25));
 const saveProfile = () => { store.set('fl3_profile', profile); syncProfile(); renderTopbar(); };
@@ -271,6 +271,16 @@ const GUNSPEC = {
   mrl:     { tube: true },
   rail:    { L: 0.66, bar: 0.5,  stock: 0.28, mag: 0.1,  acc: '#2a4a6a', scope: 0.22, barR: 0.028 },
   vulture: { L: 0.62, bar: 0.48, stock: 0.28, mag: 0.14, acc: '#3a3a30', scope: 0.3 },
+  hawk50:  { L: 0.26, bar: 0.08, stock: 0,    mag: 0.1,  acc: '#9a9ea3' },
+  apistol: { L: 0.24, bar: 0.06, stock: 0,    mag: 0.2,  acc: '#2b2b2b' },
+  talon:   { L: 0.42, bar: 0.2,  stock: 0.18, mag: 0.16, acc: '#6b5a3a' },
+  wasp:    { L: 0.28, bar: 0.06, stock: 0.1,  mag: 0.24, acc: '#c9a227' },
+  kite:    { L: 0.56, bar: 0.36, stock: 0.24, mag: 0.12, acc: '#4a5a6a', scope: 0.2 },
+  brute:   { L: 0.5,  bar: 0.26, stock: 0.24, mag: 0.2,  acc: '#5a3a26', scope: 0.1 },
+  saw:     { L: 0.56, bar: 0.36, stock: 0.2,  mag: 0,    acc: '#3a4030', box: true },
+  mauler:  { L: 0.5,  bar: 0.26, stock: 0.22, mag: 0,    acc: '#4a2a2a', drum: 0.09, barR: 0.024 },
+  spear:   { tube: true },
+  wraith:  { L: 0.66, bar: 0.56, stock: 0.3,  mag: 0.08, acc: '#1f2326', scope: 0.32, barR: 0.034 },
 };
 function makeGun(id) {
   const s = GUNSPEC[id], g = new THREE.Group(), metal = '#2a2d31';
@@ -338,10 +348,13 @@ function nameSprite(text, color, friend) {
 
 // Camo patterns for the uniform (null = team colours).
 const CAMO_STYLE = {
+  jungle: { cloth: '#355a2a', dark: '#1d3a18' }, navy: { cloth: '#2c3e66', dark: '#1a2744' }, night: { cloth: '#26282c', dark: '#111214' },
+  crimson: { cloth: '#7a1f24', dark: '#4a1014' }, diamond: { cloth: '#9fe8f2', dark: '#5fc4d6', metal: true },
   team: null, woodland: { cloth: '#4b5a32', dark: '#2f3a20' }, desert: { cloth: '#b59a6b', dark: '#8c7448' }, urban: { cloth: '#7d8085', dark: '#4e5155' },
   arctic: { cloth: '#dfe5ea', dark: '#aeb7bf' }, tiger: { cloth: '#c27a2c', dark: '#2a2018' }, gold: { cloth: '#d9a520', dark: '#a87b10', metal: true },
 };
-const GUN_SKIN = { standard: null, olive: '#55603a', sand: '#b59a6b', chrome: '#d8dde2', gold: '#e0b022', neon: '#39ff88' };
+const GUN_SKIN = { standard: null, olive: '#55603a', sand: '#b59a6b', chrome: '#d8dde2', gold: '#e0b022', neon: '#39ff88',
+  carbon: '#1a1b1d', ruby: '#b3122a', ice: '#9fdcff', lava: '#ff5a1a', diamond: '#b8f4ff' };
 
 // A soldier with a face, wearing cosmetics (hat, face item, camo). The team vest and armband always stay team-coloured.
 function makeSoldier(team, cos) {
@@ -385,6 +398,14 @@ function makeSoldier(team, cos) {
       for (const ex of [-0.055, 0.055]) flat(0.05, 0.05, '#111', ex, 0.16, fz - 0.03);
       flat(0.1, 0.03, '#111', 0, 0.07, fz - 0.03); break; }
     case 'eyepatch': flat(0.065, 0.055, '#111', 0.055, 0.166, fz - 0.01); flat(0.25, 0.012, '#111', 0, 0.2, fz - 0.008); break;
+    case 'balaclava': { const m = M(box(0.262, 0.2, 0.262), '#1c1d1f'); m.position.y = 0.1; head.add(m); flat(0.18, 0.05, skin, 0, 0.165, fz - 0.007);
+      for (const ex of [-0.055, 0.055]) flat(0.026, 0.03, '#2a2018', ex, 0.163, fz - 0.009); break; }
+    case 'goggles': { for (const ex of [-0.06, 0.06]) { const l = M(cyl(0.04, 0.04, 0.04, 12), '#5a3a22'); l.rotation.x = Math.PI / 2; l.position.set(ex, 0.17, fz - 0.02); head.add(l); flat(0.055, 0.055, '#9fd0e8', ex, 0.17, fz - 0.042); }
+      flat(0.26, 0.02, '#5a3a22', 0, 0.17, fz - 0.005); break; }
+    case 'monocle': { const r = M(new THREE.TorusGeometry(0.03, 0.006, 6, 16), '#e0b022', { metalness: 0.9, roughness: 0.2 }); r.position.set(0.055, 0.165, fz - 0.012); head.add(r);
+      flat(0.004, 0.12, '#e0b022', 0.08, 0.1, fz - 0.012); break; }
+    case 'nvg': { const mount = M(box(0.08, 0.05, 0.06), '#222'); mount.position.set(0, 0.25, fz - 0.03); head.add(mount);
+      for (const ex of [-0.05, 0.05]) { const t = M(cyl(0.028, 0.032, 0.1, 10), '#2a2d2a'); t.rotation.x = Math.PI / 2; t.position.set(ex, 0.18, fz - 0.06); head.add(t); flat(0.04, 0.04, '#39ff6a', ex, 0.18, fz - 0.112).material.emissive = new THREE.Color('#39ff6a'); } break; }
   }
   // Hats
   const helmColor = camo ? clothDark : st.helmet;
@@ -398,6 +419,19 @@ function makeSoldier(team, cos) {
       for (const sx of [-1, 1]) { const horn = M(new THREE.ConeGeometry(0.045, 0.22, 8), '#efe7d6'); horn.position.set(sx * 0.2, 0.33, 0); horn.rotation.z = -sx * 0.6; head.add(horn); } break; }
     case 'crown': { const c = M(cyl(0.15, 0.15, 0.1, 10, true), '#f2c230', { metalness: 0.9, roughness: 0.2, side: THREE.DoubleSide }); c.position.y = 0.32; head.add(c);
       for (let i = 0; i < 5; i++) { const sp = M(new THREE.ConeGeometry(0.03, 0.09, 6), '#f2c230', { metalness: 0.9, roughness: 0.2 }); const a = (i / 5) * Math.PI * 2; sp.position.set(Math.cos(a) * 0.14, 0.41, Math.sin(a) * 0.14); head.add(sp); } break; }
+    case 'beanie': { const b = M(new THREE.SphereGeometry(0.15, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2), '#2f4a6b'); b.position.y = 0.24; b.scale.set(0.95, 0.9, 0.95); head.add(b);
+      const cuff = M(cyl(0.142, 0.142, 0.06, 16), '#26405e'); cuff.position.y = 0.25; head.add(cuff); const pom = M(new THREE.SphereGeometry(0.04, 8, 6), '#d8d8d8'); pom.position.y = 0.39; head.add(pom); break; }
+    case 'ushanka': { const top = M(cyl(0.16, 0.16, 0.12, 16), '#5a4632'); top.position.y = 0.32; head.add(top); const fur = M(cyl(0.17, 0.17, 0.06, 16), '#8a7a66'); fur.position.y = 0.27; head.add(fur);
+      for (const sx of [-1, 1]) { const flap = M(box(0.04, 0.16, 0.14), '#8a7a66'); flap.position.set(sx * 0.15, 0.17, 0); head.add(flap); } break; }
+    case 'pilot': { const c = M(new THREE.SphereGeometry(0.16, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2), '#6b4a2b'); c.position.y = 0.22; c.scale.set(1, 0.9, 1.08); head.add(c);
+      for (const sx of [-1, 1]) { const flap = M(box(0.03, 0.12, 0.1), '#6b4a2b'); flap.position.set(sx * 0.14, 0.15, 0.01); head.add(flap); }
+      for (const ex of [-0.055, 0.055]) { const l = M(cyl(0.035, 0.035, 0.03, 10), '#9fd0e8', { metalness: 0.5, roughness: 0.2 }); l.rotation.x = Math.PI / 2 - 0.5; l.position.set(ex, 0.31, -0.1); head.add(l); } break; }
+    case 'santa': { const brim = M(cyl(0.155, 0.155, 0.06, 16), '#f2f2f2'); brim.position.y = 0.27; head.add(brim); const cone = M(new THREE.ConeGeometry(0.14, 0.3, 14), '#c0262c'); cone.position.set(0, 0.43, 0.03); cone.rotation.x = 0.35; head.add(cone);
+      const pom = M(new THREE.SphereGeometry(0.045, 8, 6), '#f2f2f2'); pom.position.set(0, 0.56, 0.1); head.add(pom); break; }
+    case 'pirate': { const h = M(cyl(0.16, 0.16, 0.12, 16), '#151515'); h.position.y = 0.31; head.add(h); const brim = M(box(0.46, 0.08, 0.2), '#151515'); brim.position.set(0, 0.36, 0); head.add(brim);
+      const sk = M(box(0.06, 0.06, 0.01), '#f2f2f2'); sk.position.set(0, 0.34, -0.105); head.add(sk); break; }
+    case 'goldhelm': { const helm = M(new THREE.SphereGeometry(0.18, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2), '#e0b022', { metalness: 0.95, roughness: 0.2 }); helm.position.y = 0.2; helm.scale.set(1.08, 0.95, 1.12); head.add(helm);
+      const rim = M(cyl(0.2, 0.2, 0.03, 16), '#e0b022', { metalness: 0.95, roughness: 0.2 }); rim.position.y = 0.2; head.add(rim); break; }
     default: { const helm = M(new THREE.SphereGeometry(0.18, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2), helmColor); helm.position.y = 0.2; helm.scale.set(1.08, 0.95, 1.12); head.add(helm);
       const rim = M(cyl(0.2, 0.2, 0.03, 16), helmColor); rim.position.y = 0.2; head.add(rim); }
   }
@@ -406,6 +440,24 @@ function makeSoldier(team, cos) {
   const armL = M(box(0.12, 0.12, 0.52), cloth, clothOpts); armL.position.set(-0.17, -0.1, -0.24); armL.rotation.y = -0.45; upper.add(armL);
   const hand = M(box(0.09, 0.09, 0.09), skin); hand.position.set(0.12, -0.14, -0.38); upper.add(hand);
   const gunHolder = new THREE.Group(); gunHolder.position.set(0.1, -0.12, -0.36); upper.add(gunHolder);
+  // Accessories
+  switch (cos.gear) {
+    case 'scarf': { const s = M(box(0.34, 0.08, 0.34), '#b0272b'); s.position.y = 1.5; body.add(s); const tail = M(box(0.08, 0.26, 0.03), '#b0272b'); tail.position.set(0.1, 1.36, 0.18); tail.rotation.x = 0.3; body.add(tail); break; }
+    case 'bandolier': { const b = M(box(0.07, 0.75, 0.38), '#5a3a22'); b.position.y = 1.25; b.rotation.z = 0.75; body.add(b);
+      for (let i = -2; i <= 2; i++) { const sh = M(box(0.03, 0.06, 0.03), '#d4a017', { metalness: 0.8, roughness: 0.3 }); sh.position.set(i * 0.08, 1.25 + i * -0.075, -0.2); body.add(sh); } break; }
+    case 'radio': { const r = M(box(0.34, 0.38, 0.16), '#3d4430'); r.position.set(0, 1.27, 0.38); body.add(r); const ant = M(cyl(0.008, 0.008, 0.8, 4), '#222'); ant.position.set(0.12, 1.8, 0.4); body.add(ant); break; }
+    case 'medals': for (let i = 0; i < 3; i++) { const rb = M(box(0.05, 0.05, 0.01), ['#2f8cff', '#c0262c', '#39a845'][i]); rb.position.set(-0.17 + i * 0.06, 1.38, -0.185); body.add(rb);
+      const md = M(cyl(0.022, 0.022, 0.01, 10), '#e0b022', { metalness: 0.9, roughness: 0.2 }); md.rotation.x = Math.PI / 2; md.position.set(-0.17 + i * 0.06, 1.32, -0.185); body.add(md); } break;
+    case 'cape': { const c = M(box(0.56, 0.95, 0.03), '#7a1f24', { side: THREE.DoubleSide }); c.position.set(0, 1.05, 0.36); c.rotation.x = 0.12; body.add(c);
+      const clasp = M(box(0.5, 0.05, 0.05), '#e0b022', { metalness: 0.9, roughness: 0.2 }); clasp.position.set(0, 1.5, 0.2); body.add(clasp); break; }
+    case 'parrot': { const p = new THREE.Group(); p.position.set(0.24, 1.6, 0.02); body.add(p);
+      const b = M(box(0.08, 0.14, 0.1), '#2aa84a'); b.position.y = 0.07; p.add(b); const h = M(box(0.07, 0.07, 0.07), '#e0302a'); h.position.set(0, 0.17, -0.02); p.add(h);
+      const beak = M(new THREE.ConeGeometry(0.02, 0.05, 6), '#e8c040'); beak.rotation.x = -Math.PI / 2; beak.position.set(0, 0.16, -0.07); p.add(beak);
+      const tail = M(box(0.05, 0.12, 0.03), '#2f6fd0'); tail.position.set(0, 0, 0.06); tail.rotation.x = 0.5; p.add(tail); break; }
+    case 'jetpack': for (const sx of [-0.1, 0.1]) { const t = M(cyl(0.08, 0.08, 0.46, 12), '#9aa0a6', { metalness: 0.7, roughness: 0.3 }); t.position.set(sx, 1.25, 0.38); body.add(t);
+      const n = M(new THREE.ConeGeometry(0.07, 0.1, 10), '#333'); n.rotation.x = Math.PI; n.position.set(sx, 0.98, 0.38); body.add(n);
+      const fl = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: '#ffb060', blending: THREE.AdditiveBlending, transparent: true, depthWrite: false })); fl.scale.setScalar(0.22); fl.position.set(sx, 0.88, 0.38); body.add(fl); } break;
+  }
   const flagSlot = new THREE.Group(); flagSlot.position.set(0, 1.3, 0.3); body.add(flagSlot);
   root.userData = { body, legs, head, upper, gunHolder, flagSlot, gunId: null, gun: null, gunSkin: cos.gun || 'standard' };
   return root;
@@ -418,8 +470,9 @@ function skinGun(gun, skin) {
     if (!o.isMesh) return;
     o.material = o.material.clone();
     o.material.color.set(col);
-    if (skin === 'chrome' || skin === 'gold') { o.material.metalness = 0.95; o.material.roughness = 0.18; }
-    if (skin === 'neon') { o.material.emissive = new THREE.Color(col); o.material.emissiveIntensity = 0.5; }
+    if (skin === 'chrome' || skin === 'gold' || skin === 'ruby' || skin === 'diamond') { o.material.metalness = 0.95; o.material.roughness = 0.18; }
+    if (skin === 'carbon') { o.material.metalness = 0.4; o.material.roughness = 0.35; }
+    if (skin === 'neon' || skin === 'ice' || skin === 'lava') { o.material.emissive = new THREE.Color(col); o.material.emissiveIntensity = 0.5; }
   });
   return gun;
 }
@@ -690,10 +743,12 @@ function buildWorld(mapId) {
   scene.fog = new THREE.Fog(th.sky, th.fog[0], th.fog[1]);
   g.add(new THREE.HemisphereLight(th.hemi[0], th.hemi[1], th.hemi[2]));
   const sun = new THREE.DirectionalLight(th.sun[0], th.sun[1]);
-  sun.position.set(-50, 90, 35); sun.target.position.set(0, 0, 0);
+  // Far enough out that the shadow camera covers the whole (big) map.
+  const sunR = Math.hypot(map.hx, map.hz) + 30;
+  sun.position.set(-50, 90, 35).setLength(sunR); sun.target.position.set(0, 0, 0);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
-  Object.assign(sun.shadow.camera, { left: -map.hx - 15, right: map.hx + 15, top: map.hz + 15, bottom: -map.hz - 15, near: 10, far: 260 });
+  Object.assign(sun.shadow.camera, { left: -map.hx - 15, right: map.hx + 15, top: map.hz + 15, bottom: -map.hz - 15, near: 5, far: sunR * 2 + 20 });
   sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.04;
   g.add(sun, sun.target);
 
@@ -806,7 +861,7 @@ function buildWorld(mapId) {
     const cropMat = mat(TEX.crops, { polygonOffset: true, polygonOffsetFactor: -1 });
     TEX.crops.repeat.set(4, 3);
     for (const [x, z, w, d] of [[-60, -44, 26, 14], [60, 44, 26, 14], [-60, 44, 26, 14], [60, -44, 26, 14], [-20, 16, 18, 10], [20, -16, 18, 10], [-75, 16, 14, 10], [75, -16, 14, 10]]) {
-      const f = new THREE.Mesh(new THREE.PlaneGeometry(w * FL.MAP_SCALE, d * FL.MAP_SCALE), cropMat); f.rotation.x = -Math.PI / 2; f.position.set(x * FL.MAP_SCALE, 0.012, z * FL.MAP_SCALE); f.receiveShadow = true; g.add(f);
+      const f = new THREE.Mesh(new THREE.PlaneGeometry(w * map.scale, d * map.scale), cropMat); f.rotation.x = -Math.PI / 2; f.position.set(x * map.scale, 0.012, z * map.scale); f.receiveShadow = true; g.add(f);
     }
   }
   // Scenery outside the walls.
@@ -1312,8 +1367,8 @@ function handleEvent(ev) {
       if (ev.a === me) {
         const vv = G.vviews.get(ev.v);
         if (vv && vv.team !== G.team) {
-          earn('veh', 40, 'VEHICLE DESTROYED'); questEvent('vehkill');
           const kind = FL.VEHICLES[vv.type].kind;
+          earn('veh', 40, kind === 'tank' ? 'TANK DESTROYED · +250 POINTS' : 'VEHICLE DESTROYED'); questEvent('vehkill');
           if (kind === 'plane') { questEvent('planedown'); if (P.veh && FL.VEHICLES[P.veh.type].main === 'flak') questEvent('flakdown'); }
           if (kind === 'tank') questEvent('tankkill');
         }
@@ -1552,10 +1607,11 @@ function buildViewmodel() {
 // ======================= Vehicles =======================
 const CAMO = [{ hull: '#4f6274', dark: '#36444f' }, { hull: '#6e5a3e', dark: '#4c3e2a' }];
 function makeTank(team, type = 'tank') {
-  const c = CAMO[team], g = new THREE.Group(), heavy = type === 'htank', light = type === 'ltank';
+  const c = CAMO[team], g = new THREE.Group(), heavy = type === 'htank' || type === 'behemoth', light = type === 'ltank' || type === 'apc';
   const hull = M(box(3.4, 1.1, 5.2), c.hull); hull.position.y = 0.95; g.add(hull);
   const glacis = M(box(3.3, 0.5, 1.2), c.hull); glacis.position.set(0, 1.2, -2.6); glacis.rotation.x = -0.5; g.add(glacis);
   for (const sx of [-1.65, 1.65]) {
+    if (type === 'apc') { for (const z of [-1.8, -0.6, 0.6, 1.8]) { const wh = M(cyl(0.6, 0.6, 0.55, 14), '#1d1e20'); wh.rotation.z = Math.PI / 2; wh.position.set(sx, 0.6, z); g.add(wh); } continue; } // armored car: big wheels, no tracks
     const tr = M(box(0.9, 1.0, 5.7), '#26282a'); tr.position.set(sx, 0.55, 0); g.add(tr);
     for (let i = 0; i < 6; i++) { const wh = M(cyl(0.38, 0.38, 0.92, 12), '#3a3c3e'); wh.rotation.z = Math.PI / 2; wh.position.set(sx, 0.45, -2.2 + i * 0.88); g.add(wh); }
   }
@@ -1586,6 +1642,26 @@ function makeTank(team, type = 'tank') {
     const dish = M(new THREE.CylinderGeometry(0.5, 0.1, 0.2, 14), '#9aa0a6'); dish.rotation.x = 1.2; dish.position.set(0, 1.2, 1.0); turret.add(dish);
     gunPivot.rotation.x = 0.5;
   }
+  if (type === 'apc') { tb.scale.set(0.7, 0.7, 0.6); barrel.scale.set(0.8, 0.75, 0.8); barrel.position.z = -1.4; brake.position.z = -2.75; muzzle.position.z = -3; }
+  if (type === 'rtank') {
+    // Rocket tank: a box of launch tubes instead of a gun.
+    barrel.visible = false; brake.visible = false;
+    const rack = M(box(1.8, 0.9, 2.2), '#3a3f2a'); rack.position.z = -0.6; gunPivot.add(rack);
+    for (let i = 0; i < 8; i++) { const tube = M(cyl(0.16, 0.16, 0.05, 10), '#151515'); tube.rotation.x = Math.PI / 2; tube.position.set(-0.6 + (i % 4) * 0.4, -0.2 + ((i / 4) | 0) * 0.4, -1.72); gunPivot.add(tube); }
+    muzzle.position.z = -1.9;
+  }
+  if (type === 'arty') {
+    // Self-propelled gun: big boxy casemate and a very long, thick barrel.
+    tb.scale.set(1.1, 1.25, 1.4); tb.position.z = 0.5;
+    barrel.scale.set(1.5, 1.6, 1.5); barrel.position.z = -2.6; brake.scale.setScalar(1.5); brake.position.z = -5; muzzle.position.z = -5.4;
+  }
+  if (type === 'behemoth') {
+    // Super-heavy: twin barrels side by side and a second hull plate.
+    barrel.position.x = -0.32; brake.position.x = -0.32;
+    const b2 = barrel.clone(); b2.position.x = 0.32; gunPivot.add(b2); const br2 = brake.clone(); br2.position.x = 0.32; gunPivot.add(br2);
+    mantlet.scale.x = 1.8;
+    const plate = M(box(3.5, 0.5, 4.6), c.dark); plate.position.set(0, 1.55, 0.2); g.add(plate); turret.position.y = 1.85;
+  }
   g.scale.setScalar(FL.VEHICLES[type].scale || 1);
   g.userData = { turret, gunPivot, muzzle };
   return g;
@@ -1593,6 +1669,12 @@ function makeTank(team, type = 'tank') {
 function makePlane(team, type = 'plane') {
   if (type === 'jet') return makeJet(team);
   if (type === 'stealth') return makeStealth(team);
+  if (type === 'raptor') { const j = makeJet(team); for (const sx of [-0.7, 0.7]) { const f = M(box(0.1, 1.3, 1.3), CAMO[team].dark); f.position.set(sx, 0.75, 3); f.rotation.z = sx * 0.4; j.userData.body.add(f); } j.userData.body.scale.set(1, 0.9, 1.05); return j; }
+  if (type === 'zephyr') {
+    const j = makeJet(team); j.userData.body.scale.setScalar(1.6);
+    for (const sx of [-2.2, 2.2]) { const pod = M(cyl(0.35, 0.3, 2.2, 10), '#5d666e'); pod.rotation.x = Math.PI / 2; pod.position.set(sx, -0.35, 0.6); j.userData.body.add(pod); }
+    return j;
+  }
   if (type === 'comet') { const j = makeJet(team); j.userData.body.scale.set(0.85, 0.85, 1.15); const st = M(box(0.3, 0.05, 6), '#c0392b'); st.position.set(0, 0.45, 0); j.userData.body.add(st); return j; }
   const c = CAMO[team], g = new THREE.Group(), body = new THREE.Group(); g.add(body);
   if (type === 'bomber') body.scale.setScalar(1.45);
@@ -1667,7 +1749,14 @@ function makePlane(team, type = 'plane') {
     if (type === 'titan') for (let i = 0; i < 3; i++) { const g2 = M(cyl(0.08, 0.1, 1.2, 8), '#1d1d1d'); g2.rotation.z = Math.PI / 2; g2.position.set(-0.8, -0.1, -1 + i * 0.8); body.add(g2); }
     g.userData.props = props; prop2 = props;
   }
-  if (type === 'dive') {
+  if (type === 'mustang') {
+    // Sleek escort fighter: red spinner, belly scoop and bubble canopy.
+    body.scale.set(0.95, 0.9, 1.05);
+    const spin = M(new THREE.ConeGeometry(0.32, 0.6, 12), '#c0262c'); spin.rotation.x = -Math.PI / 2; spin.position.z = -4.45; body.add(spin);
+    const scoop = M(box(0.6, 0.4, 1.4), c.dark); scoop.position.set(0, -0.6, 0.6); body.add(scoop);
+    canopy.position.z = -0.2;
+  }
+  if (type === 'dive' || type === 'corsair') {
     // Gull wings, fixed landing gear and a big bomb under the belly.
     wing.visible = false;
     for (const sx of [-1, 1]) {
@@ -1676,8 +1765,9 @@ function makePlane(team, type = 'plane') {
       const leg = M(box(0.18, 1.1, 0.4), c.dark); leg.position.set(sx * 1.5, -1.1, -0.6); body.add(leg);
       const wh = M(cyl(0.3, 0.3, 0.18, 12), '#1a1a1a'); wh.rotation.z = Math.PI / 2; wh.position.set(sx * 1.5, -1.6, -0.6); body.add(wh);
     }
-    const bomb = M(cyl(0.3, 0.3, 1.8, 12), '#3a3d32'); bomb.rotation.x = Math.PI / 2; bomb.position.set(0, -0.85, -0.2); body.add(bomb);
-    const siren = M(cyl(0.12, 0.12, 0.2, 8), '#222'); siren.position.set(1.4, -1.6, -1.1); body.add(siren);
+    if (type === 'corsair') { nose.scale.set(1.1, 1, 1.4); for (const sx of [-3.6, -3, 3, 3.6]) { const r = M(cyl(0.07, 0.07, 1, 6), '#555'); r.rotation.x = Math.PI / 2; r.position.set(sx, -0.85, -0.6); body.add(r); } }
+    else { const bomb = M(cyl(0.3, 0.3, 1.8, 12), '#3a3d32'); bomb.rotation.x = Math.PI / 2; bomb.position.set(0, -0.85, -0.2); body.add(bomb); }
+    if (type === 'dive') { const siren = M(cyl(0.12, 0.12, 0.2, 8), '#222'); siren.position.set(1.4, -1.6, -1.1); body.add(siren); }
   }
   g.rotation.order = 'YXZ';
   g.userData = Object.assign(g.userData || {}, { body, prop, muzzle, props: prop2 });
@@ -1737,7 +1827,7 @@ function makeFlak(team) {
 }
 // Warships: pointed hull, superstructure and a turret (turret/gunPivot/muzzle like a tank so aiming code is shared).
 function makeShip(team, type) {
-  const V = FL.VEHICLES[type], L = V.len, B = L * (type === 'carrier' ? 0.24 : type === 'gunboat' ? 0.32 : 0.2), g = new THREE.Group();
+  const V = FL.VEHICLES[type], L = V.len, B = L * (type === 'carrier' ? 0.24 : type === 'gunboat' ? 0.32 : type === 'corvette' ? 0.26 : 0.2), g = new THREE.Group();
   const grey = type === 'gunboat' ? '#6d7680' : '#7b848c', dark = '#4c535a';
   const hull = new THREE.Shape(); hull.moveTo(0, -L / 2); hull.lineTo(B / 2, -L * 0.25); hull.lineTo(B / 2, L / 2); hull.lineTo(-B / 2, L / 2); hull.lineTo(-B / 2, -L * 0.25); hull.closePath();
   const hh = type === 'gunboat' ? 1.4 : type === 'carrier' ? 4 : 2.6;
@@ -1762,10 +1852,16 @@ function makeShip(team, type) {
     if (type !== 'gunboat') { const fun = M(cyl(B * 0.12, B * 0.14, 2.6, 10), '#3a3f44'); fun.position.set(0, deckY + 3.4, L * 0.2); g.add(fun); }
     turret.position.set(0, deckY + 0.3, -L * (type === 'gunboat' ? 0.2 : 0.28));
     const tb = M(box(B * 0.42, 1, B * 0.5), dark); tb.position.y = 0.5; turret.add(tb);
-    const n = type === 'battleship' ? 3 : 1, bl = type === 'battleship' ? 5 : type === 'destroyer' ? 3.6 : 2;
+    const n = type === 'battleship' ? 3 : type === 'cruiser' ? 2 : type === 'frigate' ? 0 : 1, bl = type === 'battleship' ? 5 : type === 'destroyer' || type === 'cruiser' ? 3.6 : type === 'frigate' ? 2.4 : 2;
+    if (type === 'frigate') { // missile launcher box with a grid of cells
+      const lb = M(box(2.2, 1.2, 2.4), '#5a6168'); lb.position.z = -1.2; gunPivot.add(lb);
+      for (let i = 0; i < 6; i++) { const cell = M(box(0.5, 0.4, 0.05), '#1a1a1a'); cell.position.set(-0.6 + (i % 3) * 0.6, -0.2 + ((i / 3) | 0) * 0.45, -2.42); gunPivot.add(cell); }
+      const radar = M(cyl(0.9, 0.9, 0.12, 6), '#9aa0a6'); radar.rotation.x = Math.PI / 2; radar.position.set(0, deckY + 4.2, L * 0.06); g.add(radar);
+    }
     for (let i = 0; i < n; i++) { const b = M(cyl(0.14, 0.18, bl, 10), '#2a2c2e'); b.rotation.x = Math.PI / 2; b.position.set((i - (n - 1) / 2) * 0.5, 0, -bl / 2); gunPivot.add(b); }
     muzzle.position.z = -bl - 0.2;
-    if (type === 'battleship') { const t2 = M(box(B * 0.42, 1, B * 0.5), dark); t2.position.set(0, deckY + 0.8, L * 0.34); g.add(t2); }
+    if (type === 'battleship' || type === 'cruiser') { const t2 = M(box(B * 0.42, 1, B * 0.5), dark); t2.position.set(0, deckY + 0.8, L * 0.34); g.add(t2);
+      for (const sx of [-0.25, 0.25]) { const b = M(cyl(0.12, 0.15, 3, 8), '#2a2c2e'); b.rotation.x = Math.PI / 2; b.position.set(sx, deckY + 1, L * 0.34 + 2); g.add(b); } }
   }
   gunPivot.position.y = type === 'carrier' ? 0.3 : 0.6;
   turret.add(gunPivot); gunPivot.add(muzzle); g.add(turret);
@@ -2092,11 +2188,12 @@ function requestLock() {
     else fail();
   });
   // Some browsers expose the API but quietly do nothing.
-  setTimeout(() => { if (!document.pointerLockElement && !im.soft && !input.locked) fail(); }, 700);
+  setTimeout(() => { if (!document.pointerLockElement && !im.soft && !input.locked) fail(); }, 1500);
 }
 document.addEventListener('pointerlockchange', () => {
   input.locked = document.pointerLockElement === canvas;
-  if (input.locked) im.lockWorked = true;
+  // A real lock always wins over free look (even if it arrived after we'd given up on it).
+  if (input.locked) { im.lockWorked = true; im.noLock = false; im.soft = false; im.edgeX = im.edgeY = 0; document.body.classList.remove('nocursor'); }
   onLockChange();
 });
 document.addEventListener('pointerlockerror', () => lockFailed(!navigator.userActivation || navigator.userActivation.isActive));
@@ -2148,15 +2245,22 @@ addEventListener('pointerdown', (e) => {
     if (now() - im.kbAt > 1.5) $('touch').classList.remove('kb'); // not mid-keyboard: bring the joystick back too
   } else if (e.pointerType === 'mouse') setTouchMode(false);
 }, true);
-addEventListener('pointermove', (e) => { if (isTouch && e.pointerType === 'mouse') setTouchMode(false); }, true); // touches never report as 'mouse', so hovering a mouse is enough
+addEventListener('pointermove', (e) => {
+  if (e.pointerType !== 'mouse') return;
+  if (isTouch) setTouchMode(false); // touches never report as 'mouse', so hovering a mouse is enough
+  // No pointer lock (iPad + mouse/trackpad): just moving the mouse over the game takes control of the view, no click needed.
+  if (im.noLock && !input.locked && G.active && G.alive && !G.paused && !G.over && !G.deploying && e.target === canvas) engageSoft();
+}, true);
 // No page scrolling or zooming from the wheel / trackpad while playing.
 addEventListener('wheel', (e) => { if (G.active && !G.over && !$('home').contains(e.target)) e.preventDefault(); }, { passive: false });
 addEventListener('mousedown', (e) => {
   if (!input.locked) return;
   if (e.button === 0) { input.fire = true; Wp.fired = false; }
-  if (e.button === 2) input.aim = true;
+  // Right click: on foot it toggles the scope (no need to hold it while you aim), unless set to hold in Settings.
+  // In a vehicle it's always "hold to fire the second weapon".
+  if (e.button === 2) input.aim = settings.scopeToggle && !P.veh ? !input.aim : true;
 });
-addEventListener('mouseup', (e) => { if (e.button === 0) input.fire = false; if (e.button === 2) input.aim = false; });
+addEventListener('mouseup', (e) => { if (e.button === 0) input.fire = false; if (e.button === 2 && (!settings.scopeToggle || P.veh)) input.aim = false; });
 addEventListener('contextmenu', (e) => { if (G.active) e.preventDefault(); });
 let wheelT = 0;
 addEventListener('wheel', (e) => { if (input.locked && G.alive && !P.veh && now() - wheelT > 0.15) { wheelT = now(); swapTo(Wp.cur ? 0 : 1); } }); // trackpads send many wheel events
@@ -2267,6 +2371,8 @@ function updatePlayer(dt) {
   const t = now();
   const w = WEAPONS[curW()];
   if (Wp.reloadEnd && t >= Wp.reloadEnd) { Wp.mag[curW()] = w.mag; Wp.reloadEnd = 0; }
+  // A toggled scope switches off when you die or get in/out of a vehicle (where right click means something else).
+  if (settings.scopeToggle && (!G.alive || !!P.veh !== !!im.wasVeh)) { input.aim = false; im.wasVeh = !!P.veh; }
   const controlling = G.alive && !G.paused && !G.landing && !G.climb && !G.cut && (input.locked || isTouch);
   if (P.veh && G.alive) { updateDrive(dt, controlling); vm.group.visible = false; return; }
   // Movement
@@ -3204,7 +3310,7 @@ $('navArmory').onclick = () => { Snd.ui(); home.tab = 'primary'; home.preview = 
 $('armBack').onclick = () => { Snd.ui(); showNav('main'); };
 $('navSettings').onclick = () => { Snd.ui(); openSettings(); };
 // ----- Cosmetics shop -----
-const COS_LABEL = { hat: 'HATS', face: 'FACES', camo: 'CAMO', gun: 'GUN SKINS' };
+const COS_LABEL = { hat: 'HATS', face: 'FACES', camo: 'CAMO', gun: 'GUN SKINS', gear: 'ACCESSORIES' };
 $('navShop').onclick = () => { Snd.ui(); home.shopSlot = home.shopSlot || 'hat'; showNav('shop'); renderShop(); };
 $('shopBack').onclick = () => { Snd.ui(); home.cosPreview = null; showNav('main'); };
 function renderShop() {
@@ -3417,6 +3523,8 @@ function openSettings() {
   $('sName').value = profile.name;
   const bind = (id, key, fmt) => { const el = $(id); el.value = settings[key]; $(id + 'V').textContent = fmt(settings[key]); el.oninput = () => { settings[key] = +el.value; $(id + 'V').textContent = fmt(settings[key]); saveSettings(); }; };
   bind('sSens', 'sens', (v) => v.toFixed(2));
+  $('sScopeT').checked = settings.scopeToggle;
+  $('sScopeT').onchange = () => { settings.scopeToggle = $('sScopeT').checked; input.aim = false; saveSettings(); };
   bind('sFov', 'fov', (v) => v);
   bind('sVol', 'vol', (v) => Math.round(v * 100) + '%');
   $('sSharp').checked = settings.sharp;

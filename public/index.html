@@ -248,7 +248,7 @@
   .sbt.t0 h3 { background: linear-gradient(90deg, #1b5fc4, #2f8cff); color: #fff; }
   .sbt.t1 h3 { background: linear-gradient(90deg, #b62a20, #ff5a4c); color: #fff; }
   .sbt table { width: 100%; border-collapse: collapse; font-size: 12px; color: var(--ink); }
-  /* 25 per team: keep the scoreboard on screen */
+  /* 50 per team: keep the scoreboard on screen */
   #scoreboard { max-height: 92vh; max-height: 92dvh; overflow-y: auto; }
   .sbt td, .sbt th { padding: 2px 10px !important; }
   .sbt td, .sbt th { padding: 3px 10px; text-align: right; }
@@ -388,8 +388,8 @@
   </div>
 
   <div class="nav hidden" id="playNav">
-    <button class="modeCard" data-mode="ctf"><span>CAPTURE THE FLAG<span class="tag">25 v 25</span><small>Steal the enemy flag and bring it home. First to 3 · 5 min.</small></span></button>
-    <button class="modeCard" data-mode="warzone"><span>WARZONE<span class="tag">25 v 25</span><small>Charge the enemy lines. First team to 180 eliminations · 5 min.</small></span></button>
+    <button class="modeCard" data-mode="ctf"><span>CAPTURE THE FLAG<span class="tag">50 v 50</span><small>Steal the enemy flag and bring it home. First to 3 · 5 min.</small></span></button>
+    <button class="modeCard" data-mode="warzone"><span>WARZONE<span class="tag">50 v 50</span><small>Charge the enemy lines. First team to 300 eliminations · 5 min.</small></span></button>
     <button class="modeCard" data-mode="dday"><span>D-DAY<span class="tag">300 vs 300</span><small>Land by boat, fight to the flag at the far end and hold its ring for 30s. 300 vs 300, paratroopers, 3 lives · Assault, Sniper, Medic.</small></span></button>
     <button class="modeCard" data-mode="duel"><span>1 V 1 COMMANDER<span class="tag">RECRUIT BOTS</span><small>Duel a player, or an AI commander if nobody's searching. Recruit soldiers, tanks and bombers.</small></span></button>
     <div class="mapPick" id="mapPick"></div>
@@ -401,7 +401,7 @@
 
   <div class="news" id="news">
     <h4>DISPATCH</h4>
-    <div class="note">Matches are always 25 v 25. If not enough players are searching, bots fill the empty slots. Players who join later take over from bots. Create a party to queue with up to 4 friends on the same team. New: daily quests, milestones, supply crates and 8 new guns in the Armory.</div>
+    <div class="note">Matches are always 50 v 50. If not enough players are searching, bots fill the empty slots. Players who join later take over from bots. Create a party to queue with up to 4 friends on the same team. New: daily quests, milestones, supply crates and 8 new guns in the Armory.</div>
   </div>
 
   <div class="queuebar hidden" id="queuebar">
@@ -505,6 +505,7 @@
   <h2>SETTINGS</h2>
   <div class="field"><label>Name</label><input id="sName" maxlength="16" style="grid-column: span 2"></div>
   <div class="field"><label>Mouse sensitivity</label><input type="range" id="sSens" min="0.2" max="3" step="0.05"><span id="sSensV"></span></div>
+  <div class="field"><label>Right click toggles scope</label><input type="checkbox" id="sScopeT" style="justify-self:start;width:20px;height:20px"><span class="note">off = hold to scope</span></div>
   <div class="field"><label>Field of view</label><input type="range" id="sFov" min="60" max="105" step="1"><span id="sFovV"></span></div>
   <div class="field"><label>Volume</label><input type="range" id="sVol" min="0" max="1" step="0.05"><span id="sVolV"></span></div>
   <div class="field"><label>Sharp graphics</label><input type="checkbox" id="sSharp" style="justify-self:start;width:20px;height:20px"><span></span></div>

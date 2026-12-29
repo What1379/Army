@@ -1,10 +1,10 @@
-# FRONTLINE — 25 v 25 first-person battlezone
+# FRONTLINE — 50 v 50 first-person battlezone
 
-A browser-based first-person army shooter. Team up with friends in a party, queue for **Capture the Flag** or **Warzone**, and fight in 25 v 25 battles. Empty slots are always filled by bots, so a match starts even when nobody else is searching. Earn coins every match and spend them in the **Armory** on better guns.
+A browser-based first-person army shooter. Team up with friends in a party, queue for **Capture the Flag** or **Warzone**, and fight in 50 v 50 battles. Empty slots are always filled by bots, so a match starts even when nobody else is searching. Earn coins every match and spend them in the **Armory** on better guns.
 
 ## Modes
 - **Capture the Flag:** grab the enemy flag by running over it and bring it to your own flag. Your flag has to be at home to score. Touch your dropped flag to return it; otherwise it returns on its own after 20 seconds. First to 3 captures, or the most captures after 5 minutes.
-- **Warzone:** an all-out charge. Every elimination scores a point. First team to 180, or the most after 5 minutes.
+- **Warzone:** an all-out charge. Every elimination scores a point. First team to 300, or the most after 5 minutes. Destroying an enemy tank is worth 250 points on the scoreboard (other vehicles 200).
 - **D-Day:** storm a defended beach. **150 defenders** hold bunkers, trenches, nests and a village. The beach sand hides **40 landmines** (a small disc poking out of the sand): step on one and it blows, killing you and hurting anyone right next to you. The lanes up the beach are mostly clear. When they're all down, the battle freezes and everyone watches transport planes drop **150 paratroopers**, so there are 300 defenders to beat. The attackers have **300 soldiers**, landing by boat in waves (about 50 on the beach at once). Each bot has one life and **you have 3**; when you're out you watch your team. **To win, the attackers reach the flag at the far end of the village and stand in the ring around it for 30 seconds** (a defender in the ring pauses the capture; an empty ring slowly drains back), or eliminate all 300 defenders. The attack fails if all 300 attackers fall or the 15-minute clock runs out. Every life starts with a **landing-craft cinematic** (click or tap to skip). Only Assault, Sniper and Medic, no vehicles. Pick **Attack** or **Defend** on the deploy screen, next to your role; defenders hold the bunkers with unlimited lives. The landing cinematic has machine guns raking the boats from the bunkers.
 - **Choosing a side:** pick your side on the deploy screen, right above the roles (Blue / Red, or Attack / Defend in D-Day). Everyone picks for themselves, so party members can fight on opposite sides. Not in 1v1.
 - **1v1 Commander:** duel another player, or an AI commander if nobody else is searching (within about 6 seconds). Command points build up over time and from kills (40 each, 150 for the enemy commander, 120 for a vehicle). Spend them to recruit:
@@ -22,7 +22,7 @@ A browser-based first-person army shooter. Team up with friends in a party, queu
 - **Training:** any mode offline against bots. No server needed.
 
 ## Maps
-Pick one in the Play menu, or **Any land map** for a random land map. Ships only appear on **Ocean Front**, which you have to pick on purpose; *Any* never sends you there. All maps are big (280–350 m across): bots also spawn at the forward outposts, and each team has a **trench line** in front of its outposts. Stand to shoot over the berm, crouch to hide, and use the gaps at each lane to cross.
+Pick one in the Play menu, or **Any land map** for a random land map. Ships only appear on **Ocean Front**, which you have to pick on purpose; *Any* never sends you there. All maps are huge (360–500 m across; D-Day keeps its original size): bots also spawn at the forward outposts, and each team has a **trench line** in front of its outposts. Stand to shoot over the berm, crouch to hide, and use the gaps at each lane to cross.
 - **Green Farm:** farmland with red barns, a silo, hay bales, fences and crop fields. Burned-out tanks, a crashed plane and rubble are scattered around as cover.
 - **Desert Flats:** a huge, completely flat desert with no cover at all. Tanks, planes and snipers rule here.
 - **Ocean Front:** two coasts with open ocean between them. Soldiers and tanks cross on two causeways while **warships** fight in the water: Patrol Boats, Destroyers, Battleships and Aircraft Carriers. Ships fire shells at each other and at the coast, and the bigger ones carry flak. **Any role** can captain a ship: pick one on the deploy screen (it launches from your side of the sea), or walk to the shore next to one of your team's ships and press **E** to take the wheel (a bot captain hops out). W/S sail, A/D steer, aim with the mouse, left click fires the main guns and right click the machine gun or flak; E jumps you off to the nearest shore, and Pilots can **launch planes off your team's carrier**. Buy ships in the Armory's **Ships** tab.
@@ -41,10 +41,10 @@ Picked on the deploy screen before every life.
 | Grenadier | Unlimited hand grenades (`F`, or NADE on phones) with a 1.2 s cooldown, plus your normal gun and a pistol. Some bots play Grenadier too |
 | Flak Gunner | Deploys straight into a flak cannon (4 per team: 2 by the HQ, 1 behind each outpost). Anyone can also man one with `E`. Flak hits instantly and bursts near planes (7 m), so aim right at them. It can't hurt ground targets. Bots never target flak cannons, so you're safe from bots while manning one |
 
-The **Sniper** role automatically spawns with your sniper rifle (any Sniper-class gun, including the Longbow .50 and Goliath AMR from the Primary tab). Buy them in the Armory's **Sniper** tab: Recon Sniper (free), Ghost SR (2,500, silent, so it doesn't reveal you), Hunter .338 (4,200), Vulture Semi-Auto (6,000, 8-round semi-auto) and Longshot X-12 (9,000, 9× scope, hurts vehicles).
+The **Sniper** role automatically spawns with your sniper rifle (any Sniper-class gun, including the Longbow .50 and Goliath AMR from the Primary tab). Buy them in the Armory's **Sniper** tab: Recon Sniper (free), Ghost SR (2,500, silent, so it doesn't reveal you), Hunter .338 (4,200), Vulture Semi-Auto (6,000, 8-round semi-auto), Wraith Silenced .338 (7,500, silent and 120 damage) and Longshot X-12 (9,000, 9× scope, hurts vehicles).
 
 ## Vehicles
-On the 25v25 maps, each team has **4 tanks** at its base, **6 planes** at its air base and **4 flak cannons**. They respawn 30–40 s after being destroyed. Bots drive and fly them when nobody else does. Bots fight armor too: rocket and grenade troops hunt tanks (especially player-driven ones), and riflemen shoot at tanks that get close. Shot-down planes catch fire, spiral down and explode where they crash, damaging enemies underneath (the kill counts for whoever shot it down). Walk up and press `E`; if a bot is driving, it hops out for you.
+On the 50v50 maps, each team has **4 tanks** at its base, **6 planes** at its air base and **4 flak cannons**. They respawn 30–40 s after being destroyed. Bots drive and fly them when nobody else does. Bots fight armor too: rocket and grenade troops hunt tanks (especially player-driven ones), and riflemen shoot at tanks that get close. Shot-down planes catch fire, spiral down and explode where they crash, damaging enemies underneath (the kill counts for whoever shot it down). Walk up and press `E`; if a bot is driving, it hops out for you.
 - **Tank** (1,400 HP): `W/S` drive, `A/D` turn, the mouse aims the turret, left click fires the cannon (splash), right click fires the coaxial machine gun.
 - **Fighter-bomber** (520 HP): starts on the air base runway, and take-off is automatic. **Throttle:** `W`/`S` (▲/▼ SPD on phones) set your speed, and it stays where you leave it. The mouse steers, `W/S` sets the throttle, left click fires the wing guns, and right click or `Space` drops a bomb. Press `E` to bail out with a parachute. Hitting the ground or a building wrecks the plane.
 - Rifles barely scratch armor. The **Thumper RPG**, tank cannons and bombs do real damage to vehicles.
@@ -82,6 +82,13 @@ Laid out like Rocket League's garage menu: big menu on the left (Play, Armory, F
 | Bulwark HMG | 5,500 | Heavy machine gun: 30 damage, scratches vehicles, slow movement |
 | Stormcaller Rockets | 6,000 | 4 quick-fire rockets per load; hurts vehicles |
 | Lancer Rail Rifle | 8,000 | 95-damage marksman shot that cracks armor |
+| Talon Carbine | 1,200 | Cheap, steady full-auto carbine |
+| Wasp Compact SMG | 2,300 | Fastest-firing gun in the game, fastest movement |
+| Kite Marksman | 2,800 | Quick semi-auto marksman rifle, 2.6× zoom |
+| Brute Heavy AR | 3,800 | Hard-hitting full-auto rifle (31 damage) |
+| Buzzsaw LMG | 4,800 | 150-round belt, fast fire |
+| Mauler Drum Shotgun | 5,000 | Full-auto drum shotgun, 20 shells |
+| Spear AT Launcher | 7,000 | Tank-killer rocket: 170 damage, the most anti-armor of any gun |
 
 **Secondary**
 | Gun | Price | Notes |
@@ -91,6 +98,8 @@ Laid out like Rocket League's garage menu: big menu on the left (Play, Armory, F
 | Stinger MP | 1,100 | Full-auto machine pistol |
 | Kestrel Burst Pistol | 1,400 | 3-round burst pistol |
 | Stub Sawn-Off | 1,700 | 2-shot sawn-off shotgun, deadly up close |
+| Riot Auto Pistol | 1,600 | Full-auto pistol, 18 rounds |
+| Desert Hawk .50 | 2,200 | 68-damage hand cannon, 7 rounds |
 
 **Tanks and planes** (Tanks / Planes tabs)
 | Vehicle | Price | Notes |
@@ -100,6 +109,10 @@ Laid out like Rocket League's garage menu: big menu on the left (Play, Armory, F
 | Hornet AA Tank | 5,000 | Mobile flak: twin anti-air guns |
 | Jackal Light Tank | 3,000 | Fast (47 km/h), quick-firing light cannon, 850 HP |
 | Mammoth Heavy Tank | 6,000 | 2,400 HP, huge cannon, slow |
+| Badger Armored Car | 2,000 | Wheeled, fastest ground vehicle, rapid autocannon, 700 HP |
+| Hailstorm Rocket Tank | 5,500 | Fires a rack of 4 rockets at once |
+| Thunder Artillery | 6,500 | Long-range howitzer with a huge blast, slow reload |
+| Behemoth Super-Heavy | 9,500 | 3,400 HP, twin siege cannons, very slow |
 | Fighter-Bomber | free | Wing guns + one bomb at a time |
 | Hawk Trainer | 1,500 | Cheap, nimble and fast, with light bombs |
 | Warthog Gunship | 5,500 | 900 HP, huge Avenger cannon + rockets |
@@ -112,6 +125,10 @@ Laid out like Rocket League's garage menu: big menu on the left (Play, Armory, F
 | Comet Rocket Plane | 6,500 | Fastest thing in the sky, only 340 HP |
 | Titan Gunship | 8,500 | 1,600 HP flying fortress, huge cannon + heavy bombs |
 | Colossus Bomber | 10,000 | Four engines, carpet-bombs 5 bombs at once |
+| Mustang Escort | 3,000 | Fast prop fighter, four guns + light bomb |
+| Corsair Navy Fighter | 4,200 | Gull wings, 620 HP, rockets |
+| Raptor Strike Jet | 9,000 | Twin-tail jet, rotary nose gun, paired bombs |
+| Zephyr Jet Bomber | 11,000 | 1,300 HP fast jet bomber, salvo of three bombs |
 
 **Ships** (Ships tab, Ocean Front only)
 | Ship | Price | Notes |
@@ -120,6 +137,9 @@ Laid out like Rocket League's garage menu: big menu on the left (Play, Armory, F
 | Destroyer | 3,500 | Naval gun + flak |
 | Battleship | 7,500 | 4,200 HP, huge main battery + flak |
 | Aircraft Carrier | 9,000 | 5,200 HP, flak; your team's planes can launch off its deck |
+| Corvette | 2,000 | Quick small warship, deck gun + flak |
+| Heavy Cruiser | 6,000 | 3,200 HP, two gun turrets + flak |
+| Missile Frigate | 8,000 | Fires missiles in pairs at long range, flak |
 | Falcon Interceptor | 4,000 | Very fast, cannon pods, air-to-ground rockets |
 | Thunderbolt Bomber | 7,000 | 1,100 HP, drops a salvo of three bombs |
 
@@ -134,10 +154,11 @@ Phones and tablets get lighter graphics by default (no shadows, normal resolutio
 
 ## Shop (cosmetics)
 Spend coins on looks. Everyone in your matches sees them, and you can try items on before buying.
-- **Hats:** Combat Helmet (free), Field Cap, Beret, Bandana, Cowboy Hat, Top Hat, Viking Helmet, Golden Crown (6,000)
-- **Faces:** War Paint, Sunglasses, Mustache, Eyepatch, Beard, Gas Mask, Skull Mask
-- **Camo:** Woodland, Desert, Urban, Arctic, Tiger Stripe, Gold Plated (8,000). Your vest and armband always stay team-coloured so teams are easy to tell apart.
-- **Gun skins:** Olive Drab, Sand, Chrome, Neon, Gold
+- **Hats:** Combat Helmet (free), Field Cap, Beanie, Beret, Bandana, Ushanka, Pilot Cap, Cowboy Hat, Santa Hat, Top Hat, Pirate Hat, Viking Helmet, Gold Helmet, Golden Crown (6,000)
+- **Faces:** War Paint, Sunglasses, Mustache, Balaclava, Eyepatch, Beard, Aviator Goggles, Monocle, Gas Mask, Skull Mask, Night Vision
+- **Camo:** Woodland, Desert, Jungle, Urban, Arctic, Navy Blue, Night Ops, Crimson, Tiger Stripe, Gold Plated (8,000), Diamond (12,000). Your vest and armband always stay team-coloured so teams are easy to tell apart.
+- **Gun skins:** Olive Drab, Sand, Carbon Black, Chrome, Ruby, Neon, Ice, Lava, Gold, Diamond
+- **Accessories:** Scarf, Bandolier, Field Radio, Medals, Officer Cape, Pet Parrot, Jetpack (looks only, 5,000)
 
 Every soldier now has a face (eyes, eyebrows, nose, mouth), and bots wear random hats and faces.
 
@@ -179,7 +200,7 @@ Coins, XP, owned guns, quests and career stats are saved in the browser.
 
 ## Controls
 
-Mouse + keyboard and touch both work, and the game switches between them automatically: move or click a mouse/trackpad and the touch controls hide; touch the screen and they come straight back; use the movement keys on a tablet and just the joystick hides. On desktop browsers the cursor is captured (Pointer Lock) for unlimited turning; click to start, Esc to release. On an **iPad with a Bluetooth mouse or trackpad** (no Pointer Lock in Safari) the game uses free look instead: the cursor is hidden, moving it turns the camera, and resting it against a screen edge keeps turning that way. Mouse sensitivity is in Settings.
+Mouse + keyboard and touch both work, and the game switches between them automatically: move or click a mouse/trackpad and the touch controls hide; touch the screen and they come straight back; use the movement keys on a tablet and just the joystick hides. On desktop browsers the cursor is captured (Pointer Lock) for unlimited turning; click to start, Esc to release. On an **iPad with a Bluetooth mouse or trackpad** (no Pointer Lock in Safari) the game uses free look instead: the cursor is hidden, moving it turns the camera, and resting it against a screen edge keeps turning that way. With a mouse, **right click toggles the scope** (aim around with just the mouse, right click again to stop); switch to hold-to-scope in Settings. On an iPad with a mouse or trackpad, moving the mouse over the game takes control of the view straight away, no click needed. Mouse sensitivity is in Settings.
 
 Every key can be changed in **Settings → Controls** (click an action, then press a key). `Z` zooms: on foot it aims down sights; in tanks, flak and planes it zooms the view (ZOOM button on phones).
 
