@@ -165,6 +165,9 @@
   };
   const ROLE_IDS = Object.keys(ROLES);
   const roleFor = (kind) => (kind === 'plane' ? 'pilot' : kind === 'aa' ? 'flak' : 'driver'); // Drivers drive tanks and ships
+  const anyRole = (kind) => kind === 'aa' || kind === 'ship'; // anyone can man a flak gun or captain a ship
+  // How close you have to be to climb in: big ships can be boarded from the shore.
+  const enterRange = (type) => { const V = VEHICLES[type]; return V.kind === 'plane' ? 7 : V.kind === 'ship' ? V.radius + 20 : 5.5; };
 
   // ---------- 1v1 recruits ----------
   const RECRUITS = {
@@ -792,8 +795,8 @@
     enterVehicle(cid, vid) {
       const e = this.byCid(cid), v = this.vehById(vid);
       if (!e || !e.alive || e.veh || !v || !v.alive || v.team !== e.team) return;
-      if (kindOf(v) !== 'aa' && e.kit !== roleFor(kindOf(v))) return this.sendTo(cid, 'note', `Only the ${ROLES[roleFor(kindOf(v))].name} role can use that`);
-      if (Math.hypot(v.x - e.x, v.z - e.z) > (kindOf(v) === 'plane' ? 7 : 5.5) || Math.abs(v.y - e.y) > 4) return;
+      if (!anyRole(kindOf(v)) && e.kit !== roleFor(kindOf(v))) return this.sendTo(cid, 'note', `Only the ${ROLES[roleFor(kindOf(v))].name} role can use that`);
+      if (Math.hypot(v.x - e.x, v.z - e.z) > enterRange(v.type) || Math.abs(v.y - e.y) > 4) return;
       if (v.driver) {
         const d = this.byId(v.driver);
         if (d && !d.bot) return;
@@ -811,7 +814,7 @@
       e.veh = 0;
       if (!v) return;
       if (v.driver === e.id) v.driver = 0;
-      const side = kindOf(v) === 'plane' ? 0 : 3.2;
+      const side = kindOf(v) === 'plane' ? 0 : kindOf(v) === 'ship' ? VEHICLES[v.type].radius + 2 : 3.2;
       e.x = clamp(v.x + Math.cos(v.yaw) * side, -this.map.hx + 1, this.map.hx - 1);
       e.z = clamp(v.z - Math.sin(v.yaw) * side, -this.map.hz + 1, this.map.hz - 1);
       e.y = kindOf(v) === 'plane' ? v.y : 0;
@@ -1000,7 +1003,7 @@
       e.weapon = e.primary;
       this.respawn(e);
       let V = VEHICLES[vtype];
-      if (V && roleFor(V.kind) !== e.kit) V = null; // wrong role for that vehicle: go on foot
+      if (V && !anyRole(V.kind) && roleFor(V.kind) !== e.kit) V = null; // wrong role for that vehicle: go on foot
       if (this.mode === 'dday' && e.lives !== undefined) { if (e.lives <= 0) return; e.lives--; }
       if (this.map.cliffs && !e.climbed) { e.climbed = true; e.prot = this.time + 11; } // safe while the ladder-climb cinematic plays
       if (this.mode === 'dday') { V = null; spawnKey = 'hq'; if (e.team === 0) { e.prot = this.time + (e.landed ? 6 : 11); e.landed = true; } } // landing craft: protected while the boat comes in
@@ -1777,7 +1780,7 @@
   function levelFor(xp) { return Math.floor(Math.sqrt(xp / 120)) + 1; }
 
   return {
-    TEAM_SIZE, TICK, PHYS, HEADSHOT, MODES, COSMETICS, COS_SLOTS, cleanCos, SNIPER_GUNS, MAP_SCALE, ROLES, ROLE_IDS, roleFor, PERSONAL_COOLDOWN, kindOf, WEAPONS, WEAPON_IDS, PRIMARIES, SECONDARIES, VEHICLES, VEH_IDS, RECRUITS, RECRUIT_IDS, MAX_RECRUITS, ORDERS,
+    TEAM_SIZE, TICK, PHYS, HEADSHOT, MODES, COSMETICS, COS_SLOTS, cleanCos, SNIPER_GUNS, MAP_SCALE, ROLES, ROLE_IDS, roleFor, PERSONAL_COOLDOWN, kindOf, anyRole, enterRange, WEAPONS, WEAPON_IDS, PRIMARIES, SECONDARIES, VEHICLES, VEH_IDS, RECRUITS, RECRUIT_IDS, MAX_RECRUITS, ORDERS,
     MAPS, MAP_IDS, LAND_MAP_IDS,
     clamp, blocked, groundHeight, collide, inWater, clampShip, solidAt, raycastWorld, rayPlayer, rayVehicle, dirFrom, randomSpawn, levelFor, angDiff,
     Match,

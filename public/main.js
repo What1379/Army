@@ -21,7 +21,9 @@ const settings = Object.assign({ sens: 1, fov: 80, vol: 0.7, shadows: !touchDevi
 const pixelRatio = () => (settings.sharp ? Math.min(2, Math.max(devicePixelRatio, 1.5)) : Math.min(devicePixelRatio, 1.25));
 const saveProfile = () => { store.set('fl3_profile', profile); syncProfile(); renderTopbar(); };
 const saveSettings = () => store.set('fl3_settings', settings);
-const isTouch = touchDevice;
+// Touch controls vs mouse + keyboard. Starts from the device type, then follows whatever input the player actually uses
+// (a Bluetooth mouse on an iPad, a touchscreen laptop...): see the input-mode section below.
+let isTouch = touchDevice;
 // Rebindable controls (Settings → Controls). Values are KeyboardEvent.code strings.
 const DEFAULT_KEYS = { forward: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', jump: 'Space', crouch: 'KeyC', sprint: 'ShiftLeft', reload: 'KeyR',
   primary: 'Digit1', secondary: 'Digit2', swap: 'KeyQ', interact: 'KeyE', grenade: 'KeyF', zoom: 'KeyZ', scoreboard: 'Tab', orders: 'KeyG', recruit: 'KeyB' };
@@ -741,7 +743,7 @@ function buildWorld(mapId) {
         pos.setXYZ(i, x + bump(ox, y * 0.7, z * 0.6) * 1.6, y, z + bump(z * 0.5, y, ox) * 0.6);
       }
       const face = new THREE.Mesh(paintRock(geo, H, sx * 31, H / 2 - 0.8), ROCK_MAT);
-      face.position.set(sx * (map.hx + 3), -H / 2 + 0.02, 0); face.castShadow = face.receiveShadow = true; g.add(face);
+      face.position.set(sx * (map.hx - 3.8), -H / 2 + 0.02, 0); face.castShadow = face.receiveShadow = true; g.add(face); // outer surface at the edge, so ladders lean on it
     }
   }
   world.cap = null;
@@ -820,6 +822,7 @@ function buildWorld(mapId) {
         if (!top) pos.setXYZ(k, x + bump(x + cx, y, z + cz) * rad * 0.08, y + bump(x + cx + 3, y, z + cz) * 2, z + bump(z + cz, y, x + cx) * rad * 0.08);
       }
       const mtn = new THREE.Mesh(paintRock(geo, -hgt * 0.05, cx + cz, hgt * 0.18), ROCK_MAT);
+      if (map.cliffs && Math.abs(cx) > map.hx && Math.abs(cx) - rad < map.hx + 70) continue; // open valley below the cliffs
       mtn.position.set(cx, hgt / 2 - 2 - (map.cliffs && Math.abs(cx) > map.hx ? map.cliffs : 0), cz); mtn.rotation.y = Math.random() * 6; g.add(mtn);
     }
   }
@@ -854,6 +857,7 @@ function buildWorld(mapId) {
     for (let i = 0; i < 130; i++) {
       const a = (i / 130) * Math.PI * 2, rx = map.hx + 14 + Math.random() * 30, rz = map.hz + 14 + Math.random() * 30;
       const x = Math.cos(a) * rx, z = Math.sin(a) * rz, sc = 0.8 + Math.random() * 0.8, dy = map.cliffs && Math.abs(x) > map.hx ? -map.cliffs : 0;
+      if (dy && Math.abs(x) < map.hx + 34) continue; // keep the foot of the cliff clear
       const t = new THREE.Mesh(treeGeo, th.deco === 'snowpine' && i % 3 ? treeMat2 : treeMat); t.position.set(x, 4.5 * sc + dy, z); t.scale.setScalar(sc); g.add(t);
       const tr = new THREE.Mesh(trunkGeo, trunkMat); tr.position.set(x, 1 * sc + dy, z); tr.scale.setScalar(sc); g.add(tr);
     }
@@ -1868,7 +1872,7 @@ function onVehMsg(d) {
   $('vehHud').classList.remove('hidden');
   const hint = isTouch
     ? (!isPlane(d.type) ? 'Stick drives · drag to aim · FIRE cannon · hold ALT for machine gun' : 'Take-off is automatic · stick or drag to steer · FIRE guns · ALT for bombs/rockets')
-    : (!isPlane(d.type) ? 'W/S drive · A/D turn · Mouse aims · Left click cannon · Right click MG · E exit' : 'Take-off is automatic · Mouse steers · W/S throttle · Left click guns · Right click / Space bomb · E bail out');
+    : (isShip(d.type) ? 'W/S sail · A/D steer · Mouse aims the guns · Left click main guns · Right click ' + (FL.VEHICLES[d.type].alt === 'flak' ? 'flak' : 'MG') + ' · E jump off' : !isPlane(d.type) ? 'W/S drive · A/D turn · Mouse aims · Left click cannon · Right click MG · E exit' : 'Take-off is automatic · Mouse steers · W/S throttle · Left click guns · Right click / Space bomb · E bail out');
   centerMsg(FL.VEHICLES[d.type].name.toUpperCase(), hint, 4);
   Snd.tone(180, 120, 0.4, 0.15, 'sawtooth');
 }
@@ -1879,7 +1883,7 @@ function nearestVehicle() {
     if (!v.alive || v.team !== G.team) continue;
     if (v.driver) { const r = G.roster.get(v.driver); if (!r || !r.bot) continue; }
     const d = Math.hypot(v.x - P.x, v.z - P.z);
-    if (d < (isPlane(v.type) ? 7 : 5.5) && Math.abs(v.y - P.y) < 4 && d < bd) { bd = d; best = v; }
+    if (d < FL.enterRange(v.type) && Math.abs(v.y - P.y) < 4 && d < bd) { bd = d; best = v; }
   }
   return best;
 }
@@ -1890,7 +1894,7 @@ function toggleVehicle() {
   const v = nearestVehicle();
   if (!v) return;
   const need = FL.roleFor(FL.VEHICLES[v.type].kind);
-  if (need !== G.kit && !isFlak(v.type)) { toast(`Only the ${FL.ROLES[need].name} role can use that`); return; }
+  if (need !== G.kit && !FL.anyRole(FL.VEHICLES[v.type].kind)) { toast(`Only the ${FL.ROLES[need].name} role can use that`); return; }
   net.send('enter', v.id);
 }
 
@@ -2039,25 +2043,114 @@ function vehFire(pv, mv, wid) {
 }
 
 // ======================= Input =======================
+// Mouse look. Where the Pointer Lock API works (desktop browsers) the cursor is captured and hidden, giving unlimited
+// turning. Where it doesn't (iPadOS Safari with a Bluetooth mouse or trackpad) we fall back to "free look": the cursor
+// is hidden and its relative movement turns the camera, and holding it against a screen edge keeps turning that way.
+// Both modes set input.locked, so the rest of the game treats them the same.
+const im = { soft: false, noLock: typeof canvas.requestPointerLock !== 'function', lockWorked: false, unlockedAt: -9, lastX: null, lastY: null, edgeX: 0, edgeY: 0, kbAt: -9 };
+function lookBy(dx, dy) {
+  if (!G.alive) return;
+  const zoom = 1 + (WEAPONS[curW()].zoom - 1) * P.ads;
+  const k = 0.0022 * settings.sens / zoom;
+  P.yaw -= dx * k;
+  P.pitch = Math.max(-1.5, Math.min(1.5, P.pitch - dy * k));
+}
+function onLockChange() {
+  if (!input.locked) { input.fire = false; input.aim = false; im.unlockedAt = now(); }
+  if (G.active && !G.over && !input.locked && !isTouch && !G.deploying) { G.paused = true; $('pause').classList.remove('hidden'); }
+  if (input.locked) { G.paused = false; $('pause').classList.add('hidden'); }
+}
+function engageSoft() {
+  im.soft = true; im.lastX = null; im.edgeX = im.edgeY = 0;
+  input.locked = true; document.body.classList.add('nocursor');
+  onLockChange();
+}
+function releaseSoft() {
+  if (!im.soft) return;
+  im.soft = false; im.edgeX = im.edgeY = 0;
+  input.locked = false; document.body.classList.remove('nocursor');
+  onLockChange();
+}
+// A lock request failed. Only switch to free look if pointer lock has never worked here: browsers also refuse
+// a re-lock for a moment right after Escape, which is not a missing feature.
+function lockFailed(gesture) {
+  if (gesture === false || im.lockWorked || now() - im.unlockedAt < 1.5 || isTouch || !G.active) return;
+  im.noLock = true; engageSoft();
+}
 function requestLock() {
   if (isTouch || !G.active || G.over) return;
-  const r = canvas.requestPointerLock?.();
-  if (r && r.catch) r.catch(() => {}); // needs a click first; the "Click to fight" prompt covers that
+  // Browsers only grant a lock straight after a click or key press; a refusal without one (e.g. the auto-deploy timer)
+  // just leaves the "Click to fight" prompt up and says nothing about support.
+  const gesture = !navigator.userActivation || navigator.userActivation.isActive;
+  if (im.noLock) { if (gesture) engageSoft(); return; }
+  const fail = () => lockFailed(gesture);
+  let r;
+  try { r = canvas.requestPointerLock({ unadjustedMovement: true }); } // raw mouse input where supported, like a native game
+  catch (e) { return fail(); }
+  if (r && r.catch) r.catch((err) => {
+    if (err && err.name === 'NotSupportedError') { try { const r2 = canvas.requestPointerLock(); if (r2 && r2.catch) r2.catch(fail); } catch (e) { fail(); } }
+    else fail();
+  });
+  // Some browsers expose the API but quietly do nothing.
+  setTimeout(() => { if (!document.pointerLockElement && !im.soft && !input.locked) fail(); }, 700);
 }
 document.addEventListener('pointerlockchange', () => {
   input.locked = document.pointerLockElement === canvas;
-  if (!input.locked) { input.fire = false; input.aim = false; }
-  if (G.active && !G.over && !input.locked && !isTouch && !G.deploying) { G.paused = true; $('pause').classList.remove('hidden'); }
-  if (input.locked) { G.paused = false; $('pause').classList.add('hidden'); }
+  if (input.locked) im.lockWorked = true;
+  onLockChange();
 });
+document.addEventListener('pointerlockerror', () => lockFailed(!navigator.userActivation || navigator.userActivation.isActive));
 canvas.addEventListener('click', () => { if (G.active && !input.locked && !G.over && !isTouch) requestLock(); });
 addEventListener('mousemove', (e) => {
-  if (!input.locked || !G.alive) return;
-  const zoom = 1 + (WEAPONS[curW()].zoom - 1) * P.ads;
-  const k = 0.0022 * settings.sens / zoom;
-  P.yaw -= e.movementX * k;
-  P.pitch = Math.max(-1.5, Math.min(1.5, P.pitch - e.movementY * k));
+  if (!input.locked || im.soft) return;
+  lookBy(e.movementX, e.movementY);
 });
+// Free look (no pointer lock): relative movement from the pointer's position, plus edge turning.
+addEventListener('pointermove', (e) => {
+  if (!im.soft || !input.locked || e.pointerType !== 'mouse') return;
+  let dx = 0, dy = 0;
+  if (e.movementX || e.movementY) { dx = e.movementX; dy = e.movementY; } // keeps reporting even with the cursor pinned to an edge
+  else if (im.lastX !== null) { dx = e.clientX - im.lastX; dy = e.clientY - im.lastY; }
+  im.lastX = e.clientX; im.lastY = e.clientY;
+  if (Math.abs(dx) < 300 && Math.abs(dy) < 300) lookBy(dx, dy); // ignore jumps (cursor re-entering the window)
+  const W = innerWidth, H = innerHeight, band = Math.max(24, Math.min(W, H) * 0.07);
+  im.edgeX = e.clientX < band ? -(1 - e.clientX / band) : e.clientX > W - band ? 1 - (W - e.clientX) / band : 0;
+  im.edgeY = e.clientY < band ? -(1 - e.clientY / band) : e.clientY > H - band ? 1 - (H - e.clientY) / band : 0;
+});
+document.documentElement.addEventListener('pointerleave', () => { im.lastX = null; im.edgeX = im.edgeY = 0; });
+// Called every frame: the cursor resting in an edge band keeps turning the view (iPad free look only).
+function edgeLook(dt) {
+  if (!im.soft || !input.locked || !G.alive || (!im.edgeX && !im.edgeY)) return;
+  const rate = 900 * dt; // in "pixels per second" of mouse movement, scaled by sensitivity in lookBy
+  lookBy(im.edgeX * Math.abs(im.edgeX) * rate, im.edgeY * Math.abs(im.edgeY) * rate * 0.5);
+}
+
+// Switching input methods on the fly: any mouse/trackpad pointer switches to mouse mode (touch controls hidden);
+// any touch brings the touch controls straight back. Movement keys on a touch device hide just the joystick.
+function setTouchMode(on) {
+  if (on === isTouch) return;
+  isTouch = on;
+  if (on) {
+    if (document.pointerLockElement) document.exitPointerLock();
+    releaseSoft();
+    input.fire = false; input.aim = false;
+  } else {
+    input.stick.x = input.stick.y = 0; input.touchAim = input.touchCrouch = input.touchSprint = false;
+    for (const id of ['tCrouch', 'tSprint', 'tZoom']) $(id).classList.remove('on');
+    $('tKnob').style.transform = '';
+    $('touch').classList.remove('kb');
+  }
+  if (G.active) $('touch').classList.toggle('hidden', !on);
+}
+addEventListener('pointerdown', (e) => {
+  if (e.pointerType === 'touch') {
+    setTouchMode(true);
+    if (now() - im.kbAt > 1.5) $('touch').classList.remove('kb'); // not mid-keyboard: bring the joystick back too
+  } else if (e.pointerType === 'mouse') setTouchMode(false);
+}, true);
+addEventListener('pointermove', (e) => { if (isTouch && e.pointerType === 'mouse') setTouchMode(false); }, true); // touches never report as 'mouse', so hovering a mouse is enough
+// No page scrolling or zooming from the wheel / trackpad while playing.
+addEventListener('wheel', (e) => { if (G.active && !G.over && !$('home').contains(e.target)) e.preventDefault(); }, { passive: false });
 addEventListener('mousedown', (e) => {
   if (!input.locked) return;
   if (e.button === 0) { input.fire = true; Wp.fired = false; }
@@ -2065,11 +2158,16 @@ addEventListener('mousedown', (e) => {
 });
 addEventListener('mouseup', (e) => { if (e.button === 0) input.fire = false; if (e.button === 2) input.aim = false; });
 addEventListener('contextmenu', (e) => { if (G.active) e.preventDefault(); });
-addEventListener('wheel', (e) => { if (input.locked && G.alive && !P.veh) swapTo(Wp.cur ? 0 : 1); });
+let wheelT = 0;
+addEventListener('wheel', (e) => { if (input.locked && G.alive && !P.veh && now() - wheelT > 0.15) { wheelT = now(); swapTo(Wp.cur ? 0 : 1); } }); // trackpads send many wheel events
 addEventListener('keydown', (e) => {
   if (!G.active) return;
   if (keyIs(e.code, 'scoreboard')) { e.preventDefault(); G.scoreboard = true; renderScoreboard(); $('scoreboard').classList.remove('hidden'); return; }
   if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+  if (e.code === 'Escape' && im.soft) { releaseSoft(); return; } // free look: Escape lets go of the mouse
+  const bound = Object.keys(settings.keys).some((a) => settings.keys[a] === e.code);
+  if (bound || e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault(); // no page scrolling / button presses
+  if (isTouch && ['forward', 'back', 'left', 'right'].some((a) => keyIs(e.code, a))) { $('touch').classList.add('kb'); im.kbAt = now(); } // a physical keyboard: hide the joystick
   input.keys.add(e.code);
   if (e.repeat) return;
   if (keyIs(e.code, 'interact')) toggleVehicle();
@@ -2091,7 +2189,10 @@ addEventListener('keyup', (e) => {
   input.keys.delete(e.code);
   if (keyIs(e.code, 'scoreboard')) { G.scoreboard = false; $('scoreboard').classList.add('hidden'); }
 });
-addEventListener('blur', () => { input.keys.clear(); input.fire = false; });
+// Never leave keys or buttons stuck down when the window loses focus.
+const releaseAll = () => { input.keys.clear(); input.fire = false; input.aim = false; input.thrUp = input.thrDown = false; };
+addEventListener('blur', () => { releaseAll(); releaseSoft(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { releaseAll(); releaseSoft(); } });
 
 // Touch controls
 (function touch() {
@@ -2464,7 +2565,7 @@ function vehicleMarkers() {
     const mine = v.team === G.team, d = Math.hypot(v.x - P.x, v.z - P.z);
     const free = mine && (!v.driver || (G.roster.get(v.driver) || {}).bot);
     if (mine ? !free || d > 160 || d < 4 : d > 260) continue;
-    if (mine && !isFlak(v.type) && FL.roleFor(FL.VEHICLES[v.type].kind) !== G.kit) continue; // only show what you can use
+    if (mine && !FL.anyRole(FL.VEHICLES[v.type].kind) && FL.roleFor(FL.VEHICLES[v.type].kind) !== G.kit) continue; // only show what you can use
     if (mine && isFlak(v.type) && G.kit !== 'flak' && d > 40) continue; // flak markers only up close unless you're a Flak Gunner
     const pos = new THREE.Vector3(v.x, v.y + (isPlane(v.type) ? 3.2 : 4), v.z);
     const p = pos.clone().project(camera);
@@ -2582,9 +2683,9 @@ function updateHUD() {
   $('prompt').classList.toggle('hidden', !near);
   if (near) {
     const need = FL.roleFor(FL.VEHICLES[near.type].kind);
-    $('prompt').innerHTML = need !== G.kit && !isFlak(near.type)
+    $('prompt').innerHTML = need !== G.kit && !FL.anyRole(FL.VEHICLES[near.type].kind)
       ? `${FL.VEHICLES[near.type].name}: only the <b>${FL.ROLES[need].name}</b> role can ${need === 'pilot' ? 'fly' : 'drive'} it`
-      : `<kbd>${isTouch ? 'E button' : 'E'}</kbd> ${!isPlane(near.type) ? 'Drive' : 'Fly'} ${FL.VEHICLES[near.type].name}${near.driver ? ' (bot hops out)' : ''}`;
+      : `<kbd>${isTouch ? 'E button' : 'E'}</kbd> ${isPlane(near.type) ? 'Fly' : isShip(near.type) ? 'Captain' : 'Drive'} ${FL.VEHICLES[near.type].name}${near.driver ? ' (bot hops out)' : ''}`;
   }
   if (isTouch) {
     $('tEnter').classList.toggle('hidden', !near && !pv);
@@ -2755,14 +2856,14 @@ function renderDeploy() {
   $('dRoles').querySelectorAll('[data-r]').forEach((b) => (b.onclick = () => {
     Snd.ui(); profile.role = b.dataset.r;
     const k = profile.lastVeh !== 'foot' && FL.VEHICLES[profile.lastVeh] ? FL.VEHICLES[profile.lastVeh].kind : null;
-    if (k && FL.roleFor(k) !== profile.role) profile.lastVeh = 'foot';
+    if (k && !FL.anyRole(k) && FL.roleFor(k) !== profile.role) profile.lastVeh = 'foot';
     // Picking Pilot/Driver pre-selects a matching vehicle.
     if (profile.role === 'pilot' || profile.role === 'driver' || profile.role === 'flak') { const want = profile.role === 'pilot' ? 'plane' : profile.role === 'flak' ? 'aa' : 'tank'; if (profile.lastVeh === 'foot') profile.lastVeh = FL.VEH_IDS.find((id) => ownsVeh(id) && FL.VEHICLES[id].kind === want); }
     saveProfile(); renderDeploy(); drawSpawnMap();
     $('dLoadout').textContent = `${WEAPONS[profile.role === 'sniper' ? profile.sniperGun : profile.primary].name} + ${WEAPONS[profile.secondary || 'pistol'].name}`;
   }));
   $('dRoleDesc').textContent = FL.ROLES[profile.role].desc;
-  const canUse = (id) => FL.roleFor(FL.VEHICLES[id].kind) === profile.role;
+  const canUse = (id) => FL.anyRole(FL.VEHICLES[id].kind) || FL.roleFor(FL.VEHICLES[id].kind) === profile.role;
   if (allowed) profile.lastVeh = 'foot';
   const opts = allowed ? ['foot'] : ['foot', ...FL.VEH_IDS.filter((id) => ownsVeh(id) && canUse(id) && (!isShip(id) || G.map.water))];
   $('dVeh').innerHTML = opts.map((id) => {
@@ -2831,7 +2932,7 @@ function spawnOptions() {
     return opts;
   }
   const A = map.air[t];
-  opts.push({ key: 'air', label: 'AIR BASE', x: A.x, z: (A.z0 + A.z1) / 2, on: planeSel, color: '#9fd0ff' });
+  if (!map.noAir) opts.push({ key: 'air', label: 'AIR BASE', x: A.x, z: (A.z0 + A.z1) / 2, on: planeSel, color: '#9fd0ff' });
   const B = map.base[t], sx = t ? 1 : -1;
   opts.push({ key: 'hq', label: 'HQ', x: sx * (map.spawn[0] + map.spawn[1]) / 2, z: 0, on: !planeSel, color: TEAM_HEX[t] });
   map.outposts[t].forEach((o, i) => opts.push({ key: 'op' + i, label: 'OUTPOST ' + 'AB'[i], x: o.x, z: o.z, on: !planeSel, color: TEAM_HEX[t] }));
@@ -2857,7 +2958,7 @@ function drawSpawnMap() {
   g.fillStyle = 'rgba(255,75,62,.08)'; const ex = G.team ? -map.hx : 0; g.fillRect(X(ex), Z(-map.hz), X(ex + map.hx) - X(ex), Z(map.hz) - Z(-map.hz));
   for (const b of map.boxes) { g.fillStyle = b.kind === 'wall' ? '#11140e' : 'rgba(200,200,190,.55)'; g.fillRect(X(b.minx), Z(b.minz), Math.max(1, X(b.maxx) - X(b.minx)), Math.max(1, Z(b.maxz) - Z(b.minz))); }
   if (map.water) { const W = map.water; g.fillStyle = '#2a7fb0'; g.fillRect(X(W.x0), Z(-map.hz), X(W.x1) - X(W.x0), Z(map.hz) - Z(-map.hz)); g.fillStyle = '#9a978d'; for (const bz of W.bridges) g.fillRect(X(W.x0), Z(bz - W.bw), X(W.x1) - X(W.x0), Z(bz + W.bw) - Z(bz - W.bw)); }
-  for (let t = 0; t < 2; t++) { const A = map.air[t]; g.fillStyle = '#3b3d40'; g.fillRect(X(A.x - 8), Z(A.z0), X(A.x + 8) - X(A.x - 8), Z(A.z1) - Z(A.z0)); }
+  for (let t = 0; t < (map.noAir ? 0 : 2); t++) { const A = map.air[t]; g.fillStyle = '#3b3d40'; g.fillRect(X(A.x - 8), Z(A.z0), X(A.x + 8) - X(A.x - 8), Z(A.z1) - Z(A.z0)); }
   const opts = spawnOptions();
   G.spawnOpts = opts.map((o) => ({ ...o, px: X(o.x), py: Z(o.z) }));
   for (const o of G.spawnOpts) {
@@ -3508,7 +3609,7 @@ function startClimb() {
   const ladders = [], squad = [];
   for (let i = 0; i < 5; i++) {
     const z = P.z + (i - 2) * 3.2, lad = makeLadder(len);
-    lad.position.set(edge, 0.8, z); grp.add(lad); ladders.push(lad);
+    lad.position.set(edge + sx * 0.5, 0.8, z); grp.add(lad); ladders.push(lad);
     // A soldier at the top lets each ladder down.
     const top = makeSoldier(G.team, null); top.position.set(edge - sx * 1.2, 0, z + 0.9); top.rotation.y = sx > 0 ? -Math.PI / 2 : Math.PI / 2; grp.add(top);
     const s = makeSoldier(G.team, i === 2 ? profile.cos : null); s.position.set(edge + sx * 6.4, -H, z); s.rotation.y = sx > 0 ? Math.PI / 2 : -Math.PI / 2; grp.add(s); squad.push(s);
@@ -3656,6 +3757,7 @@ function frame() {
   renderer.clear();
   if (G.active) {
     // Each step is guarded: a bug in one part must never blank the whole screen.
+    safely('edge', () => edgeLook(dt));
     safely('player', () => updatePlayer(dt));
     safely('views', () => updateViews(dt, t));
     safely('fx', () => updateFx(dt));

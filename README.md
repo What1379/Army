@@ -25,7 +25,7 @@ A browser-based first-person army shooter. Team up with friends in a party, queu
 Pick one in the Play menu, or **Any land map** for a random land map. Ships only appear on **Ocean Front**, which you have to pick on purpose; *Any* never sends you there. All maps are big (280–350 m across): bots also spawn at the forward outposts, and each team has a **trench line** in front of its outposts. Stand to shoot over the berm, crouch to hide, and use the gaps at each lane to cross.
 - **Green Farm:** farmland with red barns, a silo, hay bales, fences and crop fields. Burned-out tanks, a crashed plane and rubble are scattered around as cover.
 - **Desert Flats:** a huge, completely flat desert with no cover at all. Tanks, planes and snipers rule here.
-- **Ocean Front:** two coasts with open ocean between them. Soldiers and tanks cross on two causeways while **warships** fight in the water: Patrol Boats, Destroyers, Battleships and Aircraft Carriers. Ships fire shells at each other and at the coast, and the bigger ones carry flak. Drivers can sail ships (pick one on the deploy screen; they launch from your side of the sea), and Pilots can **launch planes off your team's carrier**. Buy ships in the Armory's **Ships** tab.
+- **Ocean Front:** two coasts with open ocean between them. Soldiers and tanks cross on two causeways while **warships** fight in the water: Patrol Boats, Destroyers, Battleships and Aircraft Carriers. Ships fire shells at each other and at the coast, and the bigger ones carry flak. **Any role** can captain a ship: pick one on the deploy screen (it launches from your side of the sea), or walk to the shore next to one of your team's ships and press **E** to take the wheel (a bot captain hops out). W/S sail, A/D steer, aim with the mouse, left click fires the main guns and right click the machine gun or flak; E jumps you off to the nearest shore, and Pilots can **launch planes off your team's carrier**. Buy ships in the Armory's **Ships** tab.
 - **Ladder Addition:** a mountain-top plateau with sheer cliffs at both ends. Your first deploy opens with a cinematic: ladders drop over the cliff edge, your squad climbs up from the valley, and the camera drops into your soldier as you reach the summit. No air base.
 - **Mountain Pass:** snowy cliffs and ridges split the lanes, boulders and wrecks provide cover, and a mountain range surrounds the pass. Planes that fly into a cliff crash.
 
@@ -178,6 +178,9 @@ Coins, XP, owned guns, quests and career stats are saved in the browser.
   If you leave early, you keep what you'd earned so far.
 
 ## Controls
+
+Mouse + keyboard and touch both work, and the game switches between them automatically: move or click a mouse/trackpad and the touch controls hide; touch the screen and they come straight back; use the movement keys on a tablet and just the joystick hides. On desktop browsers the cursor is captured (Pointer Lock) for unlimited turning; click to start, Esc to release. On an **iPad with a Bluetooth mouse or trackpad** (no Pointer Lock in Safari) the game uses free look instead: the cursor is hidden, moving it turns the camera, and resting it against a screen edge keeps turning that way. Mouse sensitivity is in Settings.
+
 Every key can be changed in **Settings → Controls** (click an action, then press a key). `Z` zooms: on foot it aims down sights; in tanks, flak and planes it zooms the view (ZOOM button on phones).
 
 `E` enter/exit vehicle · `WASD` move · `Shift` sprint · `C` duck (hold; duck while sprinting to slide) · `Space` jump · `Left click` fire · `Right click` aim · `R` reload · `1`/`2`/`Q`/scroll switch gun · `Tab` scoreboard · `Esc` pause.

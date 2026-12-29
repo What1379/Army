@@ -297,6 +297,8 @@
 
   /* ---------- Touch controls ---------- */
   #touch { position: fixed; inset: 0; z-index: 4; pointer-events: none; }
+  #touch.kb .stick { display: none; } /* physical keyboard in use: no joystick */
+  body.nocursor, body.nocursor * { cursor: none !important; } /* free-look mouse (iPad) */
   #touch .stick { position: absolute; left: 30px; bottom: 30px; width: 140px; height: 140px; border-radius: 50%; background: rgba(255,255,255,.08); border: 2px solid rgba(255,255,255,.2); pointer-events: auto; touch-action: none; }
   #touch .knob { position: absolute; left: 45px; top: 45px; width: 50px; height: 50px; border-radius: 50%; background: rgba(255,255,255,.35); }
   #touch .look { position: absolute; right: 0; top: 0; width: 55%; bottom: 0; pointer-events: auto; touch-action: none; }
