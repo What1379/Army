@@ -14,7 +14,7 @@
   const MODES = {
     ctf: { name: 'Capture the Flag', short: 'CTF', time: 300, capsToWin: 3, respawn: 5, desc: 'Steal the enemy flag and bring it home. First to 3 captures.' },
     warzone: { name: 'Warzone', short: 'WARZONE', time: 300, killsToWin: 180, respawn: 3, desc: 'Charge the enemy lines. First team to 180 eliminations.' },
-    dday: { name: 'D-Day', short: 'D-DAY', time: 900, killsToWin: 300, respawn: 4, defenders: 150, paras: 150, attackers: 300, onField: 50, lives: 3, map: 'dday', roles: ['assault', 'sniper', 'medic'], desc: 'Storm the beach: 150 defenders, then 150 paratroopers. 300 attackers, 3 lives.' },
+    dday: { name: 'D-Day', short: 'D-DAY', time: 900, killsToWin: 300, capTime: 30, respawn: 4, defenders: 150, paras: 150, attackers: 300, onField: 50, lives: 3, map: 'dday', roles: ['assault', 'sniper', 'medic'], desc: 'Storm the beach: 150 defenders, then 150 paratroopers. 300 attackers, 3 lives.' },
     duel: { name: '1v1 Commander', short: '1V1', time: 300, killsToWin: 5, respawn: 4, desc: 'Recruit bots, tanks and planes. First to eliminate the enemy commander 5 times.' },
   };
 
@@ -212,7 +212,7 @@
       // Only used by the D-Day mode. `center` boxes are mirrored over z only, so the layout runs west to east.
       name: 'D-Day Beach', theme: 'beach', modeOnly: 'dday', noAir: true, noTrench: true, hx: 110, hz: 70, flagX: 90, spawn: [68, 74, 58],
       lanes: [-40, 0, 40], laneXs: [-70, -50, -30, -10, 10, 30, 50, 70, 90],
-      sea: { x0: -110, x1: -75 }, mines: 40, seawallX: -40,
+      sea: { x0: -110, x1: -75 }, mines: 40, seawallX: -40, capture: 7,
       quarter: [],
       center: [
         // beach obstacles
@@ -232,6 +232,22 @@
         [72, -15, 10, 8, 6, 'building'], [86, -32, 12, 10, 7, 'building'], [70, -52, 8, 8, 5, 'building'], [98, -14, 8, 10, 6, 'building'], [92, -58, 10, 8, 6, 'building'],
       ],
       pads: [],
+    },
+    ladder: {
+      // A mountain-top plateau with sheer cliffs at both ends: each team climbs up on ladders at the start.
+      name: 'Ladder Addition', theme: 'snow', cliffs: 30, noAir: true, hx: 95, hz: 60, flagX: 70, spawn: [86, 91, 48],
+      lanes: [-30, 0, 30], laneXs: [-70, -50, -30, -10, 10, 30, 50, 70],
+      quarter: [
+        [-55, -20, 12, 8, 9, 'cliff'], [-30, -46, 16, 10, 12, 'cliff'], [-76, -42, 10, 8, 8, 'cliff'], [-12, -36, 8, 6, 6, 'cliff'],
+        [-45, -5, 2.5, 2.5, 1.8, 'boulder'], [-20, -22, 2.5, 2, 1.5, 'boulder'], [-66, -30, 2, 2, 1.4, 'boulder'],
+        [-62, -8, 1, 6, 1.1, 'sandbag'], [-36, -30, 6, 1, 1.1, 'sandbag'], [-16, -52, 3, 3, 1, 'rubble'], [-80, -18, 6, 3.5, 2.4, 'wreck'],
+      ],
+      center: [
+        // a ruined fort on the summit, open at both ends
+        [0, -12, 14, 1.2, 3.5, 'concrete'], [-7, -8.5, 1.2, 6, 3.5, 'concrete'], [7, -8.5, 1.2, 6, 3.5, 'concrete'],
+        [0, -26, 3, 3, 1, 'rubble'], [0, -48, 10, 8, 10, 'cliff'],
+      ],
+      pads: [['tank', -82, -30], ['tank', -82, 30]],
     },
     town: {
       name: 'Mountain Pass', theme: 'snow', hx: 90, hz: 60, flagX: 68, spawn: [76, 86, 22],
@@ -316,6 +332,8 @@
     const compiled = Object.assign({}, d, { id, boxes, base: [{ x: -d.flagX, z: 0 }, { x: d.flagX, z: 0 }], pads, air, trenches });
     if (d.water) compiled.water = { x0: -d.water.x, x1: d.water.x, bridges: d.lanes.slice(), bw: d.water.bridge };
     if (d.sea) compiled.water = { x0: d.sea.x0, x1: d.sea.x1, bridges: [], bw: 0 }; // one-sided sea (D-Day)
+    // D-Day objective: a flag at the far end of the village with a capture ring around it.
+    if (d.capture) compiled.capture = { x: d.flagX, z: 0, r: d.capture };
     // Landmines buried in the beach sand, the same for everyone (seeded). The lanes up the beach are mostly clear.
     compiled.mines = [];
     if (d.mines) {
@@ -524,6 +542,7 @@
         // Attackers land on the beach and respawn; 150 defenders hold their posts and never come back.
         this.pool = this.cfg.attackers; this.paraPhase = 0; this.waveT = 12;
         this.minesGone = [];
+        this.cap = { p: 0, st: 0 }; // seconds held, state: 0 idle, 1 capturing, 2 contested
         for (let i = 0; i < this.cfg.onField; i++) { const b = this.addBot(0); b.oneLife = true; b.skill = Math.min(0.9, b.skill + 0.12); this.pool--; }
         const guns = ['rifle', 'rifle', 'lmg', 'lmg', 'carbine', 'dmr', 'sniper', 'smg'];
         for (const post of this.ddayPosts(this.cfg.defenders)) {
@@ -560,6 +579,7 @@
         return true;
       }
       this.checkMines();
+      this.updateCapture(dt);
       // Boat waves: top the beach back up to 50 attackers while the pool lasts.
       this.waveT -= dt;
       if (this.waveT <= 0 && this.pool > 0) {
@@ -570,6 +590,22 @@
         if (n) { this.rosterDirty = true; this.events.push({ k: 'wave', n }); }
       }
       return false;
+    }
+    // Attackers win by holding the ring around the flag for capTime seconds. A defender inside pauses it;
+    // an empty ring slowly drains back.
+    updateCapture(dt) {
+      const C = this.map.capture, cap = this.cap;
+      let att = 0, def = 0;
+      for (const e of this.ents) {
+        if (!e.alive || e.veh || Math.hypot(e.x - C.x, e.z - C.z) > C.r) continue;
+        if (e.team === 0) att++; else def++;
+      }
+      const st = att && !def ? 1 : att && def ? 2 : 0;
+      if (st === 1) cap.p += dt;
+      else if (st === 0) cap.p = Math.max(0, cap.p - dt * 0.5);
+      if (st !== cap.st) { if (st === 1 && cap.p < 1) this.events.push({ k: 'capst' }); cap.st = st; }
+      cap.att = att;
+      if (cap.p >= this.cfg.capTime) this.finish(0);
     }
     // Anyone who steps on a mine sets it off (not while still protected by the landing).
     checkMines() {
@@ -920,6 +956,28 @@
       return null; // HQ: the normal random spawn
     }
 
+    // A waiting player swaps sides on the deploy screen. A bot takes their old place so teams stay full.
+    setSide(cid, side) {
+      const e = this.byCid(cid);
+      if (!e || e.alive || !e.waitDeploy || this.over || this.mode === 'duel' || (side !== 0 && side !== 1) || side === e.team) return false;
+      const dday = this.mode === 'dday', old = e.team;
+      const humansOn = (t) => this.ents.filter((x) => !x.bot && x.team === t).length;
+      const room = dday && side === 1 ? humansOn(1) < TEAM_SIZE : this.replaceable(side).length > 0;
+      if (!room) { this.sendTo(cid, 'note', 'That side is full right now'); return false; }
+      if (!(dday && side === 1)) this.removeEnt(this.replaceable(side)[0]);
+      if (dday) { if (side === 0) this.pool++; } // the attacker you replaced goes back to the boats
+      else { const b = this.addBot(old); b.alive = true; }
+      e.team = side;
+      if (dday) {
+        if (side === 0) e.lives = e.savedLives !== undefined ? e.savedLives : this.cfg.lives;
+        else { e.savedLives = e.lives; e.lives = undefined; }
+      }
+      this.rosterDirty = true;
+      this.sendTo(cid, 'you', { id: e.id, team: side });
+      this.sendTo(cid, 'deploy', { vehIn: Math.max(0, Math.ceil(e.vehReadyT - this.time)), lives: e.lives });
+      return true;
+    }
+
     deploy(cid, vtype, spawnKey, kit, gun) {
       const e = this.byCid(cid);
       if (!e || !e.waitDeploy || this.over) return;
@@ -933,6 +991,7 @@
       let V = VEHICLES[vtype];
       if (V && roleFor(V.kind) !== e.kit) V = null; // wrong role for that vehicle: go on foot
       if (this.mode === 'dday' && e.lives !== undefined) { if (e.lives <= 0) return; e.lives--; }
+      if (this.map.cliffs && !e.climbed) { e.climbed = true; e.prot = this.time + 11; } // safe while the ladder-climb cinematic plays
       if (this.mode === 'dday') { V = null; spawnKey = 'hq'; if (e.team === 0) { e.prot = this.time + (e.landed ? 6 : 11); e.landed = true; } } // landing craft: protected while the boat comes in
       const at = !V || V.kind !== 'plane' ? this.spawnPoint(e, spawnKey) : null;
       if (at) { e.x = at.x; e.z = at.z; this.sendTo(cid, 'spawn', { x: e.x, y: 0, z: e.z, yaw: e.yaw }); }
@@ -1276,6 +1335,12 @@
 
     botGoal(b) {
       const enemy = 1 - b.team, sx = b.team === 0 ? 1 : -1, M = this.map, B = M.base;
+      const C = this.map.capture;
+      if (this.mode === 'dday' && C) {
+        const dc = Math.hypot(C.x - b.x, C.z - b.z), into = () => this.route(b, C.x + ((b.id % 7) - 3) * C.r * 0.2, C.z + ((b.id % 5) - 2) * C.r * 0.25);
+        if (b.team === 0 && (dc < 40 || (this.paraPhase === 2 && b.id % 3 === 0))) return into();
+        if (b.team === 1 && this.cap.att > 0 && dc < 85) return into();
+      }
       if (b.post && !(b.target && Math.hypot(b.target.x - b.x, b.target.z - b.z) < 12)) return this.route(b, b.post.x, b.post.z);
       if (this.mode === 'dday' && b.team === 0) {
         // Attackers push toward the nearest defender still standing.
@@ -1675,7 +1740,7 @@
       if (this.mode === 'ctf') snap.f = this.flags.map((f) => [f.state, r2(f.x), r2(f.z), f.carrier]);
       snap.cr = this.crates.map((c) => [c.id, r2(c.x), r2(c.z)]);
       if (this.mode === 'dday' && this.tickN % 40 === 0) snap.mx = this.minesGone;
-      if (this.mode === 'dday') snap.dd = [this.pool + this.ents.filter((e) => e.team === 0 && e.bot && e.alive).length, this.paraPhase, Math.max(0, Math.ceil((this.freezeUntil || 0) - this.time))];
+      if (this.mode === 'dday') snap.dd = [this.pool + this.ents.filter((e) => e.team === 0 && e.bot && e.alive).length, this.paraPhase, Math.max(0, Math.ceil((this.freezeUntil || 0) - this.time)), r2(this.cap.p), this.cap.st];
       if (this.mode === 'duel') {
         snap.cp = this.cp.map((x) => Math.floor(x));
         snap.ord = this.orders;

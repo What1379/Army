@@ -163,6 +163,11 @@
   .scorebar .mid { flex-direction: column; min-width: 110px; }
   .scorebar .mid .t { font-family: Teko; font-size: 32px; line-height: .9; }
   .scorebar .mid .m { font-size: 11px; color: var(--dim); letter-spacing: 1px; }
+  .capbar { position: absolute; top: 84px; left: 50%; transform: translateX(-50%); width: 300px; text-align: center; }
+  .capbar .cl { font-size: 13px; font-weight: 700; letter-spacing: 1px; text-shadow: 0 1px 4px #000; margin-bottom: 4px; }
+  .capbar .ct { height: 10px; background: rgba(0,0,0,.5); border: 1px solid rgba(255,255,255,.25); border-radius: 5px; overflow: hidden; }
+  .capbar .cf { height: 100%; width: 0; background: #2f8cff; transition: width .2s; }
+  .capbar.contested .cf { background: #ffb347; }
   .flagst { position: absolute; top: 66px; left: 50%; transform: translateX(-50%); display: flex; gap: 160px; font-size: 13px; }
   .flagst div { background: var(--glass); padding: 2px 10px; border-radius: 4px; }
   .vitals { position: absolute; left: 24px; bottom: 22px; display: flex; align-items: center; gap: 10px; }
@@ -264,6 +269,8 @@
   .drole { background: rgba(255,255,255,.07); border: 2px solid transparent; border-radius: 8px; padding: 6px 12px; font-weight: 700; display: flex; gap: 6px; align-items: center; }
   .drole span { font-size: 16px; }
   .drole.sel { border-color: var(--blue); background: rgba(47,140,255,.2); }
+  .dsides { margin-bottom: 6px; } .dsides .drole { flex: 1; justify-content: center; font-size: 15px; letter-spacing: 1px; }
+  .drole.side1.sel { border-color: #ff4b3e; background: rgba(255,75,62,.22); }
   .dcols { display: grid; grid-template-columns: 1fr 1.15fr; gap: 12px; min-height: 0; flex: 1 1 auto; margin-bottom: 10px; }
   .dcols .dgrid { margin-bottom: 0; align-content: start; }
   .dmapwrap { min-height: 0; overflow: hidden; }
@@ -381,10 +388,9 @@
   <div class="nav hidden" id="playNav">
     <button class="modeCard" data-mode="ctf"><span>CAPTURE THE FLAG<span class="tag">25 v 25</span><small>Steal the enemy flag and bring it home. First to 3 · 5 min.</small></span></button>
     <button class="modeCard" data-mode="warzone"><span>WARZONE<span class="tag">25 v 25</span><small>Charge the enemy lines. First team to 180 eliminations · 5 min.</small></span></button>
-    <button class="modeCard" data-mode="dday"><span>D-DAY<span class="tag">300 vs 300</span><small>Land by boat, beat 150 defenders and then 150 paratroopers. 300 attackers, 3 lives each · Assault, Sniper, Medic.</small></span></button>
+    <button class="modeCard" data-mode="dday"><span>D-DAY<span class="tag">300 vs 300</span><small>Land by boat, fight to the flag at the far end and hold its ring for 30s. 300 vs 300, paratroopers, 3 lives · Assault, Sniper, Medic.</small></span></button>
     <button class="modeCard" data-mode="duel"><span>1 V 1 COMMANDER<span class="tag">RECRUIT BOTS</span><small>Duel a player, or an AI commander if nobody's searching. Recruit soldiers, tanks and bombers.</small></span></button>
     <div class="mapPick" id="mapPick"></div>
-    <div class="mapPick" id="sidePick"></div>
     <div class="trainRow"><span>TRAINING (offline):</span><button data-train="ctf">CTF</button><button data-train="warzone">WARZONE</button><button data-train="duel">1V1</button><button data-train="dday">D-DAY</button></div>
     <button class="back" id="playBack"><span>‹ BACK</span></button>
   </div>
@@ -431,6 +437,7 @@
     <div class="s1"><span id="sc1">0</span></div>
   </div>
   <div class="flagst" id="flagst"><div id="fs0"></div><div id="fs1"></div></div>
+  <div class="capbar hidden" id="capBar"><div class="cl" id="capLbl">FLAG</div><div class="ct"><div class="cf" id="capFill"></div></div></div>
   <div class="killfeed" id="killfeed"></div>
   <div class="teamBoard" id="teamBoard"></div>
   <div class="nadeHud hidden" id="nadeHud"></div>
@@ -481,6 +488,7 @@
   <div class="teko" style="font-size:56px;font-style:italic;line-height:1">DEPLOY</div>
   <div class="note" id="dMap"></div>
   <div style="margin:8px 0 4px">Loadout: <b id="dLoadout"></b> <span class="note">(change in the Armory)</span></div>
+  <div class="droles dsides" id="dSides"></div>
   <div class="droles" id="dRoles"></div>
   <div class="note" id="dRoleDesc" style="margin-bottom:8px"></div>
   <div class="dcols">
@@ -524,14 +532,6 @@
   <div class="row"><input id="nameIn" maxlength="16" style="flex:1"><button class="btn blue" id="nameSave">SAVE</button></div>
 </div></div>
 
-<div class="modal hidden" id="ddayM"><div class="mbox ddbox">
-  <h2>D-DAY · CHOOSE YOUR SIDE</h2>
-  <div class="ddsides">
-    <button class="ddside t0b" data-dd="0"><b>ATTACK</b><span>Land on the beach by boat with 300 soldiers. Get past the mines and wipe out 150 defenders, then 150 paratroopers. You have 3 lives.</span></button>
-    <button class="ddside t1b" data-dd="1"><b>DEFEND</b><span>Hold the bunkers, trenches and village. Stop the landing until the attackers run out or time's up. Unlimited lives.</span></button>
-  </div>
-  <button class="btn" id="ddCancel">CANCEL</button>
-</div></div>
 <div class="modal hidden" id="howM"><div class="mbox">
   <h2>FIELD MANUAL</h2>
   <ul>

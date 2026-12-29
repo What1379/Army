@@ -277,6 +277,7 @@ io.on('connection', (s) => {
   s.on('enter', (vid) => { const e = inMatch(); if (e) e.match.enterVehicle(s.id, vid); });
   s.on('exit', () => { const e = inMatch(); if (e) e.match.exitVehicle(s.id); });
   s.on('crash', () => { const e = inMatch(); if (e) e.match.crash(s.id); });
+  s.on('side', (n) => { const e = inMatch(); if (e) e.match.setSide(s.id, n); });
   s.on('deploy', (d) => { const e = inMatch(); if (!e) return; const o = d && typeof d === 'object' ? d : { veh: d }; e.match.deploy(s.id, o.veh, o.spawn, o.role, o.gun); });
   s.on('recruit', (kind) => {
     const e = inMatch(); if (!e) return;

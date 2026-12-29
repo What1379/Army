@@ -318,7 +318,7 @@ function nameSprite(text, color, friend) {
   g.fillStyle = color; g.fillText(text, 512, 98);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = maxAniso;
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true, sizeAttenuation: false }));
-  const k = friend ? 0.2 : 0.15;
+  const k = friend ? 0.14 : 0.1;
   sp.scale.set(k, k * 0.1875, 1); sp.renderOrder = 10;
   return sp;
 }
@@ -684,7 +684,7 @@ function buildWorld(mapId) {
   sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.04;
   g.add(sun, sun.target);
 
-  const GW = map.hx * 2 + 260, GH = map.hz * 2 + 260;
+  const GW = map.cliffs ? map.hx * 2 + 0.5 : map.hx * 2 + 260, GH = map.hz * 2 + 260;
   th.ground.repeat.set(GW / 4.4, GH / 4.4);
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(GW, GH), mat(th.ground));
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true;
@@ -700,6 +700,7 @@ function buildWorld(mapId) {
   const roofMat = new THREE.MeshStandardMaterial({ color: th.roof, roughness: 0.9 });
   for (const b of map.boxes) {
     if (map.sea && b.kind === 'wall' && b.x < -map.hx) continue; // open sea behind the landing beach (still solid)
+    if (map.cliffs && b.kind === 'wall' && Math.abs(b.x) > map.hx) continue; // the cliff edge (still solid)
     const special = specialBox(b, th);
     if (special) { g.add(special); if (special.userData.smoke) world.smokers.push(special.position.clone()); continue; }
     const m = b.kind === 'container' ? MATS.container[ci++ % 3] : MATS[b.kind];
@@ -716,6 +717,32 @@ function buildWorld(mapId) {
   const mudMat = new THREE.MeshStandardMaterial({ color: map.theme === 'snow' ? '#7d756a' : '#5a4630', roughness: 1, polygonOffset: true, polygonOffsetFactor: -3 });
   for (const tr of map.trenches) {
     const f = new THREE.Mesh(new THREE.PlaneGeometry(2.6, tr.z1 - tr.z0), mudMat); f.rotation.x = -Math.PI / 2; f.position.set(tr.x, 0.02, (tr.z0 + tr.z1) / 2); f.receiveShadow = true; g.add(f);
+  }
+  if (map.cliffs) {
+    // Ladder Addition: the battlefield is a plateau; at each end a sheer rock face drops to the valley.
+    const H = map.cliffs;
+    for (const sx of [-1, 1]) {
+      const valley = new THREE.Mesh(new THREE.PlaneGeometry(300, GH), mat(TEX.snow)); TEX.snow.repeat.set(60, 80);
+      valley.rotation.x = -Math.PI / 2; valley.position.set(sx * (map.hx + 150), -H, 0); valley.receiveShadow = true; g.add(valley);
+      const geo = new THREE.BoxGeometry(6, H, GH, 2, 10, 90), pos = geo.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i), ox = sx * map.hx;
+        pos.setXYZ(i, x + bump(ox, y * 0.7, z * 0.6) * 1.6, y, z + bump(z * 0.5, y, ox) * 0.6);
+      }
+      const face = new THREE.Mesh(paintRock(geo, H, sx * 31, H / 2 - 0.8), ROCK_MAT);
+      face.position.set(sx * (map.hx + 3), -H / 2 + 0.02, 0); face.castShadow = face.receiveShadow = true; g.add(face);
+    }
+  }
+  world.cap = null;
+  if (map.capture) {
+    // D-Day objective: the defenders' flag on a pole inside a big capture ring.
+    const C = map.capture;
+    const ring = new THREE.Mesh(new THREE.RingGeometry(C.r - 0.5, C.r, 64), new THREE.MeshBasicMaterial({ color: TEAM_HEX[1], transparent: true, opacity: 0.75, side: THREE.DoubleSide }));
+    ring.rotation.x = -Math.PI / 2; ring.position.set(C.x, 0.05, C.z); g.add(ring);
+    const disc = new THREE.Mesh(new THREE.CircleGeometry(C.r - 0.5, 64), new THREE.MeshBasicMaterial({ color: TEAM_HEX[0], transparent: true, opacity: 0.25, side: THREE.DoubleSide, depthWrite: false }));
+    disc.rotation.x = -Math.PI / 2; disc.position.set(C.x, 0.04, C.z); disc.scale.setScalar(0.001); g.add(disc);
+    const f = makeFlag(1); f.position.set(C.x, 0, C.z); f.scale.setScalar(1.8); g.add(f); world.banners.push(f);
+    world.cap = { ring, disc, flag: f };
   }
   world.mines = [];
   if (map.mines && map.mines.length) {
@@ -782,7 +809,7 @@ function buildWorld(mapId) {
         if (!top) pos.setXYZ(k, x + bump(x + cx, y, z + cz) * rad * 0.08, y + bump(x + cx + 3, y, z + cz) * 2, z + bump(z + cz, y, x + cx) * rad * 0.08);
       }
       const mtn = new THREE.Mesh(paintRock(geo, -hgt * 0.05, cx + cz, hgt * 0.18), ROCK_MAT);
-      mtn.position.set(cx, hgt / 2 - 2, cz); mtn.rotation.y = Math.random() * 6; g.add(mtn);
+      mtn.position.set(cx, hgt / 2 - 2 - (map.cliffs && Math.abs(cx) > map.hx ? map.cliffs : 0), cz); mtn.rotation.y = Math.random() * 6; g.add(mtn);
     }
   }
   if (th.deco === 'palms') {
@@ -815,9 +842,9 @@ function buildWorld(mapId) {
     const treeGeo = new THREE.ConeGeometry(2.2, 7, 7), trunkGeo = cyl(0.25, 0.3, 2, 6);
     for (let i = 0; i < 130; i++) {
       const a = (i / 130) * Math.PI * 2, rx = map.hx + 14 + Math.random() * 30, rz = map.hz + 14 + Math.random() * 30;
-      const x = Math.cos(a) * rx, z = Math.sin(a) * rz, sc = 0.8 + Math.random() * 0.8;
-      const t = new THREE.Mesh(treeGeo, th.deco === 'snowpine' && i % 3 ? treeMat2 : treeMat); t.position.set(x, 4.5 * sc, z); t.scale.setScalar(sc); g.add(t);
-      const tr = new THREE.Mesh(trunkGeo, trunkMat); tr.position.set(x, 1 * sc, z); tr.scale.setScalar(sc); g.add(tr);
+      const x = Math.cos(a) * rx, z = Math.sin(a) * rz, sc = 0.8 + Math.random() * 0.8, dy = map.cliffs && Math.abs(x) > map.hx ? -map.cliffs : 0;
+      const t = new THREE.Mesh(treeGeo, th.deco === 'snowpine' && i % 3 ? treeMat2 : treeMat); t.position.set(x, 4.5 * sc + dy, z); t.scale.setScalar(sc); g.add(t);
+      const tr = new THREE.Mesh(trunkGeo, trunkMat); tr.position.set(x, 1 * sc + dy, z); tr.scale.setScalar(sc); g.add(tr);
     }
   }
   // Bases: capture rings + flags (CTF only), banners, vehicle pads.
@@ -834,6 +861,7 @@ function buildWorld(mapId) {
     }
     // Air base behind the wall: runway, hangars, control tower.
     const A = map.air[t], sx = t ? 1 : -1, rl = A.z1 - A.z0;
+    if (!map.noAir) {
     const runway = new THREE.Mesh(new THREE.PlaneGeometry(16, rl), new THREE.MeshStandardMaterial({ color: '#3b3d40', roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -2 }));
     runway.rotation.x = -Math.PI / 2; runway.position.set(A.x, 0.02, (A.z0 + A.z1) / 2); runway.receiveShadow = true; g.add(runway);
     for (let z = A.z0 + 8; z < A.z1 - 4; z += 9) {
@@ -849,6 +877,7 @@ function buildWorld(mapId) {
     const tower = M(box(4, 12, 4), '#8d8a80'); tower.position.set(A.x + sx * 22, 6, A.z0 + 80 > A.z1 ? A.z1 - 10 : A.z0 + 80); g.add(tower);
     const cab = M(box(5.5, 3, 5.5), '#6fa3c4', { metalness: 0.5, roughness: 0.2 }); cab.position.set(tower.position.x, 13.5, tower.position.z); g.add(cab);
     const sock = makeFlag(t); sock.position.set(A.x - sx * 12, 0, A.z0 + 20); g.add(sock); world.banners.push(sock);
+    }
     // Outposts: forward spawn points (sandbags + team flag).
     for (const o of map.outposts[t]) {
       for (let i = 0; i < 10; i++) {
@@ -1042,6 +1071,7 @@ const net = {
       if (type === 'in') m.input('me', data);
       else if (type === 'shot') m.shot('me', data);
       else if (type === 'enter') m.enterVehicle('me', data);
+      else if (type === 'side') m.setSide('me', data);
       else if (type === 'deploy') m.deploy('me', data && data.veh, data && data.spawn, data && data.role, data && data.gun);
       else if (type === 'exit') m.exitVehicle('me');
       else if (type === 'crash') m.crash('me');
@@ -1069,6 +1099,7 @@ const input = { keys: new Set(), fire: false, aim: false, locked: false, mx: 0, 
 
 function enterGame(mode, team, mapId) {
   if (G.landing) { scene.remove(G.landing.boat); G.landing = null; $('landing').classList.add('hidden'); }
+  if (G.climb) { scene.remove(G.climb.group); G.climb = null; $('landing').classList.add('hidden'); }
   const map = buildWorld(mapId);
   for (const mn of world.mines || []) mn.visible = true; // the map is reused between matches
   clearGameObjects();
@@ -1097,10 +1128,10 @@ function enterGame(mode, team, mapId) {
     ctf: ['CAPTURE THE FLAG', 'Steal the enemy flag. Defend your own.'],
     warzone: ['CHARGE!', 'First team to ' + FL.MODES.warzone.killsToWin + ' eliminations wins'],
     duel: ['1V1 COMMANDER', 'Press B to recruit · G gives orders · Eliminate the enemy commander 5 times'],
-    dday: team ? ['D-DAY: DEFEND', 'Hold the beach until time runs out or the attackers run out'] : ['D-DAY', 'Storm the beach · 150 defenders, then 150 paratroopers · 3 lives'],
+    dday: team ? ['D-DAY: DEFEND', 'Keep them out of the flag ring and hold until time runs out'] : ['D-DAY', 'Reach the flag at the far end and hold its ring for ' + FL.MODES.dday.capTime + 's · 3 lives'],
   }[mode];
   $('ddLeft').classList.toggle('hidden', mode !== 'dday');
-  G.landedOnce = false; G.lives = undefined; G.out = false; G.dd = null;
+  G.landedOnce = false; G.climbedOnce = false; G.lives = undefined; G.out = false; G.dd = null;
   if (G.cut) { for (const p of G.cut.planes) scene.remove(p); G.cut = null; }
   centerMsg(intro[0], intro[1] + ' · ' + map.name, 4);
   Snd.horn(true);
@@ -1153,6 +1184,7 @@ function onGame(type, d) {
     case 'veh': onVehMsg(d); break;
     case 'deploy': G.lives = d.lives; showDeploy(d); break;
     case 'outlives': onOutOfLives(); break;
+    case 'note': toast(d); break;
     case 'you': G.myId = d.id; G.team = d.team; break;
     case 'spawn':
       Object.assign(P, { x: d.x, y: d.y, z: d.z, yaw: d.yaw, pitch: 0, vx: 0, vz: 0, vy: 0 });
@@ -1162,6 +1194,7 @@ function onGame(type, d) {
       $('deadScr').classList.add('hidden');
       $('deploy').classList.add('hidden'); G.deploying = false;
       if (G.mode === 'dday' && G.team === 0) startLanding();
+      else if (G.map.cliffs && !G.climbedOnce) startClimb();
       break;
     case 'roster': onRoster(d); break;
     case 'snap': onSnap(d); break;
@@ -1273,6 +1306,7 @@ function handleEvent(ev) {
       break;
     case 'cs': popup('SUPPLY CRATE DROPPED'); break;
     case 'para': startParaCut(); break;
+    case 'capst': if (G.team) { centerMsg('FLAG UNDER ATTACK!', 'Get to the ring and stop them', 3); Snd.horn(false); } else popup('CAPTURING THE FLAG!'); break;
     case 'mine': if (world.mines[ev.i]) world.mines[ev.i].visible = false; break;
     case 'wave': popup(G.team ? `ENEMY LANDING: ${ev.n} MORE ATTACKERS` : `REINFORCEMENTS LANDING: ${ev.n}`); break;
     case 'pk':
@@ -2121,7 +2155,7 @@ function updatePlayer(dt) {
   const t = now();
   const w = WEAPONS[curW()];
   if (Wp.reloadEnd && t >= Wp.reloadEnd) { Wp.mag[curW()] = w.mag; Wp.reloadEnd = 0; }
-  const controlling = G.alive && !G.paused && !G.landing && !G.cut && (input.locked || isTouch);
+  const controlling = G.alive && !G.paused && !G.landing && !G.climb && !G.cut && (input.locked || isTouch);
   if (P.veh && G.alive) { updateDrive(dt, controlling); vm.group.visible = false; return; }
   // Movement
   let ix = 0, iz = 0;
@@ -2333,6 +2367,7 @@ function drawMinimap() {
   if (map.water) { const W = map.water; mctx.fillStyle = 'rgba(42,127,176,.75)'; mctx.fillRect(X(W.x0), 0, X(W.x1) - X(W.x0), H); mctx.fillStyle = 'rgba(160,160,150,.8)'; for (const bz of W.bridges) mctx.fillRect(X(W.x0), Z(bz - W.bw), X(W.x1) - X(W.x0), Math.max(2, W.bw * 2 * sz)); }
   mctx.fillStyle = 'rgba(160,170,150,.55)';
   for (const b of map.boxes) if (b.kind !== 'wall') mctx.fillRect(X(b.minx), Z(b.minz), Math.max(1, b.w * sx), Math.max(1, b.d * sz));
+  if (map.capture) { const C = map.capture; mctx.strokeStyle = TEAM_HEX[1]; mctx.lineWidth = 2; mctx.beginPath(); mctx.arc(X(C.x), Z(C.z), Math.max(4, C.r * sx), 0, 7); mctx.stroke(); mctx.fillStyle = '#fff'; mctx.fillRect(X(C.x) - 1, Z(C.z) - 6, 2, 7); mctx.fillStyle = TEAM_HEX[1]; mctx.fillRect(X(C.x) + 1, Z(C.z) - 6, 5, 3); }
   if (G.mode === 'ctf' && G.flags) G.flags.forEach((f, i) => {
     mctx.fillStyle = TEAM_HEX[i]; mctx.strokeStyle = '#fff'; mctx.lineWidth = 1.5;
     mctx.beginPath(); mctx.arc(X(f[1]), Z(f[2]), 4.5, 0, 7); mctx.fill(); mctx.stroke();
@@ -2470,6 +2505,17 @@ function updateHUD() {
   $('wSlots').textContent = `[1] ${WEAPONS[Wp.slots[0]].name} · [2] ${WEAPONS[Wp.slots[1]].name}`;
   $('stance').textContent = P.slideT > 0 ? 'SLIDING' : P.crouch ? 'CROUCHED' : P.sprintK > 0.5 ? 'SPRINTING' : '';
   $('sc0').textContent = G.score[0]; $('sc1').textContent = G.score[1];
+  $('capBar').classList.toggle('hidden', G.mode !== 'dday');
+  if (G.mode === 'dday') {
+    const ct = FL.MODES.dday.capTime, cp = G.dd ? G.dd[3] || 0 : 0, cs = G.dd ? G.dd[4] || 0 : 0;
+    $('capFill').style.width = Math.min(100, (cp / ct) * 100) + '%';
+    $('capBar').classList.toggle('contested', cs === 2);
+    $('capLbl').textContent = cs === 1 ? `CAPTURING THE FLAG · ${Math.ceil(ct - cp)}s` : cs === 2 ? 'FLAG CONTESTED' : cp > 0 ? `FLAG · ${Math.ceil(ct - cp)}s LEFT TO HOLD` : (G.team ? 'DEFEND THE FLAG' : `HOLD THE FLAG RING FOR ${ct}s`);
+    if (world.cap) {
+      world.cap.disc.scale.setScalar(Math.max(0.001, cp / ct));
+      world.cap.ring.material.color.set(cs === 2 ? '#ffb347' : cs === 1 ? TEAM_HEX[0] : TEAM_HEX[1]);
+    }
+  }
   if (G.mode === 'dday') {
     const D = FL.MODES.dday, left = Math.max(0, D.defenders + D.paras - G.score[0]), att = G.dd ? G.dd[0] : D.attackers;
     $('ddLeft').textContent = `${left} DEFENDERS · ${att} ATTACKERS` + (G.team ? ' · HOLD!' : G.lives !== undefined ? ` · ♥ ${G.lives}` : '');
@@ -2683,6 +2729,15 @@ function showDeploy(d) {
 }
 function renderDeploy() {
   // Roles first: they decide which vehicles you can take.
+  // Side: pick it right here, each player for themselves (party members can end up on opposite sides).
+  const sideName = (t) => G.mode === 'dday' ? (t ? '🛡 DEFEND' : '⚓ ATTACK') : (t ? 'RED TEAM' : 'BLUE TEAM');
+  $('dSides').classList.toggle('hidden', G.mode === 'duel');
+  $('dSides').innerHTML = [0, 1].map((t) => `<button class="drole side${t} ${G.team === t ? 'sel' : ''}" data-side="${t}">${sideName(t)}</button>`).join('');
+  $('dSides').querySelectorAll('[data-side]').forEach((b) => (b.onclick = () => {
+    const t = +b.dataset.side;
+    Snd.ui(); profile.side = t; saveProfile();
+    if (t !== G.team) net.send('side', t);
+  }));
   const allowed = FL.MODES[G.mode].roles;
   if (allowed && !allowed.includes(profile.role)) profile.role = 'assault';
   $('dRoles').innerHTML = FL.ROLE_IDS.filter((id) => !allowed || allowed.includes(id)).map((id) => { const R = FL.ROLES[id]; return `<button class="drole ${profile.role === id ? 'sel' : ''}" data-r="${id}" title="${R.desc}"><span>${R.icon}</span>${R.name.toUpperCase()}</button>`; }).join('');
@@ -3146,22 +3201,13 @@ function queueFor(mode, side) {
   syncProfile();
   socket.emit('queue', { mode, map: profile.mapPref, side: side === 0 || side === 1 ? side : null });
 }
-// D-Day asks which side you want to fight on before going in.
-function askDdaySide(go) {
-  $('ddayM').classList.remove('hidden');
-  $('ddayM').querySelectorAll('[data-dd]').forEach((b) => (b.onclick = () => { Snd.ui(); $('ddayM').classList.add('hidden'); go(+b.dataset.dd); }));
-}
-$('ddCancel').onclick = () => { Snd.ui(); $('ddayM').classList.add('hidden'); };
 document.querySelectorAll('#playNav [data-mode]').forEach((b) => (b.onclick = () => {
   Snd.ui();
-  const mode = b.dataset.mode;
-  if (mode === 'dday') askDdaySide((side) => queueFor('dday', side));
-  else queueFor(mode, profile.side);
+  queueFor(b.dataset.mode, profile.side); // you start on the side you picked last; change it on the deploy screen
 }));
 document.querySelectorAll('#playNav [data-train]').forEach((b) => (b.onclick = () => {
   Snd.ui();
-  if (b.dataset.train === 'dday') askDdaySide((side) => startTraining('dday', side));
-  else startTraining(b.dataset.train);
+  startTraining(b.dataset.train);
 }));
 function renderMapPick() {
   const el = $('mapPick');
@@ -3172,14 +3218,6 @@ function renderMapPick() {
   el.querySelectorAll('[data-map]').forEach((b) => (b.onclick = () => { Snd.ui(); profile.mapPref = b.dataset.map; saveProfile(); renderMapPick(); }));
 }
 renderMapPick();
-// Which side to play on. In D-Day, blue lands on the beach and red defends it.
-function renderSidePick() {
-  const el = $('sidePick'), cur = profile.side === 0 || profile.side === 1 ? profile.side : 'auto';
-  const btn = (id, label) => `<button data-side="${id}" class="${String(cur) === String(id) ? 'sel' : ''}">${label}</button>`;
-  el.innerHTML = 'SIDE:' + btn('auto', 'AUTO') + btn(0, '<span class="t0">BLUE</span>') + btn(1, '<span class="t1">RED</span>');
-  el.querySelectorAll('[data-side]').forEach((b) => (b.onclick = () => { Snd.ui(); profile.side = b.dataset.side === 'auto' ? null : +b.dataset.side; saveProfile(); renderSidePick(); }));
-}
-renderSidePick();
 $('qCancel').onclick = () => { socket && socket.emit('queue:cancel'); };
 
 // Armory
@@ -3445,6 +3483,81 @@ function updateParaCut(dt, t) {
   camera.fov = settings.fov; camera.updateProjectionMatrix();
 }
 
+// ----- Ladder Addition opening: ladders drop over the cliff edge, the squad climbs up, and you take over -----
+function makeLadder(len) {
+  const g = new THREE.Group(), wood = '#7a5a36';
+  for (const sx of [-0.28, 0.28]) { const rail = M(box(0.07, len, 0.07), wood); rail.position.set(sx, -len / 2, 0); g.add(rail); }
+  for (let y = 0.4; y < len; y += 0.45) { const rung = M(box(0.56, 0.05, 0.05), wood); rung.position.y = -y; g.add(rung); }
+  return g; // hangs down from its top end (the pivot)
+}
+function startClimb() {
+  G.climbedOnce = true;
+  const sx = G.team ? 1 : -1, edge = sx * G.map.hx, H = G.map.cliffs, grp = new THREE.Group();
+  const len = Math.hypot(H, 6) + 1.2, lean = Math.atan2(6, H);
+  const ladders = [], squad = [];
+  for (let i = 0; i < 5; i++) {
+    const z = P.z + (i - 2) * 3.2, lad = makeLadder(len);
+    lad.position.set(edge, 0.8, z); grp.add(lad); ladders.push(lad);
+    // A soldier at the top lets each ladder down.
+    const top = makeSoldier(G.team, null); top.position.set(edge - sx * 1.2, 0, z + 0.9); top.rotation.y = sx > 0 ? -Math.PI / 2 : Math.PI / 2; grp.add(top);
+    const s = makeSoldier(G.team, i === 2 ? profile.cos : null); s.position.set(edge + sx * 6.4, -H, z); s.rotation.y = sx > 0 ? Math.PI / 2 : -Math.PI / 2; grp.add(s); squad.push(s);
+  }
+  scene.add(grp);
+  G.climb = { el: 0, dur: 11, group: grp, ladders, squad, sx, edge, H, lean, len };
+  $('hud').classList.add('hidden');
+  $('landing').classList.remove('hidden', 'flash');
+  $('landing').querySelector('.lt').textContent = 'LADDERS DOWN!';
+  $('landSub').textContent = 'Climb to the summit';
+  $('landing').querySelector('.lskip').textContent = 'click / tap to skip';
+  if (document.pointerLockElement && isTouch) document.exitPointerLock();
+}
+function updateClimb(dt, t) {
+  const C = G.climb; C.el += dt;
+  const k = C.el / C.dur, ease = (x) => x * x * (3 - 2 * x), sx = C.sx;
+  if (k >= 1 || !G.alive) {
+    scene.remove(C.group); G.climb = null;
+    $('landing').classList.add('hidden'); $('landing').querySelector('.lt').textContent = 'LANDING CRAFT';
+    $('hud').classList.remove('hidden');
+    centerMsg('TAKE THE SUMMIT!', 'Fight!', 2); Snd.horn(true);
+    return;
+  }
+  // 0-18%: ladders swing out over the edge and drop against the cliff.
+  C.ladders.forEach((l, i) => {
+    const d = ease(Math.max(0, Math.min(1, (k - i * 0.02) / 0.16)));
+    l.rotation.z = sx * lerp(-Math.PI * 0.9, C.lean, d); // from pointing up/back to leaning down the rock
+    if (d >= 1 && !l.userData.clack) { l.userData.clack = true; Snd.hit(false); }
+  });
+  // 18-80%: the squad climbs; 80-90%: over the top and onto the plateau.
+  C.squad.forEach((s, i) => {
+    const me = i === 2, start = 0.18 + (me ? 0 : Math.abs(i - 2) * 0.03), climb = Math.max(0, Math.min(1, (k - start) / 0.6));
+    const top = Math.max(0, Math.min(1, (k - start - 0.6) / 0.1));
+    const u = s.userData;
+    if (top <= 0) {
+      s.position.y = -C.H + climb * C.H; s.position.x = C.edge + sx * (6.4 - climb * 6) ; // up the ladder, hugging the rock
+      if (climb > 0 && climb < 1) { const sw = Math.sin(t * 9 + i) * 0.6; if (u.legs) { u.legs[0].rotation.x = sw; u.legs[1].rotation.x = -sw; } }
+    } else {
+      const tx = me ? P.x : C.edge - sx * (4 + i), tz = me ? P.z : s.position.z;
+      s.position.set(lerp(C.edge + sx * 0.4, tx, ease(top)), lerp(0, 0, top), lerp(s.position.z, tz, top * 0.2));
+      if (u.legs) { const sw = Math.sin(t * 12 + i) * 0.7; u.legs[0].rotation.x = sw; u.legs[1].rotation.x = -sw; }
+    }
+  });
+  // Camera: down in the valley watching the ladders drop, then following your climber, then into your eyes.
+  const me = C.squad[2], mw = new THREE.Vector3(); me.getWorldPosition(mw);
+  const eye = new THREE.Vector3(P.x, P.y + 1.62, P.z);
+  const valley = new THREE.Vector3(C.edge + sx * 26, -C.H + 4, P.z + 12);
+  const chase = new THREE.Vector3(mw.x + sx * 5, mw.y + 2.2, mw.z + 4);
+  let cam, look;
+  if (k < 0.2) { cam = valley; look = new THREE.Vector3(C.edge, -4, P.z); }
+  else if (k < 0.3) { cam = valley.clone().lerp(chase, ease((k - 0.2) / 0.1)); look = new THREE.Vector3(mw.x, mw.y + 2, mw.z); }
+  else if (k < 0.88) { cam = chase; look = new THREE.Vector3(mw.x - sx * 2, mw.y + 3, mw.z); }
+  else cam = chase.clone().lerp(eye, ease((k - 0.88) / 0.12));
+  camera.position.copy(cam);
+  if (k < 0.88) camera.lookAt(look); else camera.rotation.set(P.pitch, P.yaw, 0);
+  me.visible = k < 0.95;
+  if (k > 0.9 && !C.flashed) { C.flashed = true; $('landing').classList.add('flash'); }
+  camera.fov = settings.fov; camera.updateProjectionMatrix();
+}
+
 function startLanding() {
   const full = !G.landedOnce; G.landedOnce = true;
   const shore = G.map.water.x1, dur = full ? 10 : 5;
@@ -3458,7 +3571,7 @@ function startLanding() {
   if (document.pointerLockElement && isTouch) document.exitPointerLock();
 }
 // Click or tap skips to the last moment (the camera dropping into your soldier).
-for (const ev of ['mousedown', 'touchstart']) document.addEventListener(ev, () => { const L = G.landing; if (L && L.el > 0.8 && L.el / L.dur < 0.88) L.el = L.dur * 0.9; });
+for (const ev of ['mousedown', 'touchstart']) document.addEventListener(ev, () => { for (const L of [G.landing, G.climb]) if (L && L.el > 0.8 && L.el / L.dur < 0.88) L.el = L.dur * 0.9; });
 function endLanding() {
   const L = G.landing; if (!L) return;
   scene.remove(L.boat); G.landing = null;
@@ -3484,6 +3597,23 @@ function updateLanding(dt, t) {
     s.position.z = lerp(-2.6 + ((i / 2) | 0) * 1.6, -8 - r * (i === 0 ? 0 : 10) - i, r); s.position.y = 0.25 * (1 - r);
     const leg = s.userData.legs; if (leg) { leg[0].rotation.x = Math.sin(t * 12 + i) * 0.7; leg[1].rotation.x = -Math.sin(t * 12 + i) * 0.7; }
   });
+  // Machine guns on the bluff rake the boats: tracers, muzzle flashes, splashes and pings off the hull.
+  if (k < 0.72) {
+    if (!L.nests) L.nests = G.map.boxes.filter((b) => b.kind === 'pillbox').map((b) => new THREE.Vector3(b.x - b.w / 2 - 0.2, b.h * 0.65, b.z));
+    L.mgT = (L.mgT || 0) - dt;
+    while (L.mgT <= 0 && L.nests.length) {
+      L.mgT += 0.035 + Math.random() * 0.05;
+      const from = L.nests[(Math.random() * L.nests.length) | 0];
+      const near = Math.random() < 0.35;
+      const to = new THREE.Vector3(boat.position.x + (Math.random() - 0.5) * (near ? 4 : 26), near ? 1 + Math.random() * 1.5 : 0.15, L.z + (Math.random() - 0.5) * (near ? 3 : 26));
+      const r = Math.random() * 0.85, seg = Math.min(1, r + 0.12 + Math.random() * 0.06); // a short streak somewhere along the burst
+      tracer(from.clone().lerp(to, r), from.clone().lerp(to, seg), Math.random() < 0.5 ? '#ffcf6b' : '#ff9a4a', 0.09);
+      if (Math.random() < 0.3) sprite(glowTex, from, 1.1, 0.06, { add: true });
+      if (near && Math.random() < 0.5) { sprite(glowTex, to, 0.5, 0.05, { add: true, color: '#fff2c0' }); if (Math.random() < 0.4) Snd.hit(false); }
+      else if (!near) sprite(smokeTex, to, 0.5, 0.45, { color: '#eef6ff', opacity: 0.8, grow: 1.4, rise: 2.5 });
+      if (Math.random() < 0.25) Snd.gun('lmg', from.distanceTo(camera.position), 0);
+    }
+  }
   // Shells splash around the boat on the way in.
   L.splashT -= dt;
   if (k < 0.65 && L.splashT <= 0) {
@@ -3547,10 +3677,11 @@ function frame() {
       camera.fov = settings.fov; camera.updateProjectionMatrix();
     }
     if (G.landing) safely('landing', () => updateLanding(dt, t));
+    if (G.climb) safely('climb', () => updateClimb(dt, t));
     if (G.cut) safely('paracut', () => updateParaCut(dt, t));
     safely('render', () => renderer.render(scene, camera));
     renderer.clearDepth();
-    if (G.alive && !P.veh && !G.landing && !G.cut) safely('viewmodel', () => renderer.render(vmScene, vmCam));
+    if (G.alive && !P.veh && !G.landing && !G.climb && !G.cut) safely('viewmodel', () => renderer.render(vmScene, vmCam));
     safely('hud', updateHUD);
   } else {
     safely('home', () => updateHome(dt, t));
