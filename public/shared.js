@@ -14,7 +14,7 @@
   const MODES = {
     ctf: { name: 'Capture the Flag', short: 'CTF', time: 300, capsToWin: 3, respawn: 5, desc: 'Steal the enemy flag and bring it home. First to 3 captures.' },
     warzone: { name: 'Warzone', short: 'WARZONE', time: 300, killsToWin: 300, respawn: 3, desc: 'Charge the enemy lines. First team to 300 eliminations.' },
-    dday: { name: 'D-Day', short: 'D-DAY', time: 900, killsToWin: 300, capTime: 30, respawn: 4, defenders: 150, paras: 150, attackers: 300, onField: 50, lives: 3, map: 'dday', roles: ['assault', 'sniper', 'medic'], desc: 'Storm the beach: 150 defenders, then 150 paratroopers. 300 attackers, 3 lives.' },
+    dday: { name: 'D-Day', short: 'D-DAY', time: 900, killsToWin: 300, capTime: 30, respawn: 4, defenders: 150, paras: 150, attackers: 300, onField: 50, lives: 3, map: 'dday', roles: ['assault', 'sniper', 'medic', 'driver', 'pilot'], vehKinds: ['tank', 'plane'], desc: 'Storm the beach with tanks and planes: 150 defenders, then 150 paratroopers. 300 attackers, 3 lives.' },
     duel: { name: '1v1 Commander', short: '1V1', time: 300, killsToWin: 5, respawn: 4, desc: 'Recruit bots, tanks and planes. First to eliminate the enemy commander 5 times.' },
   };
 
@@ -321,6 +321,64 @@
       center: [[0, -14, 10, 8, 12, 'cliff'], [0, -48, 16, 10, 20, 'cliff'], [0, -5, 2, 2, 1, 'rubble'], [-6, -26, 3, 2.5, 1.8, 'boulder']],
       pads: [['tank', -84, -29], ['tank', -84, 29], ['tank', -70, -42], ['tank', -70, 42]],
     },
+    city: {
+      // Bombed-out city: the lanes are streets between blocks of ruined buildings, with a tall tower in the middle.
+      name: 'Ruined City', theme: 'city', hx: 100, hz: 60, flagX: 74, spawn: [84, 96, 24],
+      lanes: [-34, 0, 34], laneXs: [-75, -50, -25, 0, 25, 50, 75],
+      quarter: [
+        [-68, -17, 14, 12, 10, 'building'], [-45, -17, 12, 14, 7, 'building'], [-22, -17, 10, 10, 12, 'building'],
+        [-62, -50, 16, 12, 9, 'building'], [-32, -52, 12, 10, 14, 'building'], [-10, -48, 8, 8, 6, 'building'],
+        [-55, -27, 4, 1, 1.2, 'concrete'], [-35, -6, 1, 4, 1.2, 'concrete'], [-12, -28, 6, 2.6, 2.6, 'container'], [-80, -7, 2, 2, 1.4, 'crate'],
+        [-42, -42, 6, 3.5, 2.4, 'wreck'], [-72, -42, 3, 3, 1, 'rubble'], [-25, -29, 3, 3, 1, 'rubble'], [-52, -6, 1, 4, 1.1, 'sandbag'],
+        [-82, -50, 3, 3, 1, 'rubble'], [-58, -38, 2, 2, 1.4, 'crate'], [-18, -6, 4, 1, 1.2, 'concrete'],
+      ],
+      center: [[0, -17, 12, 12, 16, 'building'], [0, -50, 10, 10, 8, 'building'], [0, -6, 2.6, 6, 2.6, 'container'], [6, -28, 3, 3, 1, 'rubble']],
+      pads: [['tank', -92, -44], ['tank', -92, 44], ['tank', -80, -46], ['tank', -80, 46]],
+    },
+    jungle: {
+      // Thick jungle: big trees everywhere, huts, a crashed plane and an overgrown temple in the middle.
+      name: 'Jungle Ridge', theme: 'jungle', hx: 105, hz: 60, flagX: 78, spawn: [88, 100, 24],
+      lanes: [-32, 0, 32], laneXs: [-80, -60, -40, -20, 0, 20, 40, 60, 80],
+      quarter: [
+        [-75, -14, 1.4, 1.4, 9, 'jtree'], [-66, -22, 1.6, 1.6, 10, 'jtree'], [-58, -10, 1.4, 1.4, 8, 'jtree'], [-48, -20, 1.8, 1.8, 11, 'jtree'],
+        [-40, -12, 1.4, 1.4, 9, 'jtree'], [-30, -22, 1.6, 1.6, 10, 'jtree'], [-20, -12, 1.4, 1.4, 8, 'jtree'], [-12, -22, 1.6, 1.6, 9, 'jtree'],
+        [-78, -44, 1.6, 1.6, 10, 'jtree'], [-62, -52, 1.8, 1.8, 11, 'jtree'], [-50, -42, 1.4, 1.4, 9, 'jtree'], [-36, -50, 1.6, 1.6, 10, 'jtree'],
+        [-22, -44, 1.4, 1.4, 8, 'jtree'], [-10, -52, 1.6, 1.6, 10, 'jtree'], [-84, -24, 1.4, 1.4, 9, 'jtree'],
+        [-60, -40, 8, 7, 4, 'building'], [-28, -54, 7, 6, 3.5, 'building'], [-70, -38, 2.5, 2.5, 1.8, 'boulder'], [-44, -6, 2.5, 2, 1.5, 'boulder'],
+        [-22, -27, 7, 4, 1.4, 'pwreck'], [-55, -27, 6, 1, 1.1, 'sandbag'], [-16, -36, 2.5, 2.5, 1.6, 'boulder'], [-86, -8, 2, 2, 1.4, 'crate'],
+      ],
+      center: [
+        // overgrown temple ruin, open at both ends
+        [0, -12, 14, 1.2, 3.5, 'concrete'], [-7, -8.5, 1.2, 6, 3.5, 'concrete'], [7, -8.5, 1.2, 6, 3.5, 'concrete'],
+        [0, -48, 10, 10, 6, 'concrete'], [0, -26, 1.6, 1.6, 10, 'jtree'], [8, -40, 1.6, 1.6, 10, 'jtree'], [-6, -20, 3, 3, 1, 'rubble'],
+      ],
+      pads: [['tank', -96, -30], ['tank', -96, 30]],
+    },
+    canyon: {
+      // Red-rock canyon at sunset: rock towers break up the lines of sight, and a big mesa sits in the middle.
+      name: 'Red Canyon', theme: 'canyon', hx: 110, hz: 60, flagX: 80, spawn: [90, 104, 24],
+      lanes: [-30, 0, 30], laneXs: [-80, -60, -40, -20, 0, 20, 40, 60, 80],
+      quarter: [
+        [-60, -16, 12, 8, 12, 'cliff'], [-35, -48, 22, 12, 20, 'cliff'], [-12, -16, 8, 6, 8, 'cliff'], [-80, -48, 14, 10, 16, 'cliff'],
+        [-48, -6, 2.5, 2.5, 1.8, 'boulder'], [-25, -38, 3, 2.5, 2, 'boulder'], [-70, -34, 2, 2, 1.4, 'boulder'], [-46, -22, 6, 3.5, 2.4, 'wreck'],
+        [-75, -12, 2, 8, 1.1, 'sandbag'], [-58, -52, 3, 3, 1, 'rubble'], [-20, -54, 7, 4, 1.4, 'pwreck'], [-28, -8, 2.5, 2, 1.5, 'boulder'],
+      ],
+      center: [[0, -15, 8, 10, 10, 'cliff'], [0, -46, 18, 12, 22, 'cliff'], [5, -5, 2, 2, 1, 'rubble'], [-6, -24, 3, 2.5, 1.8, 'boulder']],
+      pads: [['tank', -98, -30], ['tank', -98, 30], ['tank', -86, -42], ['tank', -86, 42]],
+    },
+    docks: {
+      // Shipyard at dusk: rows of stacked shipping containers and warehouses.
+      name: 'Dusk Shipyard', theme: 'docks', hx: 100, hz: 60, flagX: 74, spawn: [84, 96, 24],
+      lanes: [-34, 0, 34], laneXs: [-75, -50, -25, 0, 25, 50, 75],
+      quarter: [
+        [-70, -14, 12, 2.6, 2.6, 'container'], [-70, -20, 6, 2.6, 5.2, 'container'], [-50, -18, 2.6, 12, 2.6, 'container'], [-30, -12, 12, 2.6, 5.2, 'container'],
+        [-30, -22, 6, 2.6, 2.6, 'container'], [-14, -18, 2.6, 6, 2.6, 'container'], [-60, -48, 12, 2.6, 7.8, 'container'], [-60, -54, 12, 2.6, 5.2, 'container'],
+        [-36, -48, 2.6, 12, 2.6, 'container'], [-15, -50, 12, 2.6, 5.2, 'container'], [-85, -48, 16, 12, 8, 'building'],
+        [-45, -29, 2, 2, 1.4, 'crate'], [-22, -42, 2, 2, 1.4, 'crate'], [-80, -8, 2, 2, 1.4, 'crate'], [-40, -6, 4, 1, 1.2, 'concrete'], [-62, -28, 1, 5, 1.1, 'sandbag'],
+      ],
+      center: [[0, -16, 2.6, 12, 5.2, 'container'], [0, -50, 20, 10, 9, 'building'], [6, -28, 2, 2, 1.4, 'crate'], [-5, -40, 6, 2.6, 2.6, 'container']],
+      pads: [['tank', -91, -31], ['tank', -91, 31]],
+    },
   };
 
   // Every map is laid out on a base grid and scaled up (positions only; objects keep their size).
@@ -611,6 +669,8 @@
           const b = this.addBot(1, { recruited: true, gun: guns[(this.rnd() * guns.length) | 0], name: 'Defender ' + this.nextId });
           Object.assign(b, { x: post.x, z: post.z, post, yaw: Math.PI / 2, prot: 0, cos: {}, skill: 0.15 + this.rnd() * 0.25 }); // dug in, but not sharpshooters // plain uniforms keep 150 soldiers cheap to draw
         }
+        for (const p of this.map.aa[1]) this.spawnVehicle('flak', 1, p.x, p.z, p.yaw, { pad: p }); // the defenders' flak, manned by nearby defenders
+        this.ddVehT = 6;
       } else {
         for (let t = 0; t < 2; t++) for (let i = 0; i < TEAM_SIZE; i++) this.addBot(t);
         for (let t = 0; t < 2; t++) for (const p of this.map.pads[t]) this.spawnVehicle(this.padVariant(p), t, p.x, p.z, p.yaw, { pad: p });
@@ -642,6 +702,7 @@
       }
       this.checkMines();
       this.updateCapture(dt);
+      this.ddayVehicles(dt);
       // Boat waves: top the beach back up to 50 attackers while the pool lasts.
       this.waveT -= dt;
       if (this.waveT <= 0 && this.pool > 0) {
@@ -652,6 +713,35 @@
         if (n) { this.rosterDirty = true; this.events.push({ k: 'wave', n }); }
       }
       return false;
+    }
+    // Armor and air support: each side keeps a few tanks and planes in the fight (players' own count too), crewed by bots.
+    // Attacker tanks roll off landing craft onto the beach and their planes fly in from the sea; the defenders' come from behind the village.
+    ddayVehicles(dt) {
+      this.ddVehT -= dt;
+      if (this.ddVehT > 0) return;
+      this.ddVehT = 8;
+      const M = this.map, want = { tank: [5, 2], plane: [3, 1] }; // [attackers, defenders]: the invasion brings most of the armor and air power
+      for (let t = 0; t < 2; t++) for (const kind of ['tank', 'plane']) {
+        const have = this.vehicles.filter((v) => (v.alive || v.falling) && v.team === t && kindOf(v) === kind).length;
+        if (have >= want[kind][t] || (t === 0 && this.pool <= 0)) continue; // no more attacker support once the boats run out
+        const type = t && kind === 'tank' ? ['tank', 'ltank', 'htank'][(this.rnd() * 3) | 0] : this.padVariant({ type: kind }); // the defenders' armor is ordinary tanks
+        const V = VEHICLES[type], sx = t ? 1 : -1;
+        const z = kind === 'tank' ? M.lanes[(this.rnd() * M.lanes.length) | 0] + (this.rnd() - 0.5) * 8 : (this.rnd() - 0.5) * M.hz;
+        const x = kind === 'plane' ? sx * (M.hx - 10) : t ? sx * (M.spawn[0] + M.spawn[1]) / 2 : M.water.x1 + 5;
+        const v = this.spawnVehicle(type, t, x, z, t ? Math.PI / 2 : -Math.PI / 2, { recruited: true });
+        if (kind === 'plane') { v.y = 45; v.speed = (V.minSpeed + V.maxSpeed) / 2; }
+        else { const p = { x: v.x, y: 0, z: v.z }; collide(M, p, V.radius); v.x = p.x; v.z = p.z; }
+        const b = this.addBot(t, { recruited: true, name: (kind === 'plane' ? 'Lt. ' : 'Sgt. ') + this.botName() });
+        b.kit = roleFor(kind); b.veh = v.id; v.driver = b.id; b.x = v.x; b.y = v.y; b.z = v.z; b.prot = 0;
+        this.rosterDirty = true;
+      }
+      // Flak crews of their own (posted defenders stay put, so the defender count can always be finished off).
+      for (const v of this.vehicles) {
+        if (!v.alive || v.driver || kindOf(v) !== 'aa') continue;
+        const b = this.addBot(v.team, { recruited: true, name: 'Cpl. ' + this.botName() });
+        b.kit = 'flak'; b.veh = v.id; v.driver = b.id; b.x = v.x; b.y = 0; b.z = v.z; b.prot = 0;
+        this.rosterDirty = true;
+      }
     }
     // Attackers win by holding the ring around the flag for capTime seconds. A defender inside pauses it;
     // an empty ring slowly drains back.
@@ -903,8 +993,8 @@
         if (!h) continue;
         if (h.vid) {
           const tv = this.vehById(h.vid);
-          if (w.prox && tv && kindOf(tv) !== 'plane') continue; // flak bursts only hurt aircraft
-          if (tv && tv.alive && tv.team !== e.team && Math.hypot(tv.x - e.x, tv.z - e.z) < (w.range || 100) * 2.5 + 20) this.damageVehicle(tv, w.dmg, e, wid);
+          if (w.prox && tv && kindOf(tv) !== 'plane' && kindOf(tv) !== 'tank') continue; // flak hurts aircraft and tanks only
+          if (tv && tv.alive && tv.team !== e.team && Math.hypot(tv.x - e.x, tv.z - e.z) < (w.range || 100) * 2.5 + 20) this.damageVehicle(tv, w.prox && kindOf(tv) === 'tank' ? w.dmg * 0.6 : w.dmg, e, wid); // flak does 60% to armor
           continue;
         }
         const t = this.byId(h.id);
@@ -1054,7 +1144,11 @@
       if (V && !anyRole(V.kind) && roleFor(V.kind) !== e.kit) V = null; // wrong role for that vehicle: go on foot
       if (this.mode === 'dday' && e.lives !== undefined) { if (e.lives <= 0) return; e.lives--; }
       if (this.map.cliffs && !e.climbed) { e.climbed = true; e.prot = this.time + 11; } // safe while the ladder-climb cinematic plays
-      if (this.mode === 'dday') { V = null; spawnKey = 'hq'; if (e.team === 0) { e.prot = this.time + (e.landed ? 6 : 11); e.landed = true; } } // landing craft: protected while the boat comes in
+      if (this.mode === 'dday') {
+        if (V && (!this.cfg.vehKinds.includes(V.kind) || this.time < e.vehReadyT)) V = null; // tanks and planes only
+        spawnKey = 'hq';
+        if (e.team === 0 && !V) { e.prot = this.time + (e.landed ? 6 : 11); e.landed = true; } // landing craft: protected while the boat comes in
+      }
       const at = !V || V.kind !== 'plane' ? this.spawnPoint(e, spawnKey) : null;
       if (at) { e.x = at.x; e.z = at.z; this.sendTo(cid, 'spawn', { x: e.x, y: 0, z: e.z, yaw: e.yaw }); }
       if (V && V.kind === 'aa') return this.manFlak(e, spawnKey);
@@ -1066,7 +1160,11 @@
       let v;
       if (V.kind === 'plane') {
         const carrier = spawnKey === 'carrier' && this.vehicles.find((c) => c.alive && c.team === e.team && VEHICLES[c.type].carrier);
-        if (carrier) {
+        if (this.mode === 'dday') {
+          // D-Day has no runways: attackers fly in from the sea, defenders from behind the village.
+          v = this.spawnVehicle(vtype, e.team, sx * (this.map.hx - 10), (this.rnd() - 0.5) * this.map.hz, e.team ? Math.PI / 2 : -Math.PI / 2, { owner: e.id });
+          v.y = 45; v.speed = (V.minSpeed + V.maxSpeed) / 2;
+        } else if (carrier) {
           // Catapult launch off the carrier deck.
           v = this.spawnVehicle(vtype, e.team, carrier.x, carrier.z, carrier.yaw, { owner: e.id });
           v.y = 9; v.speed = (V.minSpeed + V.maxSpeed) / 2; v.tp = 0.12;
@@ -1409,9 +1507,9 @@
       }
       if (b.post && !(b.target && Math.hypot(b.target.x - b.x, b.target.z - b.z) < 12)) return this.route(b, b.post.x, b.post.z);
       if (this.mode === 'dday' && b.team === 0) {
-        // Attackers push toward the nearest defender still standing.
+        // Attackers push toward the nearest defender still standing (on foot: crews are hunted by the anti-tank troops and flak gunners can't be reached).
         let best = null, bd = 1e9;
-        for (const e of this.ents) if (e.team === 1 && e.alive) { const d = Math.hypot(e.x - b.x, e.z - b.z); if (d < bd) { bd = d; best = e; } }
+        for (const e of this.ents) if (e.team === 1 && e.alive && !e.veh) { const d = Math.hypot(e.x - b.x, e.z - b.z); if (d < bd) { bd = d; best = e; } }
         if (best) return this.route(b, best.x - 6 + (b.id % 5), best.z + (b.id % 7) - 3);
       }
       if (this.mode === 'duel') {
@@ -1699,7 +1797,7 @@
         let best = null, bd = 48;
         const sx = v.team ? 1 : -1, spawnX = sx * (this.map.spawn[0] + this.map.spawn[1]) / 2;
         for (const e of this.ents) {
-          if (!e.bot || !e.alive || e.team !== v.team || e.veh || e.commander) continue;
+          if (!e.bot || !e.alive || e.team !== v.team || e.veh || e.commander || e.post) continue; // D-Day defenders hold their posts
           if (this.mode === 'ctf' && this.flags[1 - e.team].carrier === e.id) continue;
           // Air base is behind the wall: pilots come from the spawn area and are flown in.
           const d = v.pad && (v.pad.air || v.pad.ship) ? Math.hypot(e.x - spawnX, e.z) : Math.hypot(e.x - v.x, e.z - v.z) * (kindOf(v) === 'aa' ? 0.5 : 1);

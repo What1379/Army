@@ -190,6 +190,10 @@
   .teamBoard .tbr b { text-align: right; color: var(--gold); }
   .teamBoard .tbr.me { background: rgba(255,200,61,.22); }
   .nadeHud { position: absolute; right: 26px; bottom: 150px; font-size: 14px; text-shadow: 0 1px 4px #000; }
+  .specBar { position: absolute; left: 50%; bottom: 120px; transform: translateX(-50%); background: rgba(8,12,22,.75); padding: 8px 12px; border-radius: 8px; text-align: center; max-width: calc(100vw - 32px); }
+  .specBar .sbRow { display: flex; gap: 8px; align-items: center; justify-content: center; flex-wrap: wrap; }
+  #specName { font-family: Teko; font-size: 26px; letter-spacing: 1px; min-width: 160px; }
+  #hud .specBar, #hud .specBar * { pointer-events: auto; }
   .killcam { position: absolute; left: 50%; top: 100px; transform: translateX(-50%); background: rgba(160,20,20,.75); padding: 4px 14px; border-radius: 6px; font-family: Teko; font-size: 24px; letter-spacing: 1px; }
   .podium { display: flex; align-items: flex-end; justify-content: center; gap: 8px; margin: 12px 0 6px; }
   .pod { width: 31%; text-align: center; }
@@ -390,7 +394,7 @@
   <div class="nav hidden" id="playNav">
     <button class="modeCard" data-mode="ctf"><span>CAPTURE THE FLAG<span class="tag">50 v 50</span><small>Steal the enemy flag and bring it home. First to 3 · 5 min.</small></span></button>
     <button class="modeCard" data-mode="warzone"><span>WARZONE<span class="tag">50 v 50</span><small>Charge the enemy lines. First team to 300 eliminations · 5 min.</small></span></button>
-    <button class="modeCard" data-mode="dday"><span>D-DAY<span class="tag">300 vs 300</span><small>Land by boat, fight to the flag at the far end and hold its ring for 30s. 300 vs 300, paratroopers, 3 lives · Assault, Sniper, Medic.</small></span></button>
+    <button class="modeCard" data-mode="dday"><span>D-DAY<span class="tag">300 vs 300</span><small>Land by boat, fight to the flag at the far end and hold its ring for 30s. 300 vs 300, paratroopers, tanks and planes, 3 lives.</small></span></button>
     <button class="modeCard" data-mode="duel"><span>1 V 1 COMMANDER<span class="tag">RECRUIT BOTS</span><small>Duel a player, or an AI commander if nobody's searching. Recruit soldiers, tanks and bombers.</small></span></button>
     <div class="mapPick" id="mapPick"></div>
     <div class="trainRow"><span>TRAINING (offline):</span><button data-train="ctf">CTF</button><button data-train="warzone">WARZONE</button><button data-train="duel">1V1</button><button data-train="dday">D-DAY</button></div>
@@ -444,6 +448,7 @@
   <div class="teamBoard" id="teamBoard"></div>
   <div class="nadeHud hidden" id="nadeHud"></div>
   <div class="killcam hidden" id="killcam"></div>
+  <div class="specBar hidden" id="specBar"><div class="sbRow"><button class="btn" id="specPrev">◀</button><div id="specName"></div><button class="btn" id="specNext">▶</button><button class="btn gold" id="specBack">DEPLOY</button></div><div class="note" id="specHelp"></div></div>
   <div id="earnHud"></div>
   <div class="center" id="center"></div>
   <div class="popups" id="popups"></div>
@@ -498,6 +503,7 @@
     <div class="dmapwrap"><canvas id="dMapC"></canvas><div class="note" id="dSpawnTxt"></div><div class="note">Tap a point on the map to choose where you spawn.</div></div>
   </div>
   <button class="btn gold" id="dGo" style="width:100%;font-size:20px;padding:12px">DEPLOY</button>
+  <button class="btn hidden" id="dSpec" style="width:100%;margin-top:6px">👁 SPECTATE THE BATTLE</button>
   <div class="note" id="dAuto" style="margin-top:6px;text-align:center"></div>
 </div></div>
 

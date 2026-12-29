@@ -188,6 +188,29 @@ const TEX = {
     g.strokeStyle = 'rgba(30,30,35,.35)'; g.lineWidth = 3;
     for (let i = 0; i < 12; i++) { g.beginPath(); let x = Math.random() * s, y = 0; g.moveTo(x, y); while (y < s) { x += (Math.random() - 0.5) * 30; y += 20 + Math.random() * 20; g.lineTo(x, y); } g.stroke(); }
   }),
+  asphalt: canvasTex(512, (g, s) => {
+    g.fillStyle = '#4a4c4f'; g.fillRect(0, 0, s, s);
+    noise(g, s, 6000, ['#3f4144', '#55575a', '#5f6164', '#38393b'], 1, 3);
+    g.strokeStyle = 'rgba(25,25,28,.45)'; g.lineWidth = 2;
+    for (let i = 0; i < 8; i++) { g.beginPath(); let x = Math.random() * s, y = Math.random() * s; g.moveTo(x, y); for (let k = 0; k < 5; k++) { x += (Math.random() - 0.5) * 60; y += (Math.random() - 0.5) * 60; g.lineTo(x, y); } g.stroke(); }
+  }),
+  road: canvasTex(256, (g, s) => {
+    g.fillStyle = '#333538'; g.fillRect(0, 0, s, s);
+    noise(g, s, 2500, ['#2c2e30', '#3c3e41', '#45474a'], 1, 3);
+    g.fillStyle = 'rgba(230,200,90,.7)'; for (let i = 0; i < 4; i++) g.fillRect(i * 64 + 8, s / 2 - 5, 40, 10);
+  }),
+  jungle: canvasTex(512, (g, s) => {
+    g.fillStyle = '#34501f'; g.fillRect(0, 0, s, s);
+    noise(g, s, 6000, ['#2b4419', '#3f5f26', '#4a6b2b', '#253a15', '#5a5530'], 1, 5);
+    for (let i = 0; i < 260; i++) { g.fillStyle = ['#5a4a2a', '#6b5a30', '#2f4a1c'][i % 3]; g.globalAlpha = 0.5; g.beginPath(); g.ellipse(Math.random() * s, Math.random() * s, 3 + Math.random() * 4, 1.5 + Math.random() * 2, Math.random() * 3, 0, 7); g.fill(); }
+    g.globalAlpha = 1;
+  }),
+  redsand: canvasTex(512, (g, s) => {
+    g.fillStyle = '#b8714a'; g.fillRect(0, 0, s, s);
+    noise(g, s, 5000, ['#a9653f', '#c47f56', '#9c5a37', '#cf8f66'], 1, 3);
+    g.strokeStyle = 'rgba(120,60,30,.18)'; g.lineWidth = 3;
+    for (let i = 0; i < 12; i++) { g.beginPath(); const y = Math.random() * s; g.moveTo(0, y); g.bezierCurveTo(s * 0.3, y - 18, s * 0.6, y + 18, s, y); g.stroke(); }
+  }),
   rock: canvasTex(256, (g, s) => {
     g.fillStyle = '#b5885a'; g.fillRect(0, 0, s, s);
     for (let i = 0; i < 9; i++) { g.fillStyle = i % 2 ? 'rgba(120,80,45,.25)' : 'rgba(230,190,140,.2)'; g.fillRect(0, i * s / 9 + Math.random() * 6, s, 6 + Math.random() * 10); }
@@ -590,6 +613,10 @@ const THEMES = {
   sand:  { sky: '#e6d3ab', fog: [80, 340], ground: TEX.sand, lane: TEX.track, hemi: ['#fff1d6', '#6b5233', 1.1], sun: ['#ffe9c4', 2.7], deco: 'rocks', roof: '#a08a68' },
   ocean: { sky: '#9fd3ef', fog: [90, 380], ground: TEX.sand, lane: TEX.track, hemi: ['#f2fbff', '#6b5233', 1.1], sun: ['#fff4dc', 2.6], deco: 'palms', roof: '#a08a68' },
   beach: { sky: '#b4c4cf', fog: [80, 330], ground: TEX.sand, lane: TEX.dirt, hemi: ['#e8eef4', '#5b4a33', 1.05], sun: ['#fff0d8', 2.3], deco: 'rocks', roof: '#6b5a48' },
+  city:  { sky: '#9aa3ab', fog: [60, 270], ground: TEX.asphalt, lane: TEX.road, hemi: ['#d8dde4', '#4a4a4c', 1.0], sun: ['#f0ece4', 1.9], deco: 'ruins', roof: '#55595e', mini: '#3d3f42' },
+  jungle: { sky: '#a9c2a0', fog: [40, 210], ground: TEX.jungle, lane: TEX.dirt, hemi: ['#e2f0d8', '#3a4a26', 1.0], sun: ['#fff2d0', 2.1], deco: 'jungle', roof: '#8a6a3a', mini: '#24391c', boulder: '#5f6a52' },
+  canyon: { sky: '#eda874', fog: [80, 330], ground: TEX.redsand, lane: TEX.track, hemi: ['#ffe0c4', '#6b3a22', 1.05], sun: ['#ffb27a', 2.3], deco: 'mesas', roof: '#8a5a3c', mini: '#6b3d26', redRock: true, boulder: '#a2583a' },
+  docks: { sky: '#6a6f8c', fog: [70, 300], ground: TEX.asphalt, lane: TEX.road, hemi: ['#aab4d4', '#3a3440', 0.85], sun: ['#ffb37a', 1.7], deco: 'cranes', roof: '#4a4e58', mini: '#3a3d44' },
   snow:  { sky: '#c4ced8', fog: [45, 230], ground: TEX.snow, lane: TEX.slush, hemi: ['#e6eef8', '#5a6070', 1.15], sun: ['#f4f6ff', 1.8], deco: 'snowpine', roof: '#eef2f6', snow: true },
 };
 // Small seeded random generator so map decoration looks the same for everyone.
@@ -600,8 +627,9 @@ function bump(x, y, z) { return Math.sin(x * 0.9 + z * 0.37) * 0.5 + Math.sin(y 
 const ROCK_MAT = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1, metalness: 0 });
 const ROCK_COLS = ['#5d6369', '#6b7177', '#565a5f', '#787d83', '#646a70'].map((c) => new THREE.Color(c));
 const SNOW_COL = new THREE.Color('#eef3f7');
+const RED_COLS = ['#9a4a2c', '#b05a34', '#8a4028', '#c26a3e', '#a5532f'].map((c) => new THREE.Color(c));
 // Colour each triangle: snow where it faces up and sits above snowY (in local coordinates), varied rock greys elsewhere.
-function paintRock(geo, snowY, seed, capY = Infinity) {
+function paintRock(geo, snowY, seed, capY = Infinity, cols = ROCK_COLS) {
   const g2 = geo.index ? geo.toNonIndexed() : geo;
   const pos = g2.attributes.position, col = new Float32Array(pos.count * 3);
   const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3(), e = new THREE.Vector3();
@@ -610,7 +638,7 @@ function paintRock(geo, snowY, seed, capY = Infinity) {
     n.subVectors(b, a).cross(e.subVectors(c, a)).normalize();
     const cy = (a.y + b.y + c.y) / 3, h = Math.abs(Math.sin((a.x + b.z + c.y) * 12.9898 + seed) * 43758.5453) % 1;
     const snowy = (n.y > 0.3 && cy > snowY) || cy > capY; // snow settles on slopes facing up, and covers the peak
-    const color = snowy ? SNOW_COL : ROCK_COLS[(h * ROCK_COLS.length) | 0];
+    const color = snowy ? SNOW_COL : cols[(h * cols.length) | 0];
     for (let j = 0; j < 3; j++) { col[(i + j) * 3] = color.r; col[(i + j) * 3 + 1] = color.g; col[(i + j) * 3 + 2] = color.b; }
   }
   g2.setAttribute('color', new THREE.BufferAttribute(col, 3));
@@ -618,6 +646,7 @@ function paintRock(geo, snowY, seed, capY = Infinity) {
   return g2;
 }
 
+const JT_MATS = { trunk: new THREE.MeshStandardMaterial({ color: '#5b4632', roughness: 1 }), leaf: new THREE.MeshStandardMaterial({ color: '#2f5a24', roughness: 0.95, flatShading: true }), leaf2: new THREE.MeshStandardMaterial({ color: '#3d6e2a', roughness: 0.95, flatShading: true }) };
 // Meshes for map pieces that aren't plain boxes (collision still uses the box).
 function specialBox(b, th) {
   const g = new THREE.Group();
@@ -680,7 +709,7 @@ function specialBox(b, th) {
         const taper = 1 - ny * 0.45, k = ny > 0.02 ? 1 : 0.25;
         pos.setXYZ(i, x * taper + bump(x + ox, y, z + oz) * 0.9 * k, y + (ny > 0.02 ? bump(x + ox + 7, y, z + oz) * 0.9 : 0), z * taper + bump(z + oz, y + 3, x + ox) * 0.9 * k);
       }
-      const rock = new THREE.Mesh(paintRock(geo, -b.h * 0.1, ox + oz, b.h * 0.32), ROCK_MAT); rock.position.y = b.h / 2; rock.castShadow = rock.receiveShadow = true; g.add(rock);
+      const rock = new THREE.Mesh(th.redRock ? paintRock(geo, Infinity, ox + oz, Infinity, RED_COLS) : paintRock(geo, -b.h * 0.1, ox + oz, b.h * 0.32), ROCK_MAT); rock.position.y = b.h / 2; rock.castShadow = rock.receiveShadow = true; g.add(rock);
       return g;
     }
     case 'trench': {
@@ -691,8 +720,18 @@ function specialBox(b, th) {
       for (let z = -b.d / 2 + 1; z < b.d / 2; z += 2.2) { const post = new THREE.Mesh(box(0.12, b.h, 0.12), MATS.fence); post.position.set(0, b.h / 2, z); g.add(post); }
       return g;
     }
+    case 'jtree': {
+      // Jungle tree: a thick trunk (the solid part) with buttress roots and a wide, layered canopy.
+      const trunk = new THREE.Mesh(cyl(b.w * 0.35, b.w * 0.5, b.h, 8), JT_MATS.trunk); trunk.position.y = b.h / 2; trunk.castShadow = true; g.add(trunk);
+      for (let k = 0; k < 4; k++) { const root = new THREE.Mesh(box(0.25, 1.2, 1.4), JT_MATS.trunk); const a = k * Math.PI / 2 + rnd(); root.position.set(Math.sin(a) * b.w * 0.55, 0.5, Math.cos(a) * b.w * 0.55); root.rotation.y = a; g.add(root); }
+      for (let k = 0; k < 3; k++) {
+        const c = new THREE.Mesh(new THREE.SphereGeometry(2.6 + rnd() * 1.4, 8, 6), k % 2 ? JT_MATS.leaf2 : JT_MATS.leaf);
+        c.scale.y = 0.55; c.position.set((rnd() - 0.5) * 2.5, b.h - 0.5 + k * 0.9, (rnd() - 0.5) * 2.5); c.castShadow = true; g.add(c);
+      }
+      return g;
+    }
     case 'boulder': {
-      const r = new THREE.Mesh(new THREE.DodecahedronGeometry(1, 0), new THREE.MeshStandardMaterial({ color: '#777b80', roughness: 1, flatShading: true }));
+      const r = new THREE.Mesh(new THREE.DodecahedronGeometry(1, 0), new THREE.MeshStandardMaterial({ color: th.boulder || '#777b80', roughness: 1, flatShading: true }));
       r.scale.set(b.w / 2, b.h / 2, b.d / 2); r.position.y = b.h / 2; r.rotation.y = rnd() * 6; r.castShadow = r.receiveShadow = true; g.add(r);
       if (th.snow) { const sn = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 6, 0, Math.PI * 2, 0, Math.PI / 3), new THREE.MeshStandardMaterial({ color: '#f3f6f9' })); sn.scale.set(b.w / 2.4, b.h / 3, b.d / 2.4); sn.position.y = b.h * 0.55; g.add(sn); }
       return g;
@@ -890,6 +929,64 @@ function buildWorld(mapId) {
       const trunk = new THREE.Mesh(cyl(0.25, 0.4, h, 7), trunkMat); trunk.position.y = h / 2; trunk.rotation.z = (Math.random() - 0.5) * 0.3; palm.add(trunk);
       for (let k = 0; k < 6; k++) { const leaf = new THREE.Mesh(box(0.9, 0.06, 3.6), leafMat); const ang = (k / 6) * Math.PI * 2; leaf.position.set(Math.sin(ang) * 1.6, h - 0.3, Math.cos(ang) * 1.6); leaf.rotation.set(-0.45, ang, 0); palm.add(leaf); }
       palm.position.set(x, 0, z); g.add(palm);
+    }
+  } else if (th.deco === 'ruins') {
+    // Ruined city blocks all around: broken buildings of different heights.
+    const ruinMats = ['#7c7a74', '#8f8b82', '#6a6862', '#9a8f80'].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.95 }));
+    for (let i = 0; i < 70; i++) {
+      const a = (i / 70) * Math.PI * 2, rx = map.hx + 18 + Math.random() * 45, rz = map.hz + 18 + Math.random() * 40;
+      const w = 8 + Math.random() * 10, d = 8 + Math.random() * 10, h = 6 + Math.random() * 22;
+      const b = new THREE.Mesh(box(w, h, d), ruinMats[i % 4]); b.position.set(Math.cos(a) * rx, h / 2, Math.sin(a) * rz); b.rotation.y = Math.random() * 0.3; b.castShadow = true; g.add(b);
+      if (i % 3 === 0) { const top = new THREE.Mesh(box(w * 0.5, h * 0.3, d * 0.6), ruinMats[(i + 1) % 4]); top.position.set(b.position.x + w * 0.2, h + h * 0.15, b.position.z); top.rotation.z = 0.25; g.add(top); } // broken top
+      for (let k = 0; k < Math.floor(h / 4); k++) { const win = M(box(w * 0.7, 0.9, d + 0.05), '#2a2c30'); win.position.set(b.position.x, 2.5 + k * 4, b.position.z); win.rotation.y = b.rotation.y; win.castShadow = false; g.add(win); }
+    }
+  } else if (th.deco === 'jungle') {
+    // Dense jungle all the way round, palms mixed in.
+    const trunkMat = JT_MATS.trunk, palmLeaf = new THREE.MeshStandardMaterial({ color: '#3f8a3a', roughness: 0.9, side: THREE.DoubleSide });
+    const canopyGeo = new THREE.SphereGeometry(4, 8, 6);
+    for (let i = 0; i < 170; i++) {
+      const a = (i / 170) * Math.PI * 2, rx = map.hx + 8 + Math.random() * 45, rz = map.hz + 8 + Math.random() * 40;
+      const x = Math.cos(a) * rx, z = Math.sin(a) * rz, h = 8 + Math.random() * 8;
+      if (i % 4 === 0) {
+        const palm = new THREE.Group();
+        const trunk = new THREE.Mesh(cyl(0.25, 0.4, h, 7), trunkMat); trunk.position.y = h / 2; trunk.rotation.z = (Math.random() - 0.5) * 0.3; palm.add(trunk);
+        for (let k = 0; k < 6; k++) { const leaf = new THREE.Mesh(box(0.9, 0.06, 3.6), palmLeaf); const ang = (k / 6) * Math.PI * 2; leaf.position.set(Math.sin(ang) * 1.6, h - 0.3, Math.cos(ang) * 1.6); leaf.rotation.set(-0.45, ang, 0); palm.add(leaf); }
+        palm.position.set(x, 0, z); g.add(palm);
+        continue;
+      }
+      const tr = new THREE.Mesh(cyl(0.5, 0.8, h, 7), trunkMat); tr.position.set(x, h / 2, z); g.add(tr);
+      const c = new THREE.Mesh(canopyGeo, i % 2 ? JT_MATS.leaf : JT_MATS.leaf2); c.position.set(x, h + 1, z); c.scale.set(1 + Math.random() * 0.6, 0.6, 1 + Math.random() * 0.6); g.add(c);
+    }
+  } else if (th.deco === 'mesas') {
+    // Towering red mesas around the canyon.
+    for (let i = 0; i < 40; i++) {
+      const a = (i / 40) * Math.PI * 2, rx = map.hx + 30 + Math.random() * 50, rz = map.hz + 30 + Math.random() * 40;
+      const hgt = 25 + Math.random() * 40, rad = 14 + Math.random() * 18, cx = Math.cos(a) * rx, cz = Math.sin(a) * rz;
+      const geo = new THREE.CylinderGeometry(rad * 0.75, rad, hgt, 9, 4), pos = geo.attributes.position;
+      for (let k = 0; k < pos.count; k++) { const x = pos.getX(k), y = pos.getY(k), z = pos.getZ(k); pos.setXYZ(k, x + bump(x + cx, y, z + cz) * rad * 0.07, y, z + bump(z + cz, y, x + cx) * rad * 0.07); }
+      const mesa = new THREE.Mesh(paintRock(geo, Infinity, cx + cz, Infinity, RED_COLS), ROCK_MAT); mesa.position.set(cx, hgt / 2 - 1, cz); mesa.rotation.y = Math.random() * 6; g.add(mesa);
+    }
+  } else if (th.deco === 'cranes') {
+    // Shipyard: container stacks and gantry cranes all around, lamp posts glowing in the dusk.
+    const yellow = new THREE.MeshStandardMaterial({ color: '#d9a62a', roughness: 0.6, metalness: 0.4 });
+    for (let i = 0; i < 80; i++) {
+      const a = (i / 80) * Math.PI * 2, rx = map.hx + 14 + Math.random() * 40, rz = map.hz + 14 + Math.random() * 35;
+      const n = 1 + ((Math.random() * 3) | 0), c = new THREE.Mesh(boxGeo(6, 2.6 * n, 2.6, 2.6), MATS.container[i % 3]);
+      c.position.set(Math.cos(a) * rx, 1.3 * n, Math.sin(a) * rz); c.rotation.y = Math.round(Math.random()) * Math.PI / 2; c.castShadow = true; g.add(c);
+    }
+    for (let i = 0; i < 8; i++) {
+      const x = (i % 4 - 1.5) * map.hx * 0.55, z = (i < 4 ? -1 : 1) * (map.hz + 26), crane = new THREE.Group();
+      for (const lx of [-5, 5]) for (const lz of [-4, 4]) { const leg = new THREE.Mesh(box(0.8, 24, 0.8), yellow); leg.position.set(lx, 12, lz); crane.add(leg); }
+      const beam = new THREE.Mesh(box(1.2, 1.6, 34), yellow); beam.position.set(0, 24.5, (i < 4 ? 8 : -8)); crane.add(beam);
+      for (const lx of [-5, 5]) { const top = new THREE.Mesh(box(0.8, 1, 10), yellow); top.position.set(lx, 23.5, 0); crane.add(top); }
+      const cab = M(box(3, 2.5, 3), '#3a3d44'); cab.position.set(0, 22, 0); crane.add(cab);
+      crane.position.set(x, 0, z); g.add(crane);
+    }
+    const bulb = new THREE.MeshBasicMaterial({ color: '#ffd89a' });
+    for (let i = 0; i < 24; i++) {
+      const x = (i % 12 - 5.5) * map.hx / 6, z = (i < 12 ? -1 : 1) * (map.hz + 5); // just outside the walls
+      const pole = M(cyl(0.12, 0.15, 7, 6), '#2a2c30'); pole.position.set(x, 3.5, z); g.add(pole);
+      const lamp = new THREE.Mesh(box(0.8, 0.3, 0.5), bulb); lamp.position.set(x, 7, z); g.add(lamp);
     }
   } else if (th.deco === 'rocks') {
     const rockMat = new THREE.MeshStandardMaterial({ color: '#b08458', roughness: 1, flatShading: true });
@@ -1201,7 +1298,7 @@ function enterGame(mode, team, mapId) {
     dday: team ? ['D-DAY: DEFEND', 'Keep them out of the flag ring and hold until time runs out'] : ['D-DAY', 'Reach the flag at the far end and hold its ring for ' + FL.MODES.dday.capTime + 's · 3 lives'],
   }[mode];
   $('ddLeft').classList.toggle('hidden', mode !== 'dday');
-  G.landedOnce = false; G.climbedOnce = false; G.lives = undefined; G.out = false; G.dd = null;
+  G.landedOnce = false; G.climbedOnce = false; G.lives = undefined; G.out = false; G.dd = null; G.spectating = false; G.spec = null;
   if (G.cut) { for (const p of G.cut.planes) scene.remove(p); G.cut = null; }
   centerMsg(intro[0], intro[1] + ' · ' + map.name, 4);
   Snd.horn(true);
@@ -1263,7 +1360,7 @@ function onGame(type, d) {
       Wp.reloadEnd = 0;
       $('deadScr').classList.add('hidden');
       $('deploy').classList.add('hidden'); G.deploying = false;
-      if (G.mode === 'dday' && G.team === 0) startLanding();
+      if (G.mode === 'dday' && G.team === 0 && !G.deployVeh) startLanding(); // tanks skip the boat ride
       else if (G.map.cliffs && !G.climbedOnce) startClimb();
       break;
     case 'roster': onRoster(d); break;
@@ -2267,6 +2364,7 @@ addEventListener('pointermove', (e) => {
 addEventListener('wheel', (e) => { if (G.active && !G.over && !$('home').contains(e.target)) e.preventDefault(); }, { passive: false });
 addEventListener('mousedown', (e) => {
   if (!input.locked) return;
+  if (G.spectating && !G.alive) { if (e.button === 0) specCycle(1); else if (e.button === 2) specCycle(-1); return; }
   if (e.button === 0) { input.fire = true; Wp.fired = false; }
   // Right click: on foot it toggles the scope (no need to hold it while you aim), unless set to hold in Settings.
   // In a vehicle it's always "hold to fire the second weapon".
@@ -2530,12 +2628,14 @@ function fire() {
   if (Wp.mag[wid] <= 0) setTimeout(startReload, 150);
 }
 
-// Flak shells burst near aircraft: test enemy planes with a bigger hitbox, and burst at max range otherwise.
+// Flak shells burst near aircraft (bigger hitbox) and also hit tanks they strike directly; otherwise they burst at max range.
 function traceFlak(o, d, max, prox) {
   let t = Math.min(max, FL.raycastWorld(G.map, o, d, max)), hit = null;
   for (const vv of G.vviews.values()) {
-    if (!vv.alive || vv.team === G.team || !isPlane(vv.type)) continue;
-    const h = FL.rayVehicle(o, d, vv, t, prox);
+    if (!vv.alive || vv.team === G.team) continue;
+    const kind = FL.VEHICLES[vv.type].kind;
+    if (kind !== 'plane' && kind !== 'tank') continue;
+    const h = FL.rayVehicle(o, d, vv, t, kind === 'plane' ? prox : 0);
     if (h !== null && h < t) { t = h; hit = { vid: vv.id }; }
   }
   return { t, hit };
@@ -2776,7 +2876,16 @@ function updateHUD() {
     const k = G.killer;
     $('deadBy').innerHTML = k && k.id ? `by <span class="t${teamOf(k.id)}">${esc(nameOf(k.id))}</span> · ${esc(WEAPONS[k.w] ? WEAPONS[k.w].name : '')}${k.h ? ' · HEADSHOT' : ''}` : '';
   }
-  $('clickplay').classList.toggle('hidden', isTouch || input.locked || G.over || !G.active || G.paused || G.deploying);
+  const spec = G.spectating && !G.alive && G.active && !G.over;
+  $('specBar').classList.toggle('hidden', !spec);
+  if (spec) {
+    const sv = G.spec, n = specList();
+    $('specName').innerHTML = sv ? `<span class="t${sv.team}">${esc(nameOf(sv.id))}</span> · ${sv.team ? 'DEFENDER' : 'ATTACKER'}` : 'Nobody left to watch';
+    $('specHelp').textContent = `SPECTATING · ${n.length} soldiers alive · ${isTouch ? 'tap ◀ ▶' : '◀ ▶ / A D / click'} to switch` + (G.out ? ' · out of lives' : ` · ${isTouch ? 'DEPLOY' : 'Space'} to go back`);
+    $('specBack').classList.toggle('hidden', !!G.out);
+    $('deadScr').classList.add('hidden');
+  }
+  $('clickplay').classList.toggle('hidden', isTouch || input.locked || G.over || !G.active || G.paused || G.deploying || spec);
   if (G.deploying) updateDeploy();
   // Vehicles
   const pv = P.veh;
@@ -2791,7 +2900,7 @@ function updateHUD() {
     $('vehWpn').innerHTML = isFlak(pv.type) ? `[${isTouch ? 'FIRE' : 'LMB'}] FLAK (hold)` : !isPlane(pv.type)
       ? `[${isTouch ? 'FIRE' : 'LMB'}] ${wn(V.main)} ${ready('nextMain')} · [${isTouch ? 'ALT' : 'RMB'}] ${wn(V.alt)}`
       : `[${isTouch ? 'FIRE' : 'LMB'}] ${wn(V.main)} · [${isTouch ? 'ALT' : 'RMB/SPACE'}] ${wn(V.alt)} ${ready('nextAlt')}`;
-    $('vehInfo').innerHTML = isFlak(pv.type) || V.main === 'flak' ? 'Aim at enemy planes: shells hit instantly and burst near them' + (isFlak(pv.type) ? '' : ` · SPEED ${Math.round(Math.abs(pv.speed) * 3.6)} km/h`) : isPlane(pv.type) ? `THROTTLE <b>${Math.round((pv.throttle ?? 0.5) * 100)}%</b> (${isTouch ? '▲/▼' : 'W/S'}) · SPEED ${Math.round(pv.speed * 3.6)} km/h · ALT ${Math.round(pv.y)} m${pv.y < 0.6 ? ' · TAKING OFF…' : ''}` : `SPEED ${Math.round(Math.abs(pv.speed) * 3.6)} km/h`;
+    $('vehInfo').innerHTML = isFlak(pv.type) || V.main === 'flak' ? 'Aim at enemy planes (shells hit instantly and burst near them) or hit tanks directly' + (isFlak(pv.type) ? '' : ` · SPEED ${Math.round(Math.abs(pv.speed) * 3.6)} km/h`) : isPlane(pv.type) ? `THROTTLE <b>${Math.round((pv.throttle ?? 0.5) * 100)}%</b> (${isTouch ? '▲/▼' : 'W/S'}) · SPEED ${Math.round(pv.speed * 3.6)} km/h · ALT ${Math.round(pv.y)} m${pv.y < 0.6 ? ' · TAKING OFF…' : ''}` : `SPEED ${Math.round(Math.abs(pv.speed) * 3.6)} km/h`;
     $('hpNum').textContent = Math.round(hpv / V.hp * 100);
     $('hpFill').style.width = (hpv / V.hp) * 100 + '%';
   }
@@ -2954,6 +3063,7 @@ function showDeploy(d) {
   $('deploy').classList.remove('hidden');
   $('dMap').textContent = `${FL.MODES[G.mode].name} · ${G.map.name}` + (G.lives !== undefined ? ` · ♥ ${G.lives} ${G.lives === 1 ? 'LIFE' : 'LIVES'} LEFT` : '');
   $('dLoadout').textContent = `${WEAPONS[profile.role === 'sniper' ? profile.sniperGun : profile.primary].name} + ${WEAPONS[profile.secondary || 'pistol'].name}`;
+  $('dSpec').classList.toggle('hidden', G.mode !== 'dday');
   renderDeploy();
   drawSpawnMap();
 }
@@ -2982,14 +3092,15 @@ function renderDeploy() {
   }));
   $('dRoleDesc').textContent = FL.ROLES[profile.role].desc;
   const canUse = (id) => FL.anyRole(FL.VEHICLES[id].kind) || FL.roleFor(FL.VEHICLES[id].kind) === profile.role;
-  if (allowed) profile.lastVeh = 'foot';
-  const opts = allowed ? ['foot'] : ['foot', ...FL.VEH_IDS.filter((id) => ownsVeh(id) && canUse(id) && (!isShip(id) || G.map.water))];
+  const kinds = FL.MODES[G.mode].vehKinds; // D-Day: tanks and planes only
+  const opts = allowed && !kinds ? ['foot'] : ['foot', ...FL.VEH_IDS.filter((id) => ownsVeh(id) && canUse(id) && (!isShip(id) || G.map.water) && (!kinds || kinds.includes(FL.VEHICLES[id].kind)))];
+  if (!opts.includes(profile.lastVeh)) profile.lastVeh = 'foot';
   $('dVeh').innerHTML = opts.map((id) => {
     if (id === 'foot') return `<button class="dcard ${profile.lastVeh === 'foot' ? 'sel' : ''}" data-v="foot"><div class="di">✪</div><div class="dn">ON FOOT</div><div class="ds">${WEAPONS[profile.primary].cls}</div></button>`;
     const V = FL.VEHICLES[id];
     return `<button class="dcard ${profile.lastVeh === id ? 'sel' : ''}" data-v="${id}"><div class="di">${V.kind === 'plane' ? '✈' : '▣'}</div><div class="dn">${V.name.toUpperCase()}</div><div class="ds">${V.hp} HP · ${WEAPONS[V.main].name}</div><div class="dcd"></div></button>`;
   }).join('');
-  if (allowed) $('dVeh').insertAdjacentHTML('beforeend', '<div class="note" style="grid-column:1/-1">D-Day: you land on the beach by boat. No vehicles.</div>');
+  if (G.mode === 'dday') $('dVeh').insertAdjacentHTML('beforeend', `<div class="note" style="grid-column:1/-1">D-Day: ${G.team ? 'tanks start in the village and planes fly in from behind it' : 'on foot you land by boat; tanks roll off a landing craft onto the beach and planes fly in from the sea'}.${opts.length === 1 ? ' Pick <b>Driver</b> for tanks or <b>Pilot</b> for planes.' : ''}</div>`);
   else if (opts.length === 1) $('dVeh').insertAdjacentHTML('beforeend', '<div class="note" style="grid-column:1/-1">Pick the <b>Driver</b> role for tanks or the <b>Pilot</b> role for planes.</div>');
   $('dVeh').querySelectorAll('[data-v]').forEach((b) => (b.onclick = () => { Snd.ui(); profile.lastVeh = b.dataset.v; saveProfile(); renderDeploy(); drawSpawnMap(); }));
   updateDeploy();
@@ -3004,6 +3115,7 @@ function updateDeploy() {
   const veh = profile.lastVeh !== 'foot' && wait <= 0;
   $('dGo').textContent = veh ? 'DEPLOY IN ' + FL.VEHICLES[profile.lastVeh].name.toUpperCase() : profile.lastVeh !== 'foot' ? `DEPLOY ON FOOT (vehicle in ${Math.ceil(wait)}s)` : 'DEPLOY ON FOOT';
   if ((G.spawnMapT = (G.spawnMapT || 0) + 1) % 30 === 0) drawSpawnMap(); // friends move
+  if (G.spectating) return; // no auto-deploy while you're watching
   const auto = 20 - (now() - G.deployShownAt);
   $('dAuto').textContent = `Auto-deploy in ${Math.max(0, Math.ceil(auto))}s`;
   if (auto <= 0) doDeploy();
@@ -3012,7 +3124,7 @@ function doDeploy() {
   if (!G.deploying) return;
   const wait = G.vehReadyAt - now();
   const veh = profile.lastVeh !== 'foot' && wait <= 0 ? profile.lastVeh : null;
-  G.deploying = false;
+  G.deploying = false; G.spectating = false; G.deployVeh = veh;
   $('deploy').classList.add('hidden');
   G.kit = profile.role;
   // The Sniper role swaps your primary for your sniper rifle.
@@ -3027,6 +3139,28 @@ function doDeploy() {
   requestLock();
 }
 $('dGo').onclick = doDeploy;
+// ----- D-Day spectating: while you're down, watch any soldier on either side -----
+function specList() { return [...G.views.values()].filter((v) => v.alive && v.id !== G.myId).sort((a, b) => a.team - b.team || a.id - b.id); }
+function specCycle(dir) {
+  const L = specList();
+  if (!L.length) { G.spec = null; return; }
+  const i = G.spec ? L.indexOf(G.spec) : -1;
+  G.spec = L[((i < 0 ? (dir > 0 ? -1 : 0) : i) + dir + L.length) % L.length];
+}
+function startSpectate() {
+  G.spectating = true;
+  $('deploy').classList.add('hidden'); $('deadScr').classList.add('hidden');
+  if (!G.spec || !G.spec.alive) specCycle(1);
+}
+function stopSpectate() {
+  if (G.out) return; // out of lives: nothing to go back to
+  G.spectating = false;
+  if (G.deploying) { G.deployShownAt = now(); $('deploy').classList.remove('hidden'); drawSpawnMap(); }
+}
+$('dSpec').onclick = startSpectate;
+$('specPrev').onclick = () => specCycle(-1);
+$('specNext').onclick = () => specCycle(1);
+$('specBack').onclick = stopSpectate;
 
 // ----- Spawn map: click where to deploy -----
 function spawnOptions() {
@@ -3070,7 +3204,7 @@ function drawSpawnMap() {
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   const VX = map.hx + 60, VZ = map.hz + 5, X = (x) => ((x + VX) / (2 * VX)) * w, Z = (z) => ((z + VZ) / (2 * VZ)) * h;
   g.fillStyle = '#16220f'; g.fillRect(0, 0, w, h);
-  g.fillStyle = map.theme === 'sand' ? '#5c4d33' : map.theme === 'snow' ? '#5d6670' : '#2d4220';
+  g.fillStyle = THEMES[map.theme].mini || (map.theme === 'sand' ? '#5c4d33' : map.theme === 'snow' ? '#5d6670' : '#2d4220');
   g.fillRect(X(-map.hx), Z(-map.hz), X(map.hx) - X(-map.hx), Z(map.hz) - Z(-map.hz));
   // Enemy half tinted.
   g.fillStyle = 'rgba(255,75,62,.08)'; const ex = G.team ? -map.hx : 0; g.fillRect(X(ex), Z(-map.hz), X(ex + map.hx) - X(ex), Z(map.hz) - Z(-map.hz));
@@ -3098,7 +3232,15 @@ $('dMapC').addEventListener('pointerdown', (e) => {
   for (const o of G.spawnOpts) { const d = Math.hypot(o.px - x, o.py - y); if (o.on && d < bd) { bd = d; best = o; } }
   if (best) { G.spawnSel = best.key; Snd.ui(); drawSpawnMap(); }
 });
-addEventListener('keydown', (e) => { if (G.deploying && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); doDeploy(); } });
+addEventListener('keydown', (e) => {
+  if (G.spectating && !G.alive && G.active) {
+    if (e.code === 'ArrowRight' || keyIs(e.code, 'right')) { e.preventDefault(); specCycle(1); }
+    else if (e.code === 'ArrowLeft' || keyIs(e.code, 'left')) { e.preventDefault(); specCycle(-1); }
+    else if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); stopSpectate(); }
+    return;
+  }
+  if (G.deploying && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); doDeploy(); }
+});
 
 // ======================= Economy & quests =======================
 const dayKey = (d = new Date()) => d.toLocaleDateString('en-CA'); // YYYY-MM-DD in local time
@@ -3445,7 +3587,7 @@ function renderMapPick() {
   const btn = (id, label) => `<button data-map="${id}" class="${profile.mapPref === id ? 'sel' : ''}">${label}</button>`;
   // Land maps first; the ocean map (ships) is a separate, deliberate choice.
   el.innerHTML = 'MAP:' + btn('any', 'ANY LAND MAP') + FL.LAND_MAP_IDS.map((id) => btn(id, FL.MAPS[id].name.toUpperCase())).join('')
-    + '<span class="oceanSep">OR</span>' + FL.MAP_IDS.filter((id) => FL.MAPS[id].water).map((id) => btn(id, '⛴ ' + FL.MAPS[id].name.toUpperCase() + ' (SHIPS)')).join('');
+    + '<span class="oceanSep">OR</span>' + FL.MAP_IDS.filter((id) => FL.MAPS[id].water && !FL.MAPS[id].modeOnly).map((id) => btn(id, '⛴ ' + FL.MAPS[id].name.toUpperCase() + ' (SHIPS)')).join('');
   el.querySelectorAll('[data-map]').forEach((b) => (b.onclick = () => { Snd.ui(); profile.mapPref = b.dataset.map; saveProfile(); renderMapPick(); }));
 }
 renderMapPick();
@@ -3668,9 +3810,9 @@ function makeChute() {
   return g;
 }
 function onOutOfLives() {
-  G.out = true; G.spec = null;
-  $('deploy').classList.add('hidden'); G.deploying = false;
-  centerMsg('OUT OF LIVES', 'Watching your team fight on', 4);
+  G.out = true; G.deploying = false;
+  startSpectate();
+  centerMsg('OUT OF LIVES', 'Spectating: ◀ ▶ to switch soldiers', 4);
 }
 function startParaCut() {
   const planes = [];
@@ -3882,27 +4024,28 @@ function frame() {
     safely('player', () => updatePlayer(dt));
     safely('views', () => updateViews(dt, t));
     safely('fx', () => updateFx(dt));
-    if (G.deploying) {
+    if (G.deploying && !G.spectating) {
       const B = G.map.base[G.team], sx = G.team ? 1 : -1, a = t * 0.05;
       camera.position.set(B.x + sx * 25, 45, B.z + Math.sin(a) * 30);
       camera.lookAt(0, 0, 0);
       camera.fov = settings.fov; camera.updateProjectionMatrix();
     } else if (!G.alive) {
-      // Killcam: follow the player who got you (in their vehicle if they're in one).
-      if (G.out && (!G.spec || !G.spec.alive)) G.spec = [...G.views.values()].find((v) => v.team === G.team && v.alive && v.id !== G.myId) || null;
-      if (G.out && G.spec) G.killer = { id: G.spec.id }, G.killcamUntil = t + 1;
-      const k = G.killer && G.killer.id && G.killer.id !== G.myId ? G.views.get(G.killer.id) : null;
+      // Spectating (D-Day): follow whoever you picked. Otherwise killcam: follow the player who got you (in their vehicle if they're in one).
+      if (G.spectating && (!G.spec || !G.spec.alive)) specCycle(1);
+      const k = G.spectating ? G.spec : G.killer && G.killer.id && G.killer.id !== G.myId ? G.views.get(G.killer.id) : null;
       const kv = k && k.veh && G.vviews.get(k.veh);
       const target = kv || (k && k.alive ? k : null);
-      if (target && t < G.killcamUntil) {
+      if (target && (G.spectating || t < G.killcamUntil)) {
         const back = kv ? 12 : 3.2, up = kv ? 5 : 1.4, yaw = kv ? kv.yaw : k.yaw;
         const want = new THREE.Vector3(target.x + Math.sin(yaw) * back, target.y + (kv ? 1 : 1.6) + up, target.z + Math.cos(yaw) * back);
-        camera.position.lerp(want, Math.min(1, dt * 6));
+        if (G.camOn !== k.id) { G.camOn = k.id; camera.position.copy(want); } // new target: cut straight to them
+        else camera.position.lerp(want, Math.min(1, dt * 6));
         camera.lookAt(target.x - Math.sin(yaw) * 8, target.y + 1.2, target.z - Math.cos(yaw) * 8);
-        $('killcam').classList.remove('hidden');
-        $('killcam').innerHTML = `${G.out ? 'OUT OF LIVES · WATCHING' : 'KILLCAM'} · <span class="t${teamOf(G.killer.id)}">${esc(nameOf(G.killer.id))}</span>`;
+        $('killcam').classList.toggle('hidden', !!G.spectating);
+        if (!G.spectating) $('killcam').innerHTML = `KILLCAM · <span class="t${teamOf(G.killer.id)}">${esc(nameOf(G.killer.id))}</span>`;
       } else {
         // Otherwise orbit above where you fell.
+        G.camOn = null;
         $('killcam').classList.add('hidden');
         const a = (t - G.deadAt) * 0.4;
         camera.position.set(P.x + Math.sin(a) * 6, P.y + 4.5, P.z + Math.cos(a) * 6);
