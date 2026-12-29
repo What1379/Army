@@ -1158,7 +1158,7 @@ function syncProfile() {
 const G = {
   active: false, mode: 'ctf', team: 0, myId: 0, roster: new Map(), snaps: [], offset: null, views: new Map(),
   stats: new Map(), score: [0, 0], timeLeft: 0, flags: null, over: false, paused: false, alive: false, deadAt: 0, killer: null,
-  lastFired: new Map(), feed: [], scoreboard: false, endData: null, earn: {}, streak: 0, crates: [], map: null, vviews: new Map(), cp: [0, 0], ord: ['attack', 'attack'], rc: [0, 0],
+  lastFired: new Map(), feed: [], scoreboard: false, endData: null, earn: {}, streak: 0, crates: [], hitOn: new Map(), hitVeh: new Map(), map: null, vviews: new Map(), cp: [0, 0], ord: ['attack', 'attack'], rc: [0, 0],
 };
 const P = { x: 0, y: 0, z: 0, vx: 0, vz: 0, vy: 0, yaw: 0, pitch: 0, onGround: true, ads: 0, bob: 0, sendT: 0, crouch: false, cro: 0, slideT: 0, wasSprint: false, sprintK: 0, veh: null, chute: false };
 const SLIDE = 0.7;
@@ -1175,7 +1175,7 @@ function enterGame(mode, team, mapId) {
   clearGameObjects();
   Object.assign(G, { active: true, mode, team, map, myId: 0, roster: new Map(), snaps: [], offset: null, stats: new Map(), score: [0, 0], flags: null, over: false, paused: false, alive: false, killer: null, feed: [], endData: null, cp: [0, 0], rc: [0, 0] });
   P.veh = null; P.chute = false;
-  G.earn = {}; G.streak = 0; G.bestStreak = 0; G.crates = [];
+  G.earn = {}; G.streak = 0; G.bestStreak = 0; G.crates = []; G.hitOn = new Map(); G.hitVeh = new Map(); G.firstBlood = false; G.multi = 0; G.lastKillAt = -9;
   Wp.slots = [profile.primary, profile.secondary || 'pistol']; Wp.cur = 0; Wp.reloadEnd = 0; Wp.nextFire = 0; Wp.recoil = 0; Wp.bloom = 0; Wp.burstLeft = 0; Wp.spinT = 0;
   for (const w of Wp.slots) Wp.mag[w] = WEAPONS[w].mag;
   for (const r of world.rings || []) r.visible = mode === 'ctf';
@@ -1364,11 +1364,12 @@ function handleEvent(ev) {
       if (ev.fall) { explosion(ev.p, 3); if (G.vviews.get(ev.v) && G.vviews.get(ev.v).team !== G.team && ev.a === me) popup('PLANE SHOT DOWN!'); }
       else explosion(ev.p, ev.impact ? 11 : 9);
       if (ev.v === (P.veh && P.veh.id)) P.veh = null;
+      if (ev.a !== me && now() - (G.hitVeh.get(ev.v) || -99) < 15) { const vv = G.vviews.get(ev.v); if (vv && vv.team !== G.team) earn('assist', Math.round(FL.vehReward(vv.type).coins / 3), 'VEHICLE ASSIST'); }
       if (ev.a === me) {
         const vv = G.vviews.get(ev.v);
         if (vv && vv.team !== G.team) {
-          const kind = FL.VEHICLES[vv.type].kind;
-          earn('veh', 40, kind === 'tank' ? 'TANK DESTROYED · +250 POINTS' : 'VEHICLE DESTROYED'); questEvent('vehkill');
+          const kind = FL.VEHICLES[vv.type].kind, rw = FL.vehReward(vv.type);
+          earn('veh', rw.coins, `${FL.VEHICLES[vv.type].name.toUpperCase()} DESTROYED · +${rw.pts} POINTS`); questEvent('vehkill');
           if (kind === 'plane') { questEvent('planedown'); if (P.veh && FL.VEHICLES[P.veh.type].main === 'flak') questEvent('flakdown'); }
           if (kind === 'tank') questEvent('tankkill');
         }
@@ -1387,7 +1388,8 @@ function handleEvent(ev) {
         Snd.tone(660, 990, 0.2, 0.15, 'triangle');
       }
       break;
-    case 'vd': if (ev.a === me) hitmark(false); break;
+    case 'vd': if (ev.a === me) { hitmark(false); G.hitVeh.set(ev.v, now()); } break;
+    case 'heal': if (ev.id === me) earn('heal', 15, 'TEAMMATES HEALED'); break;
     case 'rc': {
       const R = FL.RECRUITS[ev.r];
       if (ev.t === G.team) { popup('RECRUITED: ' + R.name.toUpperCase()); questEvent('recruit'); }
@@ -1397,6 +1399,7 @@ function handleEvent(ev) {
     }
     case 'or': if (ev.t === G.team) { popup('ORDERS: ' + ev.o.toUpperCase()); renderRecruitBar(); } break;
     case 'd':
+      if (ev.a === me) G.hitOn.set(ev.v, now());
       if (ev.v === me) {
         const a = G.views.get(ev.a);
         if (a) showDamageDir(a.x, a.z);
@@ -1413,6 +1416,14 @@ function handleEvent(ev) {
         const vv = G.views.get(ev.v), dist = vv ? Math.hypot(vv.x - P.x, vv.z - P.z) : 0;
         const W = WEAPONS[ev.w] || {};
         earn('kills', 10);
+        const t = now();
+        if (!G.firstBlood) { G.firstBlood = true; earn('bonus', 25, 'FIRST BLOOD'); }
+        G.multi = t - (G.lastKillAt || -9) < 4 ? (G.multi || 1) + 1 : 1; G.lastKillAt = t;
+        if (G.multi === 2) earn('bonus', 15, 'DOUBLE KILL'); else if (G.multi === 3) earn('bonus', 30, 'TRIPLE KILL'); else if (G.multi >= 4) earn('bonus', 50, 'MULTI KILL');
+        if (G.killer && G.killer.id === ev.v) { earn('bonus', 20, 'REVENGE'); G.killer = null; }
+        if (dist >= 60 && !(W.hidden && !W.thrown)) earn('bonus', 10, 'LONG SHOT');
+        const vr = G.roster.get(ev.v);
+        if (vr && !vr.bot) earn('bonus', 15, 'PLAYER ELIMINATED'); // real players are worth more than bots
         const tags = { cls: (W.hidden && !W.thrown) ? 'Vehicle' : W.thrown ? 'Grenade' : W.cls, role: G.kit, mode: G.mode, map: G.map && G.map.id };
         if (ev.h) { earn('heads', 5); questEvent('head', 1, tags); }
         G.streak++; G.bestStreak = Math.max(G.bestStreak, G.streak);
@@ -1429,6 +1440,7 @@ function handleEvent(ev) {
         const r = G.roster.get(ev.v);
         if (r && r.c && G.mode === 'duel') { earn('cmdr', 60, 'COMMANDER DOWN'); questEvent('cmdr'); }
       }
+      else if (ev.v !== me && now() - (G.hitOn.get(ev.v) || -99) < 10 && G.views.get(ev.v) && G.views.get(ev.v).team !== G.team) earn('assist', 5, 'ASSIST');
       if (ev.v === me) { G.killer = { id: ev.a, w: ev.w, h: ev.h }; G.streak = 0; questEvent('death'); }
       const v = G.views.get(ev.v);
       if (v) v.deadAt = now();
@@ -1441,7 +1453,7 @@ function handleEvent(ev) {
 function flagEvent(ev) {
   const mine = ev.t === G.team; // whose flag
   const who = ev.id === G.myId ? 'YOU' : nameOf(ev.id).toUpperCase();
-  if (ev.id === G.myId && ev.a === 'take') questEvent('take');
+  if (ev.id === G.myId && ev.a === 'take') { questEvent('take'); earn('flag', 10, 'FLAG TAKEN'); }
   if (ev.id === G.myId && ev.a === 'ret') questEvent('ret');
   if (ev.a === 'take') {
     if (ev.id === G.myId) centerMsg('YOU HAVE THE FLAG!', 'Bring it back to your base', 3);
@@ -3263,6 +3275,7 @@ function bankMatch(final, won, draw) {
   add('Eliminations', G.earn.kills); add('Headshot bonus', G.earn.heads); add('Killstreaks', G.earn.streak);
   add('Vehicles destroyed', G.earn.veh); add('Flag captures', G.earn.caps); add('Flag returns', G.earn.ret);
   add('Commander kills', G.earn.cmdr); add('Supply crates', G.earn.crates);
+  add('Assists', G.earn.assist); add('Combat bonuses', G.earn.bonus); add('Healing teammates', G.earn.heal); add('Flag steals', G.earn.flag);
   if (final) {
     add(won ? 'Victory' : draw ? 'Draw' : 'Completion', won ? 150 : draw ? 90 : 60);
     if (won && profile.firstWin !== dayKey()) { profile.firstWin = dayKey(); add('First win of the day', 250); }

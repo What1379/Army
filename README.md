@@ -4,7 +4,7 @@ A browser-based first-person army shooter. Team up with friends in a party, queu
 
 ## Modes
 - **Capture the Flag:** grab the enemy flag by running over it and bring it to your own flag. Your flag has to be at home to score. Touch your dropped flag to return it; otherwise it returns on its own after 20 seconds. First to 3 captures, or the most captures after 5 minutes.
-- **Warzone:** an all-out charge. Every elimination scores a point. First team to 300, or the most after 5 minutes. Destroying an enemy tank is worth 250 points on the scoreboard (other vehicles 200).
+- **Warzone:** an all-out charge. Every elimination scores a point. First team to 300, or the most after 5 minutes. Destroying an enemy tank is worth at least 250 points on the scoreboard (planes and ships at least 200); bigger vehicles are worth more: +25 points for every extra 200 HP of armor, up to 775 for an Aircraft Carrier.
 - **D-Day:** storm a defended beach. **150 defenders** hold bunkers, trenches, nests and a village. The beach sand hides **40 landmines** (a small disc poking out of the sand): step on one and it blows, killing you and hurting anyone right next to you. The lanes up the beach are mostly clear. When they're all down, the battle freezes and everyone watches transport planes drop **150 paratroopers**, so there are 300 defenders to beat. The attackers have **300 soldiers**, landing by boat in waves (about 50 on the beach at once). Each bot has one life and **you have 3**; when you're out you watch your team. **To win, the attackers reach the flag at the far end of the village and stand in the ring around it for 30 seconds** (a defender in the ring pauses the capture; an empty ring slowly drains back), or eliminate all 300 defenders. The attack fails if all 300 attackers fall or the 15-minute clock runs out. Every life starts with a **landing-craft cinematic** (click or tap to skip). Only Assault, Sniper and Medic, no vehicles. Pick **Attack** or **Defend** on the deploy screen, next to your role; defenders hold the bunkers with unlimited lives. The landing cinematic has machine guns raking the boats from the bunkers.
 - **Choosing a side:** pick your side on the deploy screen, right above the roles (Blue / Red, or Attack / Defend in D-Day). Everyone picks for themselves, so party members can fight on opposite sides. Not in 1v1.
 - **1v1 Commander:** duel another player, or an AI commander if nobody else is searching (within about 6 seconds). Command points build up over time and from kills (40 each, 150 for the enemy commander, 120 for a vehicle). Spend them to recruit:
@@ -180,7 +180,16 @@ Coins, XP, owned guns, quests and career stats are saved in the browser.
   | Elimination | 10 |
   | Headshot | +5 |
   | Killstreak of 5 / 10 / 15 | +25 / 75 / 150 |
-  | Vehicle destroyed | 40 |
+  | Vehicle destroyed | 45–240, bigger is worth more (biplane 45, Battle Tank 85, Behemoth 165, Battleship 200, Carrier 240) |
+  | Vehicle assist (you damaged it, someone else finished it) | a third of the vehicle's reward |
+  | Assist (you hit an enemy who died within 10 s) | 5 |
+  | Real player eliminated (not a bot) | +15 |
+  | First blood (your first kill of the match) | +25 |
+  | Double / triple / multi kill (within 4 s) | +15 / 30 / 50 |
+  | Revenge (kill whoever last killed you) | +20 |
+  | Long shot (60 m or more) | +10 |
+  | Medic: every 100 HP healed on teammates | 15 (and 25 points) |
+  | Flag taken | 10 |
   | Flag capture | 60 |
   | Flag return | 15 |
   | Enemy commander (1v1) | 60 |

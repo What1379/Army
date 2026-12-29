@@ -142,6 +142,12 @@
     bomber: { kind: 'plane', name: 'Thunderbolt Bomber', price: 7000, hp: 1100, minSpeed: 20, maxSpeed: 40, radius: 4.2, respawn: 40, main: 'pmg', alt: 'salvo', ceiling: 100, desc: 'Slow and tough. Drops a salvo of three bombs.' },
   };
   const kindOf = (v) => VEHICLES[v.type].kind;
+  // Bigger vehicles are worth more. A Battle Tank is 250 points; every extra 200 HP of armor adds 25.
+  // Coins scale the same way (a biplane ~45, a carrier ~240).
+  function vehReward(type) {
+    const V = VEHICLES[type], base = V.kind === 'tank' ? 250 : 200, from = V.kind === 'tank' ? 1400 : 600;
+    return { pts: base + Math.max(0, Math.round((V.hp - from) / 200)) * 25, coins: Math.round((30 + V.hp / 25) / 5) * 5 };
+  }
   const PERSONAL_COOLDOWN = 45;
   const VEH_IDS = Object.keys(VEHICLES);
 
@@ -958,7 +964,7 @@
       const d = v.driver && this.byId(v.driver);
       v.driver = 0;
       if (d) { d.veh = 0; d.x = v.x; d.y = v.y; d.z = v.z; this.kill(d, src && src.team !== d.team ? src : d, wid, false); }
-      if (src && src.team !== v.team) { src.score += kindOf(v) === 'tank' ? 250 : 200; if (this.mode === 'duel') this.cp[src.team] += 120; }
+      if (src && src.team !== v.team) { src.score += vehReward(v.type).pts; if (this.mode === 'duel') this.cp[src.team] += 120; }
       v.respawnT = this.time + VEHICLES[v.type].respawn;
       const owner = v.owner && this.byId(v.owner);
       if (owner) owner.vehReadyT = Math.max(owner.vehReadyT, this.time + PERSONAL_COOLDOWN);
@@ -1089,7 +1095,11 @@
     medicHeal(m, dt) {
       for (const o of this.ents) {
         if (o === m || !o.alive || o.team !== m.team || o.veh || o.hp >= o.maxHp) continue;
-        if (Math.hypot(o.x - m.x, o.z - m.z) < 6) o.hp = Math.min(o.maxHp, o.hp + 8 * dt);
+        if (Math.hypot(o.x - m.x, o.z - m.z) < 6) {
+          const add = Math.min(o.maxHp - o.hp, 8 * dt);
+          o.hp += add;
+          if (!m.bot && (m.healed = (m.healed || 0) + add) >= 100) { m.healed -= 100; m.score += 25; this.events.push({ k: 'heal', id: m.id }); } // medics get paid for healing
+        }
       }
     }
 
@@ -1822,7 +1832,7 @@
   function levelFor(xp) { return Math.floor(Math.sqrt(xp / 120)) + 1; }
 
   return {
-    TEAM_SIZE, TICK, PHYS, HEADSHOT, MODES, COSMETICS, COS_SLOTS, cleanCos, SNIPER_GUNS, MAP_SCALE, ROLES, ROLE_IDS, roleFor, PERSONAL_COOLDOWN, kindOf, anyRole, enterRange, WEAPONS, WEAPON_IDS, PRIMARIES, SECONDARIES, VEHICLES, VEH_IDS, RECRUITS, RECRUIT_IDS, MAX_RECRUITS, ORDERS,
+    vehReward, TEAM_SIZE, TICK, PHYS, HEADSHOT, MODES, COSMETICS, COS_SLOTS, cleanCos, SNIPER_GUNS, MAP_SCALE, ROLES, ROLE_IDS, roleFor, PERSONAL_COOLDOWN, kindOf, anyRole, enterRange, WEAPONS, WEAPON_IDS, PRIMARIES, SECONDARIES, VEHICLES, VEH_IDS, RECRUITS, RECRUIT_IDS, MAX_RECRUITS, ORDERS,
     MAPS, MAP_IDS, LAND_MAP_IDS,
     clamp, blocked, groundHeight, collide, inWater, clampShip, solidAt, raycastWorld, rayPlayer, rayVehicle, dirFrom, randomSpawn, levelFor, angDiff,
     Match,
