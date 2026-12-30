@@ -303,6 +303,15 @@ const GUNSPEC = {
   saw:     { L: 0.56, bar: 0.36, stock: 0.2,  mag: 0,    acc: '#3a4030', box: true },
   mauler:  { L: 0.5,  bar: 0.26, stock: 0.22, mag: 0,    acc: '#4a2a2a', drum: 0.09, barR: 0.024 },
   spear:   { tube: true },
+  marlin:  { L: 0.56, bar: 0.4,  stock: 0.28, mag: 0,    acc: '#7a5530', scope: 0.22, barR: 0.02 },
+  pilgrim: { L: 0.62, bar: 0.48, stock: 0.3,  mag: 0.06, acc: '#5c4630', scope: 0.28 },
+  falcon:  { L: 0.5,  bar: 0.34, stock: 0.2,  mag: 0.12, acc: '#3d4652', scope: 0.22 },
+  frost:   { L: 0.64, bar: 0.5,  stock: 0.3,  mag: 0.08, acc: '#d8dde2', scope: 0.3 },
+  duet:    { L: 0.58, bar: 0.44, stock: 0.28, mag: 0,    acc: '#6b4a2b', scope: 0.22, barR: 0.026 },
+  mirage:  { L: 0.62, bar: 0.54, stock: 0.28, mag: 0.1,  acc: '#b49a6a', scope: 0.28, barR: 0.032 },
+  blitz:   { L: 0.6,  bar: 0.42, stock: 0.26, mag: 0.18, acc: '#b33a2a', scope: 0.26 },
+  tempo:   { L: 0.6,  bar: 0.44, stock: 0.26, mag: 0.14, acc: '#2a5a4a', scope: 0.26 },
+  titan:   { L: 0.84, bar: 0.74, stock: 0.32, mag: 0.1,  acc: '#26292c', scope: 0.42, barR: 0.026 },
   wraith:  { L: 0.66, bar: 0.56, stock: 0.3,  mag: 0.08, acc: '#1f2326', scope: 0.32, barR: 0.034 },
 };
 function makeGun(id) {
@@ -3652,7 +3661,7 @@ function renderArmory() {
   const dmg = w.dmg * (w.pellets || 1), dps = Math.round(dmg / w.rate);
   const bar = (label, v, max, txt) => `<div class="stat"><span>${label}</span><div class="bar"><i style="width:${Math.min(100, (v / max) * 100)}%"></i></div><b>${txt}</b></div>`;
   $('gunDetail').innerHTML = `
-    <div class="row" style="justify-content:space-between"><div><div class="teko" style="font-size:34px">${w.name}</div><div class="note">${w.cls}${w.auto ? ' · Full auto' : ''}${w.burst ? ' · 3-round burst' : ''}${w.spin ? ' · Spins up' : ''}${w.scope ? ' · Scoped' : ''}${w.splash ? ' · Explosive' : ''}${w.av >= 1 ? ' · Anti-vehicle' : ''}${w.silent ? ' · Silent' : ''}${w.role ? ' · <b>Sniper role only</b>' : ''}</div></div>
+    <div class="row" style="justify-content:space-between"><div><div class="teko" style="font-size:34px">${w.name}</div><div class="note">${w.cls}${w.auto ? ' · Full auto' : ''}${w.burst ? ` · ${w.burst}-round burst` : ''}${w.spin ? ' · Spins up' : ''}${w.scope ? ' · Scoped' : ''}${w.splash ? ' · Explosive' : ''}${w.av >= 1 ? ' · Anti-vehicle' : ''}${w.silent ? ' · Silent' : ''}${w.role ? ' · <b>Sniper role only</b>' : ''}</div></div>
     ${eq ? '<button class="btn" disabled>EQUIPPED</button>' : owned ? '<button class="btn blue" id="eqBtn">EQUIP</button>' : `<button class="btn gold" id="buyBtn" ${profile.coins < w.price ? 'disabled' : ''}>BUY ⛁ ${w.price.toLocaleString()}</button>`}</div>
     ${bar('Damage', dmg, STAT_MAX.dmg, w.pellets ? `${w.pellets}×${w.dmg}` : w.dmg)}
     ${bar('Damage/sec', dps, STAT_MAX.dps, dps)}

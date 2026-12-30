@@ -45,7 +45,19 @@ Picked on the deploy screen before every life.
 | Grenadier | Unlimited hand grenades (`F`, or NADE on phones) with a 1.2 s cooldown, plus your normal gun and a pistol. Some bots play Grenadier too |
 | Flak Gunner | Deploys straight into a flak cannon (4 per team: 2 by the HQ, 1 behind each outpost). Anyone can also man one with `E`. Flak hits instantly and bursts near planes (7 m), so aim right at them. It also hurts **tanks** it hits directly (60% damage, no proximity burst), but not soldiers or ships. Bots never target flak cannons, so you're safe from bots while manning one |
 
-The **Sniper** role automatically spawns with your sniper rifle (any Sniper-class gun, including the Longbow .50 and Goliath AMR from the Primary tab). Buy them in the Armory's **Sniper** tab: Recon Sniper (free), Ghost SR (2,500, silent, so it doesn't reveal you), Hunter .338 (4,200), Vulture Semi-Auto (6,000, 8-round semi-auto), Wraith Silenced .338 (7,500, silent and 120 damage) and Longshot X-12 (9,000, 9× scope, hurts vehicles).
+The **Sniper** role automatically spawns with your sniper rifle (any Sniper-class gun, including the Longbow .50 and Goliath AMR from the Primary tab). Buy them in the Armory's **Sniper** tab: Recon Sniper (free), Ghost SR (2,500, silent, so it doesn't reveal you), Hunter .338 (4,200), Vulture Semi-Auto (6,000, 8-round semi-auto), Wraith Silenced .338 (7,500, silent and 120 damage) and Longshot X-12 (9,000, 9× scope, hurts vehicles). More sniper rifles:
+
+| Rifle | Price | What it's good at |
+|---|---|---|
+| Marlin Lever-Action | 1,200 | Cheap, 7 rounds, fast lever (82 damage) |
+| Pilgrim Bolt-Action | 1,800 | Classic bolt-action, 100 damage |
+| Falcon Compact Sniper | 2,200 | Light and quick to move with, 3× scope |
+| Frostbite Arctic | 3,200 | 108 damage, 5× scope |
+| Duet Double Rifle | 4,800 | Two 125-damage shots back to back, then a long reload |
+| Mirage Suppressed SR | 5,200 | Silent, 7 rounds |
+| Tempo Rapid Marksman | 6,800 | Very fast semi-auto: 62 damage, 12 rounds |
+| **Blitz Auto-Sniper** | 8,000 | **Full-auto sniper**: about 7 shots a second, 40 damage, 20 rounds |
+| Titan .50 BMG | 10,000 | 210 damage, 10× scope, 500 m range, hurts vehicles, 2 rounds |
 
 ## Vehicles
 On the 50v50 maps, each team has **4 tanks** at its base, **6 planes** at its air base and **4 flak cannons**. They respawn 30–40 s after being destroyed. Bots drive and fly them when nobody else does. Bots fight armor too: rocket and grenade troops hunt tanks (especially player-driven ones), and riflemen shoot at tanks that get close. Shot-down planes catch fire, spiral down and explode where they crash, damaging enemies underneath (the kill counts for whoever shot it down). Walk up and press `E`; if a bot is driving, it hops out for you.
