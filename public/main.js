@@ -1,6 +1,7 @@
 // FRONTLINE client: Rocket League–style home screen, armory, parties/matchmaking, and the first-person battle.
 import * as THREE from '/vendor/three/three.module.js';
 import { meshify, meshifyGun, meshifySoldier, animateSoldier } from './meshy.js';
+import { buildWarBackdrop, themeSky, skyEnvironment, tintGround, grassTufts } from './atmosphere.js';
 
 const FL = window.FL;
 const { WEAPONS, PHYS } = FL;
@@ -495,10 +496,10 @@ function makeSoldier(team, cos) {
       const n = M(new THREE.ConeGeometry(0.07, 0.1, 10), '#333'); n.rotation.x = Math.PI; n.position.set(sx, 0.98, 0.38); body.add(n);
       const fl = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: '#ffb060', blending: THREE.AdditiveBlending, transparent: true, depthWrite: false })); fl.scale.setScalar(0.22); fl.position.set(sx, 0.88, 0.38); body.add(fl); } break;
   }
-  const gear = [];
-  for (const c of body.children.slice(gearFrom)) c.traverse((o) => o.isMesh && gear.push(o));
+  const gearRoots = body.children.slice(gearFrom), gear = [];
+  for (const c of gearRoots) c.traverse((o) => o.isMesh && gear.push(o));
   const flagSlot = new THREE.Group(); flagSlot.position.set(0, 1.3, 0.3); body.add(flagSlot);
-  root.userData = { body, legs, head, upper, gunHolder, flagSlot, hats, gear, gunId: null, gun: null, gunSkin: cos.gun || 'standard' };
+  root.userData = { body, legs, head, upper, gunHolder, flagSlot, hats, gear, gearRoots, gunId: null, gun: null, gunSkin: cos.gun || 'standard' };
   return root;
 }
 // Recolour a gun's body parts for a gun skin.
@@ -554,14 +555,15 @@ const home = { soldiers: [], platforms: [], gun: null, spin: 0, drag: null, armo
     for (let i = 0; i < 18; i++) { g.strokeStyle = `rgba(80,140,255,${0.03 + Math.random() * 0.05})`; g.lineWidth = 1 + Math.random() * 6; g.beginPath(); const x = Math.random() * s; g.moveTo(x, 0); g.lineTo(x - 120, s); g.stroke(); }
   });
   homeScene.background = bg;
-  homeScene.add(new THREE.HemisphereLight('#9fc4ff', '#1a1208', 0.7));
+  homeScene.add(new THREE.HemisphereLight('#7f93b8', '#2a160a', 0.55));
   const key = new THREE.SpotLight('#ffffff', 60, 30, 0.6, 0.5, 1.2);
   key.position.set(-3, 7, 6); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); homeScene.add(key); homeScene.add(key.target);
   const rimB = new THREE.PointLight('#2f8cff', 30, 14); rimB.position.set(-4, 2.5, -3); homeScene.add(rimB);
   const rimR = new THREE.PointLight('#ff8a3d', 18, 14); rimR.position.set(5, 2, -3); homeScene.add(rimR);
-  const floor = new THREE.Mesh(new THREE.CircleGeometry(22, 48), new THREE.MeshStandardMaterial({ color: '#0d1626', roughness: 0.35, metalness: 0.4 }));
+  // Churned mud out to the burning skyline (buildWarBackdrop adds the rest on the first home frame).
+  TEX.dirt.repeat.set(30, 30);
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(60, 64), new THREE.MeshStandardMaterial({ map: TEX.dirt, color: '#3a3128', roughness: 0.95 }));
   floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; homeScene.add(floor);
-  const grid = new THREE.GridHelper(40, 40, '#1b3a6a', '#11203a'); grid.position.y = 0.005; homeScene.add(grid);
   const SLOTS = [[0, 0], [-2.1, -1], [2.1, -1], [-4, -2.2], [4, -2.2]];
   SLOTS.forEach(([x, z], i) => {
     const p = new THREE.Group(); p.position.set(x, 0, z);
@@ -599,6 +601,9 @@ function refreshLineup(members) {
 }
 
 function updateHome(dt, t) {
+  // Built here rather than in buildHome: the wrecked tank needs the vehicle code, which loads later in this file.
+  if (!home.war) home.war = buildWarBackdrop(homeScene, renderer, { glowTex, smokeTex, canvasTex, makeVehicle });
+  home.war(dt, t);
   const me = home.soldiers[0];
   if (me && !home.drag) home.platforms[0].rotation.y += dt * 0.25;
   for (const s of home.soldiers) {
@@ -794,11 +799,12 @@ function buildWorld(mapId) {
   if (world.id === map.id) return map;
   if (world.group) { scene.remove(world.group); world.group.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }
   const g = new THREE.Group();
-  Object.assign(world, { id: map.id, group: g, flags: [], rings: [], banners: [], snow: null, smokers: [], sea: null });
+  Object.assign(world, { id: map.id, group: g, flags: [], rings: [], banners: [], snow: null, smokers: [], sea: null, sky: null });
   const th = THEMES[map.theme];
   scene.background = new THREE.Color(th.sky);
   scene.fog = new THREE.Fog(th.sky, th.fog[0], th.fog[1]);
-  g.add(new THREE.HemisphereLight(th.hemi[0], th.hemi[1], th.hemi[2]));
+  // The sky's reflections now light things too, so the flat ambient fill is turned down to match.
+  g.add(new THREE.HemisphereLight(th.hemi[0], th.hemi[1], th.hemi[2] * 0.7));
   const sun = new THREE.DirectionalLight(th.sun[0], th.sun[1]);
   // Far enough out that the shadow camera covers the whole (big) map.
   const sunR = Math.hypot(map.hx, map.hz) + 30;
@@ -808,12 +814,23 @@ function buildWorld(mapId) {
   Object.assign(sun.shadow.camera, { left: -map.hx - 15, right: map.hx + 15, top: map.hz + 15, bottom: -map.hz - 15, near: 5, far: sunR * 2 + 20 });
   sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.04;
   g.add(sun, sun.target);
+  // Gradient sky with the sun and drifting clouds; its horizon is the fog colour, so distant ground fades into it.
+  world.sky = themeSky(th, sun.position, map.theme);
+  g.add(world.sky);
+  if (scene.environment) scene.environment.dispose(); // the previous map's
+  scene.environment = skyEnvironment(renderer, world.sky);
+  scene.environmentIntensity = 0.45;
 
   const GW = map.cliffs ? map.hx * 2 + 0.5 : map.hx * 2 + 260, GH = map.hz * 2 + 260;
   th.ground.repeat.set(GW / 4.4, GH / 4.4);
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(GW, GH), mat(th.ground));
+  const groundGeo = new THREE.PlaneGeometry(GW, GH, 64, 64);
+  tintGround(groundGeo, map.id.length);
+  const ground = new THREE.Mesh(groundGeo, mat(th.ground));
+  ground.material = ground.material.clone(); ground.material.vertexColors = true; // its own copy: the tint is ground-only
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true;
   g.add(ground);
+  const tufts = { grass: ['#b4d070', 9000], jungle: ['#8fbf5a', 9000], beach: ['#d8c88a', 2500] }[map.theme]; // light: the upright blades catch less sun than the ground
+  if (tufts && !map.sea) g.add(grassTufts(map, tufts[0], tufts[1], canvasTex));
   const laneLen = map.laneXs[map.laneXs.length - 1] - map.laneXs[0] + 40;
   th.lane.repeat.set(laneLen / 4, 1.5);
   const laneMat = mat(th.lane, { polygonOffset: true, polygonOffsetFactor: -2 });
@@ -4077,6 +4094,7 @@ function frame() {
     if (G.landing) safely('landing', () => updateLanding(dt, t));
     if (G.climb) safely('climb', () => updateClimb(dt, t));
     if (G.cut) safely('paracut', () => updateParaCut(dt, t));
+    if (world.sky) world.sky.userData.uniforms.time.value = t;
     safely('render', () => renderer.render(scene, camera));
     renderer.clearDepth();
     if (G.alive && !P.veh && !G.landing && !G.climb && !G.cut) safely('viewmodel', () => renderer.render(vmScene, vmCam));

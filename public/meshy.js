@@ -149,6 +149,7 @@ export function meshifyGun(g, id) {
 // the head group (and any hat) follows the Meshy head, and body.rotation still does the death fall.
 const SOLDIER_NEAR = 45;
 const RUN_SPEED = 7.5;
+const CHEST_Y = 1.3; // height of the blocky soldier's chest, which the accessories were placed around
 const _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _ax = new THREE.Vector3();
 let soldierClips = null; // role -> clip, built once from the GLB
 
@@ -185,11 +186,13 @@ function buildSoldier(root) {
     const n = o.name.toLowerCase().replace(/^mixamorig/, '').replace(/^.*[:_]/, ''); // GLTFLoader drops the ':' in 'mixamorig:Head'
     if (n === 'righthand') bones.hand = o; else if (n === 'head') bones.head = o;
     else if (n === 'spine1' || (n === 'spine' && !bones.spine)) bones.spine = o;
+    else if (n === 'spine2') bones.chest = o;
   });
   const mixer = new THREE.AnimationMixer(pivot), actions = {};
   for (const [role, clip] of Object.entries(roleClips())) actions[role] = mixer.clipAction(clip);
   if (bones.spine) bones.spineRest = bones.spine.quaternion.clone();
-  Object.assign(m, { pivot, proc, bones, mixer, actions, cur: null, headPos: u.head.position.clone(), gunPos: u.gunHolder.position.clone() });
+  Object.assign(m, { pivot, proc, bones, mixer, actions, cur: null, headPos: u.head.position.clone(), gunPos: u.gunHolder.position.clone(),
+    gearPos: (u.gearRoots || []).map((o) => o.position.clone()) });
 }
 
 function setMeshyBody(root, on) {
@@ -198,7 +201,10 @@ function setMeshyBody(root, on) {
   m.on = on; m.pivot.visible = on;
   for (const o of m.proc) o.visible = !on;
   for (const o of u.hats || []) if (o.userData.stdHelmet) o.visible = !on; // the commando has his own helmet
-  if (!on) { u.head.position.copy(m.headPos); u.gunHolder.position.copy(m.gunPos); }
+  if (!on) {
+    u.head.position.copy(m.headPos); u.gunHolder.position.copy(m.gunPos);
+    (u.gearRoots || []).forEach((o, i) => o.position.copy(m.gearPos[i]));
+  }
 }
 
 // Marks a soldier for the Meshy body; call animateSoldier every frame to show and drive it.
@@ -245,5 +251,11 @@ export function animateSoldier(root, s, dt) {
   root.updateMatrixWorld(true);
   if (b.hand) { b.hand.getWorldPosition(_v); u.gunHolder.position.copy(u.upper.worldToLocal(_v)); u.gunHolder.position.y += 0.03; }
   if (b.head) { b.head.getWorldPosition(_v); u.head.position.copy(u.body.worldToLocal(_v)); u.head.position.y += 0.04; }
+  // Accessories (bandolier, radio, cape...) were placed around the blocky chest; move them with the Meshy chest.
+  const chest = b.chest || b.spine;
+  if (chest && u.gearRoots && u.gearRoots.length) {
+    chest.getWorldPosition(_v); u.body.worldToLocal(_v).sub(_ax.set(0, CHEST_Y, 0));
+    u.gearRoots.forEach((o, i) => o.position.copy(m.gearPos[i]).add(_v));
+  }
   return true;
 }
