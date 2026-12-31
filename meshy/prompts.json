@@ -1,0 +1,162 @@
+{
+  "_readme": "Prompts for tools/meshy.py. Key = vehicle type from shared.js; '<type>.turret' is fitted onto the rotating turret. Optional per-model fields (also editable later in public/models/index.json): rotY (radians, turn the model so its front faces -Z; default -pi/2, which suits Meshy's -X-facing models), fit ('contain' or 'length'), scale, y (lift in model units), tint (0-1 toward the team color, default -pi/2, which suits Meshy's -X-facing models.3), replace ('all' or 'body' = keep the procedural turret slot).",
+  "defaults": {
+    "ai_model": "latest",
+    "texture_model": "meshy-7",
+    "texture_resolution": "2k",
+    "enable_pbr": true,
+    "should_remesh": true,
+    "target_polycount": 12000,
+    "topology": "triangle"
+  },
+  "models": {
+    "tank": {
+      "prompt": "modern main battle tank, hull and tracks only, no turret, flat top, stylized military video game asset, clean hard-surface model, olive drab and grey paint, no base, no ground plane, no people",
+      "replace": "body"
+    },
+    "tank.turret": {
+      "prompt": "main battle tank turret with a long cannon barrel, turret only without hull, stylized military video game asset, clean hard-surface model, olive drab and grey paint, no base, no ground plane, no people"
+    },
+    "ltank": {
+      "prompt": "fast light reconnaissance tank, slim hull, hull and tracks only, no turret, flat top, stylized military video game asset, clean hard-surface model, olive drab and grey paint, no base, no ground plane, no people",
+      "replace": "body"
+    },
+    "ltank.turret": {
+      "prompt": "small light tank turret with a slim quick-firing cannon and an antenna, turret only without hull, stylized military video game asset, clean hard-surface model, olive drab and grey paint, no base, no ground plane, no people"
+    },
+    "htank": {
+      "prompt": "massive heavy tank with thick sloped armor and side skirts, hull and tracks only, no turret, flat top, stylized military video game asset, clean hard-surface model, olive drab and grey paint, no base, no ground plane, no people",
+      "replace": "body"
+    },
+    "htank.turret": {
+      "prompt": "huge heavy tank turret with a very thick cannon and a rear bustle, turret only without hull, stylized military video game asset, clean hard-surface model, olive drab and grey paint, no base, no ground plane, no people"
+    },
+    "td": {
+      "prompt": "low-profile tank destroyer, hull and tracks only, no turret, flat top, stylized military video game asset, clean hard-surface model, olive drab and grey paint, no base, no ground plane, no people",
+      "replace": "body"
+    },
+    "td.turret": {
+      "prompt": "low flat tank destroyer turret with an extremely long cannon, turret only without hull, stylized military video game asset, clean hard-surface model, olive drab and grey paint, no base, no ground plane, no people"
+    },
+    "aatank": {
+      "prompt": "self-propelled anti-aircraft tank, hull and tracks only, no turret, flat top, stylized military video game asset, clean hard-surface model, olive drab and grey paint, no base, no ground plane, no people",
+      "replace": "body"
+    },
+    "aatank.turret": {
+      "prompt": "anti-aircraft turret with twin flak autocannons and a radar dish, turret only without hull, stylized military video game asset, clean hard-surface model, olive drab and grey paint, no base, no ground plane, no people"
+    },
+    "apc": {
+      "prompt": "four-axle eight-wheeled armored car, hull and wheels only, no turret, flat top, stylized military video game asset, clean hard-surface model, olive drab and grey paint, no base, no ground plane, no people",
+      "replace": "body"
+    },
+    "apc.turret": {
+      "prompt": "small armored car turret with a short autocannon, turret only without hull, stylized military video game asset, clean hard-surface model, olive drab and grey paint, no base, no ground plane, no people"
+    },
+    "rtank": {
+      "prompt": "tracked rocket launcher vehicle, hull and tracks only, no turret, flat top, stylized military video game asset, clean hard-surface model, olive drab and grey paint, no base, no ground plane, no people",
+      "replace": "body"
+    },
+    "rtank.turret": {
+      "prompt": "rotating launcher box holding eight rocket tubes in two rows, turret only without hull, stylized military video game asset, clean hard-surface model, olive drab and grey paint, no base, no ground plane, no people"
+    },
+    "arty": {
+      "prompt": "tracked self-propelled howitzer with a boxy casemate, hull and tracks only, no turret, flat top, stylized military video game asset, clean hard-surface model, olive drab and grey paint, no base, no ground plane, no people",
+      "replace": "body"
+    },
+    "arty.turret": {
+      "prompt": "large artillery casemate turret with a very long thick howitzer barrel, turret only without hull, stylized military video game asset, clean hard-surface model, olive drab and grey paint, no base, no ground plane, no people"
+    },
+    "behemoth": {
+      "prompt": "enormous super-heavy siege tank with double-thick armor plates, hull and tracks only, no turret, flat top, stylized military video game asset, clean hard-surface model, olive drab and grey paint, no base, no ground plane, no people",
+      "replace": "body"
+    },
+    "behemoth.turret": {
+      "prompt": "giant siege tank turret with two cannon barrels side by side, turret only without hull, stylized military video game asset, clean hard-surface model, olive drab and grey paint, no base, no ground plane, no people"
+    },
+    "plane": {
+      "prompt": "WWII single-propeller fighter-bomber airplane, landing gear up, stylized military video game asset, clean hard-surface model, olive drab and grey paint, no base, no ground plane, no people"
+    },
+    "jet": {
+      "prompt": "modern jet interceptor fighter, landing gear up, stylized military video game asset, clean hard-surface model, olive drab and grey paint, no base, no ground plane, no people"
+    },
+    "hawk": {
+      "prompt": "small single-propeller trainer airplane, landing gear up, stylized military video game asset, clean hard-surface model, olive drab and grey paint, no base, no ground plane, no people"
+    },
+    "warthog": {
+      "prompt": "armored twin-engine ground-attack jet with a huge nose gatling cannon, landing gear up, stylized military video game asset, clean hard-surface model, olive drab and grey paint, no base, no ground plane, no people"
+    },
+    "biplane": {
+      "prompt": "WWI biplane with a wooden propeller, landing gear up, stylized military video game asset, clean hard-surface model, olive drab and grey paint, no base, no ground plane, no people"
+    },
+    "twin": {
+      "prompt": "WWII twin-engine propeller fighter-bomber, landing gear up, stylized military video game asset, clean hard-surface model, olive drab and grey paint, no base, no ground plane, no people"
+    },
+    "dive": {
+      "prompt": "WWII dive bomber airplane with fixed landing gear, landing gear up, stylized military video game asset, clean hard-surface model, olive drab and grey paint, no base, no ground plane, no people"
+    },
+    "stealth": {
+      "prompt": "black angular stealth fighter jet, landing gear up, stylized military video game asset, clean hard-surface model, olive drab and grey paint, no base, no ground plane, no people"
+    },
+    "kestrel": {
+      "prompt": "nimble single-propeller fighter airplane, landing gear up, stylized military video game asset, clean hard-surface model, olive drab and grey paint, no base, no ground plane, no people"
+    },
+    "albatross": {
+      "prompt": "seaplane with two large floats and a propeller, landing gear up, stylized military video game asset, clean hard-surface model, olive drab and grey paint, no base, no ground plane, no people"
+    },
+    "comet": {
+      "prompt": "rocket-powered interceptor airplane, sleek and swept-wing, landing gear up, stylized military video game asset, clean hard-surface model, olive drab and grey paint, no base, no ground plane, no people"
+    },
+    "titan": {
+      "prompt": "huge four-engine propeller gunship airplane, landing gear up, stylized military video game asset, clean hard-surface model, olive drab and grey paint, no base, no ground plane, no people"
+    },
+    "colossus": {
+      "prompt": "giant four-engine heavy bomber airplane, landing gear up, stylized military video game asset, clean hard-surface model, olive drab and grey paint, no base, no ground plane, no people"
+    },
+    "mustang": {
+      "prompt": "WWII long-range single-propeller escort fighter, landing gear up, stylized military video game asset, clean hard-surface model, olive drab and grey paint, no base, no ground plane, no people"
+    },
+    "corsair": {
+      "prompt": "WWII navy fighter with inverted gull wings, landing gear up, stylized military video game asset, clean hard-surface model, olive drab and grey paint, no base, no ground plane, no people"
+    },
+    "raptor": {
+      "prompt": "twin-tail stealthy strike jet fighter, landing gear up, stylized military video game asset, clean hard-surface model, olive drab and grey paint, no base, no ground plane, no people"
+    },
+    "zephyr": {
+      "prompt": "large swept-wing jet bomber with engine pods, landing gear up, stylized military video game asset, clean hard-surface model, olive drab and grey paint, no base, no ground plane, no people"
+    },
+    "bomber": {
+      "prompt": "WWII twin-engine medium bomber airplane, landing gear up, stylized military video game asset, clean hard-surface model, olive drab and grey paint, no base, no ground plane, no people"
+    },
+    "gunboat": {
+      "prompt": "small military patrol boat with a deck gun, full hull at the waterline, stylized military video game asset, clean hard-surface model, olive drab and grey paint, no base, no ground plane, no people",
+      "fit": "length"
+    },
+    "corvette": {
+      "prompt": "small corvette warship, full hull at the waterline, stylized military video game asset, clean hard-surface model, olive drab and grey paint, no base, no ground plane, no people",
+      "fit": "length"
+    },
+    "destroyer": {
+      "prompt": "WWII naval destroyer warship, full hull at the waterline, stylized military video game asset, clean hard-surface model, olive drab and grey paint, no base, no ground plane, no people",
+      "fit": "length"
+    },
+    "cruiser": {
+      "prompt": "WWII heavy cruiser warship with two gun turrets, full hull at the waterline, stylized military video game asset, clean hard-surface model, olive drab and grey paint, no base, no ground plane, no people",
+      "fit": "length"
+    },
+    "frigate": {
+      "prompt": "modern missile frigate warship, full hull at the waterline, stylized military video game asset, clean hard-surface model, olive drab and grey paint, no base, no ground plane, no people",
+      "fit": "length"
+    },
+    "battleship": {
+      "prompt": "WWII battleship with large triple-gun turrets, full hull at the waterline, stylized military video game asset, clean hard-surface model, olive drab and grey paint, no base, no ground plane, no people",
+      "fit": "length"
+    },
+    "carrier": {
+      "prompt": "aircraft carrier with a flat flight deck and island tower, full hull at the waterline, stylized military video game asset, clean hard-surface model, olive drab and grey paint, no base, no ground plane, no people",
+      "fit": "length"
+    },
+    "flak": {
+      "prompt": "WWII twin-barrel anti-aircraft flak cannon on a pedestal inside a ring of sandbags, stylized military video game asset, clean hard-surface model, olive drab and grey paint, no base, no ground plane, no people"
+    }
+  }
+}

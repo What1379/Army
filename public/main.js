@@ -1,5 +1,6 @@
 // FRONTLINE client: Rocket League–style home screen, armory, parties/matchmaking, and the first-person battle.
 import * as THREE from '/vendor/three/three.module.js';
+import { meshify } from './meshy.js';
 
 const FL = window.FL;
 const { WEAPONS, PHYS } = FL;
@@ -1989,7 +1990,7 @@ function makeShip(team, type) {
 const isPlane = (type) => FL.VEHICLES[type].kind === 'plane';
 const isFlak = (type) => FL.VEHICLES[type].kind === 'aa';
 const isShip = (type) => FL.VEHICLES[type].kind === 'ship';
-function makeVehicle(type, team) { return isPlane(type) ? makePlane(team, type) : isFlak(type) ? makeFlak(team) : isShip(type) ? makeShip(team, type) : makeTank(team, type); }
+function makeVehicle(type, team) { return meshify(isPlane(type) ? makePlane(team, type) : isFlak(type) ? makeFlak(team) : isShip(type) ? makeShip(team, type) : makeTank(team, type), type, TEAM_HEX[team]); }
 
 // Remote (and own) vehicles from snapshots.
 function updateVehicleViews(a, b, k, dt, t) {

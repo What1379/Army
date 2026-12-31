@@ -1,0 +1,18 @@
+{
+  "models": {
+    "gunboat": {
+      "file": "gunboat.glb",
+      "fit": "length"
+    },
+    "plane": {
+      "file": "plane.glb"
+    },
+    "tank": {
+      "file": "tank.glb",
+      "replace": "body"
+    },
+    "tank.turret": {
+      "file": "tank.turret.glb"
+    }
+  }
+}

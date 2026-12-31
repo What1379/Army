@@ -4,7 +4,8 @@
   "private": true,
   "description": "FRONTLINE: 25v25 first-person army shooter with parties, CTF and Warzone, bots fill empty slots.",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "meshy": "python3 tools/meshy.py"
   },
   "dependencies": {
     "express": "^4.21.2",

@@ -8,6 +8,7 @@ const FL = require('./public/shared.js');
 const app = express();
 app.use(express.static(path.join(__dirname, 'public')));
 app.use('/vendor/three', express.static(path.join(__dirname, 'node_modules/three/build')));
+app.use('/vendor/three-addons', express.static(path.join(__dirname, 'node_modules/three/examples/jsm')));
 const server = http.createServer(app);
 // Generous timeout so a tab that stalls briefly (loading, alt-tab) isn't dropped from its party.
 const io = new Server(server, { pingTimeout: 60000 });
