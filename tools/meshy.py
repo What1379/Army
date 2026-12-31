@@ -23,6 +23,7 @@ INDEX = os.path.join(OUT, 'index.json')
 API = 'https://api.meshy.ai/openapi/v2'
 # Client-side placement fields copied into index.json (the rest of an entry only matters for generation).
 PLACE = ['rotY', 'fit', 'scale', 'y', 'tint', 'replace']
+NOT_SENT = PLACE + ['rig']
 CONCURRENCY = 3
 TEXTURE_SIZE = 1024  # Meshy sends 2K PNGs (~10 MB a model); 1K JPEGs keep it around 1 MB
 lock = threading.Lock()
@@ -67,6 +68,8 @@ def write_index():
         for p in PLACE:
             if p in prev: e[p] = prev[p]
             elif p in src: e[p] = src[p]
+        # Rigged models: which clip plays for each role, by the Meshy library name it was baked from.
+        if 'rig' in src: e['anims'] = {role: a[1] for role, a in src['rig']['animations'].items()}
         nxt['models'][k] = e
     write_json(INDEX, nxt)
     return nxt
@@ -139,38 +142,53 @@ def api(method, url, body=None):
 
 
 def request_body(k):
-    gen = {p: v for p, v in models[k].items() if p not in PLACE}
+    gen = {p: v for p, v in models[k].items() if p not in NOT_SENT}
     return {**defaults, **gen, 'should_texture': True, 'target_formats': ['glb'], 'origin_at': 'bottom'}
 
 
-def generate(k):
-    tid = tasks.get(k)
+def stage(k, name, path, body):
+    """Starts (or resumes) one Meshy task and waits for it. Task ids persist in meshy/tasks.json."""
+    key = k + (f'#{name}' if name else '')
+    tid = tasks.get(key)
     if not tid:
-        t = api('POST', '/text-to-3d', request_body(k))
+        t = api('POST', path, body)
         tid = t.get('id') or t.get('result')
-        with lock: tasks[k] = tid; write_json(TASKS, tasks)
-        log(f'{k}: started task {tid}')
-    else: log(f'{k}: resuming task {tid}')
+        with lock: tasks[key] = tid; write_json(TASKS, tasks)
+        log(f'{key}: started task {tid}')
+    else: log(f'{key}: resuming task {tid}')
     last = -1
     while True:
         t = api('GET', f'/tasks/{tid}')
-        status, out = t.get('status'), t.get('output') or t
-        if status == 'SUCCEEDED':
-            url = (out.get('model_urls') or t.get('model_urls') or {}).get('glb')
-            if not url: raise RuntimeError(f'{k}: task finished without a GLB')
-            with urllib.request.urlopen(url, timeout=300, context=SSL) as r: data = r.read()
-            with open(glb(k) + '.part', 'wb') as fh: fh.write(data)
-            os.replace(glb(k) + '.part', glb(k))  # never leave a half-written .glb that looks finished
-            shrink(glb(k))
-            with lock: tasks.pop(k, None); write_json(TASKS, tasks)
-            log(f'{k}: saved public/models/{k}.glb ({os.path.getsize(glb(k)) / 1e6:.1f} MB, {t.get("consumed_credits", "?")} credits)')
-            return
+        status = t.get('status')
+        if status == 'SUCCEEDED': return {**t, 'id': tid, 'out': t.get('output') or t.get('result') or t}
         if status in ('FAILED', 'CANCELED', 'EXPIRED'):
-            with lock: tasks.pop(k, None); write_json(TASKS, tasks)
-            raise RuntimeError(f'{k}: {status} {json.dumps(t.get("task_error") or "")}')
+            with lock: tasks.pop(key, None); write_json(TASKS, tasks)
+            raise RuntimeError(f'{key}: {status} {json.dumps(t.get("task_error") or "")}')
         p = t.get('progress') or 0
-        if p != last: log(f'{k}: {str(status).lower()} {p}%'); last = p
+        if p != last: log(f'{key}: {str(status).lower()} {p}%'); last = p
         time.sleep(8)
+
+
+def generate(k):
+    t = stage(k, '', '/text-to-3d', request_body(k))
+    rig, credits = models[k].get('rig'), t.get('consumed_credits') or 0
+    if rig:
+        # Characters: auto-rig, then bake the library animations into one GLB (mesh + skeleton + clips).
+        r = stage(k, 'rig', '/rigging', {'input_task_id': t['id'], 'height_meters': rig.get('height', 1.8)})
+        a = stage(k, 'anim', '/animations', {'rig_task_id': r['id'], 'action_ids': [v[0] for v in rig['animations'].values()]})
+        url = a['out'].get('animation_glb_url')
+        credits += (r.get('consumed_credits') or 0) + (a.get('consumed_credits') or 0)
+    else:
+        url = (t['out'].get('model_urls') or t.get('model_urls') or {}).get('glb')
+    if not url: raise RuntimeError(f'{k}: finished without a GLB')
+    with urllib.request.urlopen(url, timeout=300, context=SSL) as r: data = r.read()
+    with open(glb(k) + '.part', 'wb') as fh: fh.write(data)
+    os.replace(glb(k) + '.part', glb(k))  # never leave a half-written .glb that looks finished
+    shrink(glb(k))
+    with lock:
+        for key in (k, k + '#rig', k + '#anim'): tasks.pop(key, None)
+        write_json(TASKS, tasks)
+    log(f'{k}: saved public/models/{k}.glb ({os.path.getsize(glb(k)) / 1e6:.1f} MB, {credits} credits)')
 
 
 todo = [k for k in (only or list(models)) if '--force' in flags or not os.path.exists(glb(k))]
@@ -180,7 +198,8 @@ if '--dry' in flags:
     for k in todo: print(k, json.dumps(request_body(k)))
     print(f'\n{len(todo)} model(s) would be generated.'); sys.exit()
 if '--force' in flags:
-    for k in todo: tasks.pop(k, None)
+    for k in todo:
+        for key in (k, k + '#rig', k + '#anim'): tasks.pop(key, None)
 
 print(f'Generating {len(todo)} model(s): {", ".join(todo)}', flush=True)
 failed = []

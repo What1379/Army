@@ -254,6 +254,8 @@ python3 tools/meshy.py                    # generate everything that's missing (
 - Prompts are in `meshy/prompts.json`. Each key is a vehicle type. Tanks have two parts: the hull (`tank`) and the turret (`tank.turret`), which goes on the turret so it still turns when you aim. Ships, planes and the flak cannon are one piece each.
 - GLBs are saved to `public/models/` and listed in `public/models/index.json`. You can also drop in a GLB by hand (named `<type>.glb`, or `<type>.turret.glb`) and run `python3 tools/meshy.py --list` to add it to the index.
 - Each model is scaled to fit the space the built-in model took up and tinted toward its team color. Tweak a model in `index.json` without generating it again: `rotY` turns it (radians, default `-1.5708`, which suits Meshy models; add `3.14159` if one faces backwards), `scale`, `y` (lift), `tint` (0–1), `fit` (`contain`, `length` or `width`; turrets default to `width`).
+- **Guns** use keys like `gun.carbine` (any weapon id from `shared.js`). They show up in first person and in soldiers' hands, matched to the built-in gun's length, and gun skins still recolor them.
+- **The commando** (`soldier`) is generated in an A-pose, auto-rigged by Meshy and given four library animations (rifle aim, walk while shooting, rifle charge, cautious crouch walk), listed under `rig` in `prompts.json`. Soldiers within 45 m use it; farther ones keep the blocky body so big battles stay smooth. Hats and accessories carry over; face cosmetics and camo only show on the blocky body.
 - Hitboxes and physics don't change. Only the look does.
 - Add `?meshy=0` to the URL to play with the built-in models.
 - If a run gets interrupted, run it again. It picks up the same Meshy tasks (`meshy/tasks.json`), so you don't pay twice.

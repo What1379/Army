@@ -7,6 +7,9 @@
     "aatank.turret": {
       "file": "aatank.turret.glb"
     },
+    "albatross": {
+      "file": "albatross.glb"
+    },
     "apc": {
       "file": "apc.glb",
       "replace": "body"
@@ -21,6 +24,10 @@
     "arty.turret": {
       "file": "arty.turret.glb"
     },
+    "battleship": {
+      "file": "battleship.glb",
+      "fit": "length"
+    },
     "behemoth": {
       "file": "behemoth.glb",
       "replace": "body"
@@ -29,9 +36,50 @@
       "file": "behemoth.turret.glb",
       "scale": 0.8
     },
+    "biplane": {
+      "file": "biplane.glb"
+    },
+    "carrier": {
+      "file": "carrier.glb",
+      "fit": "length"
+    },
+    "colossus": {
+      "file": "colossus.glb"
+    },
+    "comet": {
+      "file": "comet.glb"
+    },
+    "corvette": {
+      "file": "corvette.glb",
+      "fit": "length"
+    },
+    "cruiser": {
+      "file": "cruiser.glb",
+      "fit": "length"
+    },
+    "destroyer": {
+      "file": "destroyer.glb",
+      "fit": "length"
+    },
+    "dive": {
+      "file": "dive.glb"
+    },
+    "frigate": {
+      "file": "frigate.glb",
+      "fit": "length"
+    },
+    "gun.carbine": {
+      "file": "gun.carbine.glb"
+    },
+    "gun.pistol": {
+      "file": "gun.pistol.glb"
+    },
     "gunboat": {
       "file": "gunboat.glb",
       "fit": "length"
+    },
+    "hawk": {
+      "file": "hawk.glb"
     },
     "htank": {
       "file": "htank.glb",
@@ -40,6 +88,12 @@
     "htank.turret": {
       "file": "htank.turret.glb",
       "scale": 0.8
+    },
+    "jet": {
+      "file": "jet.glb"
+    },
+    "kestrel": {
+      "file": "kestrel.glb"
     },
     "ltank": {
       "file": "ltank.glb",
@@ -58,6 +112,18 @@
     "rtank.turret": {
       "file": "rtank.turret.glb"
     },
+    "soldier": {
+      "file": "soldier.glb",
+      "anims": {
+        "idle": "Rifle Aim Turn Right",
+        "walk": "Walk Forward While Shooting",
+        "run": "Rifle Charge",
+        "crouch": "Cautious Crouch Walk Forward"
+      }
+    },
+    "stealth": {
+      "file": "stealth.glb"
+    },
     "tank": {
       "file": "tank.glb",
       "replace": "body"
@@ -71,6 +137,15 @@
     },
     "td.turret": {
       "file": "td.turret.glb"
+    },
+    "titan": {
+      "file": "titan.glb"
+    },
+    "twin": {
+      "file": "twin.glb"
+    },
+    "warthog": {
+      "file": "warthog.glb"
     }
   }
 }

@@ -1,6 +1,6 @@
 // FRONTLINE client: Rocket League–style home screen, armory, parties/matchmaking, and the first-person battle.
 import * as THREE from '/vendor/three/three.module.js';
-import { meshify } from './meshy.js';
+import { meshify, meshifyGun, meshifySoldier, animateSoldier } from './meshy.js';
 
 const FL = window.FL;
 const { WEAPONS, PHYS } = FL;
@@ -353,7 +353,7 @@ function makeGun(id) {
   }
   g.add(muzzle);
   g.userData.muzzle = muzzle;
-  return g;
+  return meshifyGun(g, id);
 }
 
 const TEAM_STYLE = [
@@ -441,6 +441,7 @@ function makeSoldier(team, cos) {
       for (const ex of [-0.05, 0.05]) { const t = M(cyl(0.028, 0.032, 0.1, 10), '#2a2d2a'); t.rotation.x = Math.PI / 2; t.position.set(ex, 0.18, fz - 0.06); head.add(t); flat(0.04, 0.04, '#39ff6a', ex, 0.18, fz - 0.112).material.emissive = new THREE.Color('#39ff6a'); } break; }
   }
   // Hats
+  const hatFrom = head.children.length;
   const helmColor = camo ? clothDark : st.helmet;
   switch (cos.hat) {
     case 'beret': { const b = M(cyl(0.16, 0.15, 0.06, 16), '#7a1f24'); b.position.set(0.02, 0.29, 0.01); b.rotation.z = 0.2; head.add(b); break; }
@@ -466,14 +467,17 @@ function makeSoldier(team, cos) {
     case 'goldhelm': { const helm = M(new THREE.SphereGeometry(0.18, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2), '#e0b022', { metalness: 0.95, roughness: 0.2 }); helm.position.y = 0.2; helm.scale.set(1.08, 0.95, 1.12); head.add(helm);
       const rim = M(cyl(0.2, 0.2, 0.03, 16), '#e0b022', { metalness: 0.95, roughness: 0.2 }); rim.position.y = 0.2; head.add(rim); break; }
     default: { const helm = M(new THREE.SphereGeometry(0.18, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2), helmColor); helm.position.y = 0.2; helm.scale.set(1.08, 0.95, 1.12); head.add(helm);
-      const rim = M(cyl(0.2, 0.2, 0.03, 16), helmColor); rim.position.y = 0.2; head.add(rim); }
+      const rim = M(cyl(0.2, 0.2, 0.03, 16), helmColor); rim.position.y = 0.2; head.add(rim);
+      helm.userData.stdHelmet = rim.userData.stdHelmet = true; }
   }
+  const hats = head.children.slice(hatFrom);
   const upper = new THREE.Group(); upper.position.y = 1.42; body.add(upper);
   const armR = M(box(0.12, 0.12, 0.46), cloth, clothOpts); armR.position.set(0.24, -0.1, -0.16); armR.rotation.y = 0.15; upper.add(armR);
   const armL = M(box(0.12, 0.12, 0.52), cloth, clothOpts); armL.position.set(-0.17, -0.1, -0.24); armL.rotation.y = -0.45; upper.add(armL);
   const hand = M(box(0.09, 0.09, 0.09), skin); hand.position.set(0.12, -0.14, -0.38); upper.add(hand);
   const gunHolder = new THREE.Group(); gunHolder.position.set(0.1, -0.12, -0.36); upper.add(gunHolder);
   // Accessories
+  const gearFrom = body.children.length;
   switch (cos.gear) {
     case 'scarf': { const s = M(box(0.34, 0.08, 0.34), '#b0272b'); s.position.y = 1.5; body.add(s); const tail = M(box(0.08, 0.26, 0.03), '#b0272b'); tail.position.set(0.1, 1.36, 0.18); tail.rotation.x = 0.3; body.add(tail); break; }
     case 'bandolier': { const b = M(box(0.07, 0.75, 0.38), '#5a3a22'); b.position.y = 1.25; b.rotation.z = 0.75; body.add(b);
@@ -491,14 +495,17 @@ function makeSoldier(team, cos) {
       const n = M(new THREE.ConeGeometry(0.07, 0.1, 10), '#333'); n.rotation.x = Math.PI; n.position.set(sx, 0.98, 0.38); body.add(n);
       const fl = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: '#ffb060', blending: THREE.AdditiveBlending, transparent: true, depthWrite: false })); fl.scale.setScalar(0.22); fl.position.set(sx, 0.88, 0.38); body.add(fl); } break;
   }
+  const gear = [];
+  for (const c of body.children.slice(gearFrom)) c.traverse((o) => o.isMesh && gear.push(o));
   const flagSlot = new THREE.Group(); flagSlot.position.set(0, 1.3, 0.3); body.add(flagSlot);
-  root.userData = { body, legs, head, upper, gunHolder, flagSlot, gunId: null, gun: null, gunSkin: cos.gun || 'standard' };
+  root.userData = { body, legs, head, upper, gunHolder, flagSlot, hats, gear, gunId: null, gun: null, gunSkin: cos.gun || 'standard' };
   return root;
 }
 // Recolour a gun's body parts for a gun skin.
 function skinGun(gun, skin) {
   const col = GUN_SKIN[skin];
   if (!col) return gun;
+  gun.userData.onMeshy = (model) => skinGun(model, skin);
   gun.traverse((o) => {
     if (!o.isMesh) return;
     o.material = o.material.clone();
@@ -580,7 +587,7 @@ function refreshLineup(members) {
   const list = members && members.length ? members : [{ name: profile.name, primary: profile.primary, level: FL.levelFor(profile.xp), me: true }];
   for (const m of list) if (m.me) m.cos = home.cosPreview || profile.cos;
   list.slice(0, 5).forEach((m, i) => {
-    const s = makeSoldier(0, m.cos);
+    const s = meshifySoldier(makeSoldier(0, m.cos), TEAM_HEX[0]);
     setSoldierGun(s, home.armory && m.me && GUNSPEC[home.preview] ? home.preview : (m.me ? profile.primary : m.primary) || 'carbine');
     s.position.y = 0.14;
     s.rotation.y = i ? (i % 2 ? 0.35 : -0.35) : 0.25;
@@ -599,6 +606,7 @@ function updateHome(dt, t) {
     u.upper.rotation.x = -0.35 + Math.sin(t * 1.6 + s.id) * 0.02;
     u.body.position.y = Math.sin(t * 1.6 + s.id) * 0.01;
     u.head.rotation.y = Math.sin(t * 0.5 + s.id) * 0.25;
+    animateSoldier(s, { dist: 0, moving: false, speed: 0, crouch: 0, pitch: -0.15, alive: true }, dt);
   }
   if (home.gun) { home.gun.rotation.y += dt * 0.6; home.gun.position.y = 1.4 + Math.sin(t * 1.5) * 0.04; }
   // Name plates
@@ -1393,7 +1401,7 @@ function onRoster(list) {
     let v = G.views.get(r.id);
     if (v && v.team !== r.team) { scene.remove(v.model); G.views.delete(r.id); v = null; }
     if (!v) {
-      const model = makeSoldier(r.team, r.cos);
+      const model = meshifySoldier(makeSoldier(r.team, r.cos), TEAM_HEX[r.team]);
       const v2 = { id: r.id, team: r.team, model, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, alive: true, moving: false, w: 'carbine', hp: 100, fall: 0, tag: null, walk: Math.random() * 6 };
       scene.add(model);
       G.views.set(r.id, v2);
@@ -1635,6 +1643,9 @@ function updateViews(dt, t) {
       v.fall = Math.min(1, v.fall + dt * 3);
       u.body.rotation.x = v.fall * 1.45; u.body.position.y = 0;
     }
+    v.spd = lerp(v.spd || 0, teleport ? 0 : Math.hypot(v.x - (v.px ?? v.x), v.z - (v.pz ?? v.z)) / Math.max(dt, 1e-3), Math.min(1, dt * 6));
+    v.px = v.x; v.pz = v.z;
+    animateSoldier(m, { dist: Math.hypot(v.x - camera.position.x, v.z - camera.position.z), moving: v.moving, speed: v.spd, crouch: v.cro, pitch: v.pitch, alive: v.alive }, dt);
     // Friends' tags show at any range; other teammates' only up close.
     if (v.tag) v.tag.visible = v.alive && (v.friend || Math.hypot(v.x - P.x, v.z - P.z) < 45);
     if (v.firing && v.alive && v.id !== G.myId && Math.random() < 0.5) sprite(glowTex, muzzleOf(v), 0.45, 0.04, { add: true });

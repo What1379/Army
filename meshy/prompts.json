@@ -1,5 +1,5 @@
 {
-  "_readme": "Prompts for tools/meshy.py. Key = vehicle type from shared.js; '<type>.turret' is fitted onto the rotating turret. Optional per-model fields (also editable later in public/models/index.json): rotY (radians, turn the model so its front faces -Z; default -pi/2, which suits Meshy's -X-facing models), fit ('contain' or 'length'), scale, y (lift in model units), tint (0-1 toward the team color, default -pi/2, which suits Meshy's -X-facing models.3), replace ('all' or 'body' = keep the procedural turret slot).",
+  "_readme": "Prompts for tools/meshy.py. Key = vehicle type from shared.js; '<type>.turret' is fitted onto the rotating turret. Optional per-model fields (also editable later in public/models/index.json): rotY (radians, turn the model so its front faces -Z; default -pi/2, which suits Meshy's -X-facing models), fit ('contain' or 'length'), scale, y (lift in model units), tint (0-1 toward the team color, default -pi/2, which suits Meshy's -X-facing models.3), replace ('all' or 'body' = keep the procedural turret slot). Keys starting with 'gun.' replace that weapon id from shared.js. 'soldier' is rigged: rig.animations maps each role to [Meshy library action id, its name].",
   "defaults": {
     "ai_model": "latest",
     "texture_model": "meshy-7",
@@ -159,6 +159,40 @@
     },
     "flak": {
       "prompt": "WWII twin-barrel anti-aircraft flak cannon on a pedestal inside a ring of sandbags, stylized military video game asset, clean hard-surface model, olive drab and grey paint, no base, no ground plane, no people"
+    },
+    "soldier": {
+      "prompt": "full body modern special forces commando soldier standing in an A-pose, combat helmet with goggles, tactical plate carrier vest with pouches, knee pads, gloves, combat boots, grey-green uniform, empty hands, no weapon, no backpack straps hanging, stylized military video game character, clean readable shapes",
+      "pose_mode": "a-pose",
+      "target_polycount": 10000,
+      "rig": {
+        "height": 1.8,
+        "animations": {
+          "idle": [
+            585,
+            "Rifle Aim Turn Right"
+          ],
+          "walk": [
+            234,
+            "Walk Forward While Shooting"
+          ],
+          "run": [
+            511,
+            "Rifle Charge"
+          ],
+          "crouch": [
+            524,
+            "Cautious Crouch Walk Forward"
+          ]
+        }
+      }
+    },
+    "gun.carbine": {
+      "prompt": "compact modern assault carbine rifle with a short barrel, collapsible stock, red dot sight and curved magazine, side view, stylized military video game asset, clean hard-surface model, black and dark grey metal, no hands, no stand",
+      "target_polycount": 6000
+    },
+    "gun.pistol": {
+      "prompt": "military 9mm semi-automatic service pistol, side view, stylized military video game asset, clean hard-surface model, black metal with a textured grip, no hands, no holster, no stand",
+      "target_polycount": 4000
     }
   }
 }
