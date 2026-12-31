@@ -39,6 +39,9 @@
     "biplane": {
       "file": "biplane.glb"
     },
+    "bomber": {
+      "file": "bomber.glb"
+    },
     "carrier": {
       "file": "carrier.glb",
       "fit": "length"
@@ -48,6 +51,9 @@
     },
     "comet": {
       "file": "comet.glb"
+    },
+    "corsair": {
+      "file": "corsair.glb"
     },
     "corvette": {
       "file": "corvette.glb",
@@ -63,6 +69,9 @@
     },
     "dive": {
       "file": "dive.glb"
+    },
+    "flak": {
+      "file": "flak.glb"
     },
     "frigate": {
       "file": "frigate.glb",
@@ -102,8 +111,14 @@
     "ltank.turret": {
       "file": "ltank.turret.glb"
     },
+    "mustang": {
+      "file": "mustang.glb"
+    },
     "plane": {
       "file": "plane.glb"
+    },
+    "raptor": {
+      "file": "raptor.glb"
     },
     "rtank": {
       "file": "rtank.glb",
@@ -146,6 +161,9 @@
     },
     "warthog": {
       "file": "warthog.glb"
+    },
+    "zephyr": {
+      "file": "zephyr.glb"
     }
   }
 }
