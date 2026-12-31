@@ -193,6 +193,118 @@
     "gun.pistol": {
       "prompt": "military 9mm semi-automatic service pistol, side view, stylized military video game asset, clean hard-surface model, black metal with a textured grip, no hands, no holster, no stand",
       "target_polycount": 4000
+    },
+    "gun.smg": {
+      "prompt": "compact submachine gun with a folding stock, short barrel and straight magazine, matte black, side view, stylized military video game asset, clean hard-surface model, no hands, no stand, no person",
+      "target_polycount": 6000
+    },
+    "gun.scout": {
+      "prompt": "lightweight scout marksman carbine with a long thin barrel, small scope and wooden furniture, side view, stylized military video game asset, clean hard-surface model, no hands, no stand, no person",
+      "target_polycount": 6000
+    },
+    "gun.shotgun": {
+      "prompt": "pump-action combat shotgun with a tube magazine under the barrel, black polymer stock, side view, stylized military video game asset, clean hard-surface model, no hands, no stand, no person",
+      "target_polycount": 6000
+    },
+    "gun.rifle": {
+      "prompt": "modern assault rifle with a fixed stock, carry handle optic and curved magazine, dark grey, side view, stylized military video game asset, clean hard-surface model, no hands, no stand, no person",
+      "target_polycount": 6000
+    },
+    "gun.burst": {
+      "prompt": "futuristic three-round-burst assault rifle with angular panels, holographic sight, tan and black, side view, stylized military video game asset, clean hard-surface model, no hands, no stand, no person",
+      "target_polycount": 6000
+    },
+    "gun.dmr": {
+      "prompt": "designated marksman rifle with a long free-float barrel, medium scope and bipod folded under the handguard, side view, stylized military video game asset, clean hard-surface model, no hands, no stand, no person",
+      "target_polycount": 6000
+    },
+    "gun.sniper": {
+      "prompt": "huge .50 caliber bolt-action sniper rifle with a long fluted barrel, big muzzle brake, large scope and bipod, side view, stylized military video game asset, clean hard-surface model, no hands, no stand, no person",
+      "target_polycount": 6000
+    },
+    "gun.lmg": {
+      "prompt": "belt-fed light machine gun with a box magazine, bipod and carrying handle, side view, stylized military video game asset, clean hard-surface model, no hands, no stand, no person",
+      "target_polycount": 6000
+    },
+    "gun.auto12": {
+      "prompt": "fully automatic combat shotgun with a drum magazine and bulky receiver, black and olive, side view, stylized military video game asset, clean hard-surface model, no hands, no stand, no person",
+      "target_polycount": 6000
+    },
+    "gun.gl": {
+      "prompt": "six-shot revolving grenade launcher with a large cylinder drum and short fat barrel, side view, stylized military video game asset, clean hard-surface model, no hands, no stand, no person",
+      "target_polycount": 6000
+    },
+    "gun.rocket": {
+      "prompt": "shoulder-fired rocket launcher tube with a pointed rocket warhead loaded in the front, olive green, side view, stylized military video game asset, clean hard-surface model, no hands, no stand, no person",
+      "target_polycount": 6000
+    },
+    "gun.minigun": {
+      "prompt": "handheld six-barrel rotary minigun with a large ammo box and carry handle, gunmetal grey, side view, stylized military video game asset, clean hard-surface model, no hands, no stand, no person",
+      "target_polycount": 6000
+    },
+    "gun.pdw": {
+      "prompt": "compact personal defense weapon with a top-mounted magazine and bullpup layout, black polymer, side view, stylized military video game asset, clean hard-surface model, no hands, no stand, no person",
+      "target_polycount": 6000
+    },
+    "gun.dbarrel": {
+      "prompt": "double-barrel side-by-side shotgun with a wooden stock and engraved steel receiver, side view, stylized military video game asset, clean hard-surface model, no hands, no stand, no person",
+      "target_polycount": 6000
+    },
+    "gun.bullpup": {
+      "prompt": "bullpup assault rifle with the magazine behind the grip, integrated scope, sand colored, side view, stylized military video game asset, clean hard-surface model, no hands, no stand, no person",
+      "target_polycount": 6000
+    },
+    "gun.slug": {
+      "prompt": "heavy single-shot slug shotgun with a thick barrel, rifle sights and reinforced stock, side view, stylized military video game asset, clean hard-surface model, no hands, no stand, no person",
+      "target_polycount": 6000
+    },
+    "gun.battle": {
+      "prompt": "heavy battle rifle with a long barrel, wooden handguard, steel receiver and straight box magazine, side view, stylized military video game asset, clean hard-surface model, no hands, no stand, no person",
+      "target_polycount": 6000
+    },
+    "gun.hmg": {
+      "prompt": "heavy machine gun with a thick barrel, ammo belt box, spade grips and bipod, side view, stylized military video game asset, clean hard-surface model, no hands, no stand, no person",
+      "target_polycount": 6000
+    },
+    "gun.mrl": {
+      "prompt": "handheld multi-barrel rocket launcher with four tubes in a square cluster, olive green, side view, stylized military video game asset, clean hard-surface model, no hands, no stand, no person",
+      "target_polycount": 6000
+    },
+    "gun.rail": {
+      "prompt": "futuristic rail rifle with glowing blue energy coils along a long barrel and a sleek scope, side view, stylized military video game asset, clean hard-surface model, no hands, no stand, no person",
+      "target_polycount": 6000
+    },
+    "gun.amr": {
+      "prompt": "massive anti-materiel rifle with an extremely long barrel, huge muzzle brake, scope and heavy bipod, side view, stylized military video game asset, clean hard-surface model, no hands, no stand, no person",
+      "target_polycount": 6000
+    },
+    "gun.talon": {
+      "prompt": "short carbine with a skeleton stock, red dot sight and vertical foregrip, dark green, side view, stylized military video game asset, clean hard-surface model, no hands, no stand, no person",
+      "target_polycount": 6000
+    },
+    "gun.wasp": {
+      "prompt": "tiny machine pistol style compact SMG with a stubby barrel and extended magazine, side view, stylized military video game asset, clean hard-surface model, no hands, no stand, no person",
+      "target_polycount": 6000
+    },
+    "gun.kite": {
+      "prompt": "semi-automatic marksman rifle with a thumbhole stock, long scope and slim handguard, white and grey, side view, stylized military video game asset, clean hard-surface model, no hands, no stand, no person",
+      "target_polycount": 6000
+    },
+    "gun.brute": {
+      "prompt": "heavy assault rifle with a thick barrel shroud, large drum magazine and big muzzle device, side view, stylized military video game asset, clean hard-surface model, no hands, no stand, no person",
+      "target_polycount": 6000
+    },
+    "gun.saw": {
+      "prompt": "squad automatic weapon light machine gun with a long belt box, bipod and heat shield, side view, stylized military video game asset, clean hard-surface model, no hands, no stand, no person",
+      "target_polycount": 6000
+    },
+    "gun.mauler": {
+      "prompt": "drum-fed combat shotgun with a big round drum magazine, pistol grip and short stock, side view, stylized military video game asset, clean hard-surface model, no hands, no stand, no person",
+      "target_polycount": 6000
+    },
+    "gun.spear": {
+      "prompt": "anti-tank guided missile launcher with a thick tube, sighting unit and handgrip, olive drab, side view, stylized military video game asset, clean hard-surface model, no hands, no stand, no person",
+      "target_polycount": 6000
     }
   }
 }

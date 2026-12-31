@@ -83,6 +83,18 @@
     "gun.pistol": {
       "file": "gun.pistol.glb"
     },
+    "gun.scout": {
+      "file": "gun.scout.glb"
+    },
+    "gun.shotgun": {
+      "file": "gun.shotgun.glb"
+    },
+    "gun.smg": {
+      "file": "gun.smg.glb"
+    },
+    "gun.talon": {
+      "file": "gun.talon.glb"
+    },
     "gunboat": {
       "file": "gunboat.glb",
       "fit": "length"
