@@ -21,9 +21,10 @@ function load(key) {
     (err) => { console.warn(`Meshy model ${key} failed to load`, err); res(null); })));
   return loading.get(key);
 }
-function whenLoaded(key, fn) {
-  if (ready.has(key)) return fn(ready.get(key));
-  load(key).then((s) => s && fn(s));
+// Calls fn with every key's scene (null if it failed), right away if they're all loaded already.
+function whenLoaded(keys, fn) {
+  if (keys.every((k) => ready.has(k))) return fn(keys.map((k) => ready.get(k)));
+  Promise.all(keys.map(load)).then(fn);
 }
 
 // Meshes under root, not descending into `skip`.
@@ -72,6 +73,7 @@ function place(scene, e, root, meshes, tint) {
   });
   pivot.add(obj); pivot.updateMatrixWorld(true);
   const src = new THREE.Box3().setFromObject(obj), ss = src.getSize(new THREE.Vector3()), ts = box.getSize(new THREE.Vector3());
+  if (e.maxWidth) ts.x = Math.min(ts.x, e.maxWidth);
   const s = (e.fit === 'length' ? ts.z / ss.z : e.fit === 'width' ? ts.x / ss.x : Math.min(ts.x / ss.x, ts.y / ss.y, ts.z / ss.z)) * (e.scale || 1);
   // 'origin' puts the model's bulk (vertex average, which a thin barrel barely moves) on root's pivot.
   const sc = e.anchor === 'origin' ? centroid(obj) : src.getCenter(new THREE.Vector3());
@@ -80,6 +82,27 @@ function place(scene, e, root, meshes, tint) {
   pivot.position.set(tc.x - sc.x * s, box.min.y - src.min.y * s + (e.y || 0) * s, tc.z - sc.z * s);
   pivot.userData.meshy = true;
   root.add(pivot);
+  return pivot;
+}
+
+// Moves the turret down (or up) onto the Meshy hull's deck and returns how wide the turret may be.
+// Deck height is a high percentile of the hull's vertex heights near the turret, so antennas don't count.
+function seatTurret(g, hull, turret) {
+  g.updateWorldMatrix(true, true);
+  const inv = g.matrixWorld.clone().invert(), m = new THREE.Matrix4(), v = new THREE.Vector3(), box = new THREE.Box3().setFromObject(hull);
+  box.applyMatrix4(inv);
+  const size = box.getSize(new THREE.Vector3()), ys = [];
+  hull.traverse((o) => {
+    if (!o.isMesh) return;
+    m.multiplyMatrices(inv, o.matrixWorld);
+    const pos = o.geometry.attributes.position;
+    for (let i = 0; i < pos.count; i += 2) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(m);
+      if (Math.abs(v.x - turret.position.x) < size.x * 0.3 && Math.abs(v.z - turret.position.z) < size.z * 0.25) ys.push(v.y);
+    }
+  });
+  if (ys.length > 20) { ys.sort((a, b) => a - b); turret.position.y = ys[Math.floor(ys.length * 0.97)]; }
+  return size.x * 0.75;
 }
 
 // Swap a vehicle group built by makeVehicle for its Meshy model(s). Safe to call before anything loads.
@@ -89,8 +112,15 @@ export function meshify(g, type, teamHex) {
     const tk = type + '.turret', main = entries[type];
     // Turrets match the procedural turret's width and sit on its pivot, so a long barrel doesn't shrink or shift them.
     const tur = turret && entries[tk] && { fit: 'width', anchor: 'origin', ...entries[tk] };
-    if (tur) whenLoaded(tk, (s) => place(s, tur, turret, meshesUnder(turret), tint));
-    if (main) whenLoaded(type, (s) => place(s, main, g, meshesUnder(g, main.replace === 'body' ? turret : null), tint));
+    const keys = [main && type, tur && tk].filter(Boolean);
+    if (!keys.length) return;
+    whenLoaded(keys, (scenes) => {
+      const [hullScene, turScene] = main ? scenes : [null, scenes[0]];
+      const hull = hullScene && place(hullScene, main, g, meshesUnder(g, main.replace === 'body' ? turret : null), tint);
+      // With both parts, the turret is fitted to the Meshy hull it sits on rather than the procedural one.
+      const fit = hull && main.replace === 'body' ? { maxWidth: seatTurret(g, hull, turret) } : {};
+      if (turScene) place(turScene, { ...tur, ...fit }, turret, meshesUnder(turret), tint);
+    });
   };
   if (entries) go(); else indexReady.then(go);
   return g;

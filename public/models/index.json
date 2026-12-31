@@ -1,11 +1,62 @@
 {
   "models": {
+    "aatank": {
+      "file": "aatank.glb",
+      "replace": "body"
+    },
+    "aatank.turret": {
+      "file": "aatank.turret.glb"
+    },
+    "apc": {
+      "file": "apc.glb",
+      "replace": "body"
+    },
+    "apc.turret": {
+      "file": "apc.turret.glb"
+    },
+    "arty": {
+      "file": "arty.glb",
+      "replace": "body"
+    },
+    "arty.turret": {
+      "file": "arty.turret.glb"
+    },
+    "behemoth": {
+      "file": "behemoth.glb",
+      "replace": "body"
+    },
+    "behemoth.turret": {
+      "file": "behemoth.turret.glb",
+      "scale": 0.8
+    },
     "gunboat": {
       "file": "gunboat.glb",
       "fit": "length"
     },
+    "htank": {
+      "file": "htank.glb",
+      "replace": "body"
+    },
+    "htank.turret": {
+      "file": "htank.turret.glb",
+      "scale": 0.8
+    },
+    "ltank": {
+      "file": "ltank.glb",
+      "replace": "body"
+    },
+    "ltank.turret": {
+      "file": "ltank.turret.glb"
+    },
     "plane": {
       "file": "plane.glb"
+    },
+    "rtank": {
+      "file": "rtank.glb",
+      "replace": "body"
+    },
+    "rtank.turret": {
+      "file": "rtank.turret.glb"
     },
     "tank": {
       "file": "tank.glb",
@@ -13,6 +64,13 @@
     },
     "tank.turret": {
       "file": "tank.turret.glb"
+    },
+    "td": {
+      "file": "td.glb",
+      "replace": "body"
+    },
+    "td.turret": {
+      "file": "td.turret.glb"
     }
   }
 }
