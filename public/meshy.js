@@ -147,7 +147,7 @@ export function meshifyGun(g, id) {
 // The rigged Meshy commando replaces nearby soldiers; far ones keep the cheap procedural body.
 // The procedural groups still drive everything: the gun holder follows the Meshy right hand,
 // the head group (and any hat) follows the Meshy head, and body.rotation still does the death fall.
-const SOLDIER_NEAR = 45;
+const SOLDIER_NEAR = 35;
 const RUN_SPEED = 7.5;
 const CHEST_Y = 1.3; // height of the blocky soldier's chest, which the accessories were placed around
 const _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _ax = new THREE.Vector3();
@@ -234,7 +234,7 @@ export function animateSoldier(root, s, dt) {
   }
   // Frozen when dead (body.rotation does the fall), when crouched and still, and for idle, which holds
   // the rifle-aim clip's first frame as the standing pose.
-  for (const [r, a] of Object.entries(m.actions)) a.timeScale = !s.alive || r === 'idle' || (r === 'crouch' && !s.moving) ? 0 : 1;
+  for (const r in m.actions) m.actions[r].timeScale = !s.alive || r === 'idle' || (r === 'crouch' && !s.moving) ? 0 : 1;
   // The aim bend is added on top of the clip, so start from the rest pose in case no clip drives the spine.
   if (m.bones.spine) m.bones.spine.quaternion.copy(m.bones.spineRest);
   m.mixer.update(dt);
@@ -246,9 +246,8 @@ export function animateSoldier(root, s, dt) {
     b.spine.parent.getWorldQuaternion(_q); _ax.applyQuaternion(_q.invert());
     b.spine.quaternion.premultiply(_q.setFromAxisAngle(_ax, s.pitch * 0.8));
   }
-  root.updateMatrixWorld(true); // this frame's pose and position, before reading the hand and head
   u.upper.rotation.x = s.pitch * 0.8; // the gun tilts with the spine bend, not the procedural arm angle
-  root.updateMatrixWorld(true);
+  root.updateMatrixWorld(true); // this frame's pose and position, before reading the hand and head
   if (b.hand) { b.hand.getWorldPosition(_v); u.gunHolder.position.copy(u.upper.worldToLocal(_v)); u.gunHolder.position.y += 0.03; }
   if (b.head) { b.head.getWorldPosition(_v); u.head.position.copy(u.body.worldToLocal(_v)); u.head.position.y += 0.04; }
   // Accessories (bandolier, radio, cape...) were placed around the blocky chest; move them with the Meshy chest.

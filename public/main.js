@@ -5,7 +5,16 @@ import { buildWarBackdrop, themeSky, skyEnvironment, tintGround, grassTufts } fr
 
 const FL = window.FL;
 const { WEAPONS, PHYS } = FL;
-const $ = (id) => document.getElementById(id);
+const $els = new Map();
+const $ = (id) => {
+  let e = $els.get(id);
+  if (!e || !e.isConnected) { e = document.getElementById(id); if (e) $els.set(id, e); }
+  return e;
+};
+// Per-frame HUD writes: only touch the DOM when the value changed (every write makes the browser redo layout).
+const setText = (id, v) => { const e = $(id); v = String(v); if (e._txt !== v) { e._txt = v; e.textContent = v; } };
+const setHtml = (id, v) => { const e = $(id); if (e._html !== v) { e._html = v; e.innerHTML = v; } };
+const setStyle = (id, k, v) => { const st = $(id).style; v = String(v); if (st[k] !== v) st[k] = v; };
 const now = () => performance.now() / 1000;
 const lerp = (a, b, t) => a + (b - a) * t;
 const TEAM_HEX = ['#2f8cff', '#ff4b3e'];
@@ -19,8 +28,9 @@ const profile = Object.assign({ uid: Math.random().toString(36).slice(2, 12) + D
 const touchDevice = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 // Phones and tablets start with lighter graphics so everything (tanks and planes included) renders smoothly.
 const settings = Object.assign({ sens: 1, scopeToggle: true, fov: 80, vol: 0.7, shadows: !touchDevice, sharp: !touchDevice }, store.get('fl3_settings', {}));
-// Sharp: render at least 1.5× (supersampled on regular screens, native on Retina).
-const pixelRatio = () => (settings.sharp ? Math.min(2, Math.max(devicePixelRatio, 1.5)) : Math.min(devicePixelRatio, 1.25));
+// Sharp: up to 1.5× on Retina screens (never supersampled). perf.scale lowers it while frames run slow.
+const perf = { scale: 1, cap: 1, acc: 0, n: 0, calm: 0 };
+const pixelRatio = () => (settings.sharp ? Math.min(devicePixelRatio, 1.5) : Math.min(devicePixelRatio, 1)) * perf.scale;
 const saveProfile = () => { store.set('fl3_profile', profile); syncProfile(); renderTopbar(); };
 const saveSettings = () => store.set('fl3_settings', settings);
 // Touch controls vs mouse + keyboard. Starts from the device type, then follows whatever input the player actually uses
@@ -45,7 +55,7 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
 renderer.shadowMap.enabled = settings.shadows;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.autoClear = false;
 
 const camera = new THREE.PerspectiveCamera(settings.fov, 1, 0.05, 600);
@@ -792,6 +802,7 @@ function specialBox(b, th) {
   }
   return null;
 }
+const SHADOW_R = 75; // half-size of the shadow box around the camera, metres (see followShadow)
 const world = { id: null, group: null, flags: [], rings: [], banners: [], snow: null };
 // Builds (or reuses) the 3D battlefield for a map. Returns the compiled map.
 function buildWorld(mapId) {
@@ -806,14 +817,16 @@ function buildWorld(mapId) {
   // The sky's reflections now light things too, so the flat ambient fill is turned down to match.
   g.add(new THREE.HemisphereLight(th.hemi[0], th.hemi[1], th.hemi[2] * 0.7));
   const sun = new THREE.DirectionalLight(th.sun[0], th.sun[1]);
-  // Far enough out that the shadow camera covers the whole (big) map.
-  const sunR = Math.hypot(map.hx, map.hz) + 30;
+  // The shadow box follows the camera (followShadow), so only what's near you is drawn into the shadow map.
+  const sunR = 160;
   sun.position.set(-50, 90, 35).setLength(sunR); sun.target.position.set(0, 0, 0);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
-  Object.assign(sun.shadow.camera, { left: -map.hx - 15, right: map.hx + 15, top: map.hz + 15, bottom: -map.hz - 15, near: 5, far: sunR * 2 + 20 });
+  Object.assign(sun.shadow.camera, { left: -SHADOW_R, right: SHADOW_R, top: SHADOW_R, bottom: -SHADOW_R, near: 5, far: sunR * 2 });
   sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.04;
   g.add(sun, sun.target);
+  world.sun = sun; world.sunOff = sun.position.clone();
+  perf.cap = 1; // a new map gets another go at full resolution
   // Gradient sky with the sun and drifting clouds; its horizon is the fog colour, so distant ground fades into it.
   world.sky = themeSky(th, sun.position, map.theme);
   g.add(world.sky);
@@ -2728,19 +2741,27 @@ function showDamageDir(ax, az) {
 }
 
 const mm = $('minimap'), mctx = mm.getContext('2d');
+let mmT = 0, mmBase = null;
 function drawMinimap() {
   const map = G.map, W = mm.width, H = mm.height, sx = W / (map.hx * 2), sz = H / (map.hz * 2);
   const X = (x) => (x + map.hx) * sx, Z = (z) => (z + map.hz) * sz;
+  const t = now();
+  if (t - mmT < 0.05) return;
+  mmT = t;
+  if (!mmBase || mmBase.map !== map || mmBase.width !== W || mmBase.height !== H) {
+    const c = document.createElement('canvas'), ctx = c.getContext('2d');
+    c.width = W; c.height = H; mmBase = { map, width: W, height: H, c };
+    if (map.water) { const W = map.water; ctx.fillStyle = 'rgba(42,127,176,.75)'; ctx.fillRect(X(W.x0), 0, X(W.x1) - X(W.x0), H); ctx.fillStyle = 'rgba(160,160,150,.8)'; for (const bz of W.bridges) ctx.fillRect(X(W.x0), Z(bz - W.bw), X(W.x1) - X(W.x0), Math.max(2, W.bw * 2 * sz)); }
+    ctx.fillStyle = 'rgba(160,170,150,.55)';
+    for (const b of map.boxes) if (b.kind !== 'wall') ctx.fillRect(X(b.minx), Z(b.minz), Math.max(1, b.w * sx), Math.max(1, b.d * sz));
+  }
   mctx.clearRect(0, 0, W, H);
-  if (map.water) { const W = map.water; mctx.fillStyle = 'rgba(42,127,176,.75)'; mctx.fillRect(X(W.x0), 0, X(W.x1) - X(W.x0), H); mctx.fillStyle = 'rgba(160,160,150,.8)'; for (const bz of W.bridges) mctx.fillRect(X(W.x0), Z(bz - W.bw), X(W.x1) - X(W.x0), Math.max(2, W.bw * 2 * sz)); }
-  mctx.fillStyle = 'rgba(160,170,150,.55)';
-  for (const b of map.boxes) if (b.kind !== 'wall') mctx.fillRect(X(b.minx), Z(b.minz), Math.max(1, b.w * sx), Math.max(1, b.d * sz));
+  mctx.drawImage(mmBase.c, 0, 0);
   if (map.capture) { const C = map.capture; mctx.strokeStyle = TEAM_HEX[1]; mctx.lineWidth = 2; mctx.beginPath(); mctx.arc(X(C.x), Z(C.z), Math.max(4, C.r * sx), 0, 7); mctx.stroke(); mctx.fillStyle = '#fff'; mctx.fillRect(X(C.x) - 1, Z(C.z) - 6, 2, 7); mctx.fillStyle = TEAM_HEX[1]; mctx.fillRect(X(C.x) + 1, Z(C.z) - 6, 5, 3); }
   if (G.mode === 'ctf' && G.flags) G.flags.forEach((f, i) => {
     mctx.fillStyle = TEAM_HEX[i]; mctx.strokeStyle = '#fff'; mctx.lineWidth = 1.5;
     mctx.beginPath(); mctx.arc(X(f[1]), Z(f[2]), 4.5, 0, 7); mctx.fill(); mctx.stroke();
   });
-  const t = now();
   for (const v of G.views.values()) {
     if (!v.alive || v.id === G.myId) continue;
     const spotted = v.team !== G.team && t - (G.lastFired.get(v.id) || -9) < 2;
@@ -2782,7 +2803,7 @@ function objectiveMarkers() {
       if (!v || !v.alive) continue;
       const pos = new THREE.Vector3(v.x, v.y + 2.6, v.z);
       const [x, y] = screenPos(pos);
-      html += `<div class="marker" style="left:${x}px;top:${y}px"><b style="background:var(--red)">♛</b>ENEMY COMMANDER<br>${Math.round(pos.distanceTo(camera.position))}m</div>`;
+      html += `<div class="marker" style="left:${x | 0}px;top:${y | 0}px"><b style="background:var(--red)">♛</b>ENEMY COMMANDER<br>${Math.round(pos.distanceTo(camera.position))}m</div>`;
     }
     return html;
   }
@@ -2799,7 +2820,7 @@ function objectiveMarkers() {
     x = Math.max(40, Math.min(innerWidth - 40, x)); y = Math.max(110, Math.min(innerHeight - 60, y));
     const mine = i === G.team;
     const label = mine ? (f[0] === 0 ? 'DEFEND' : f[0] === 1 ? 'KILL CARRIER' : 'RETURN') : (f[0] === 1 ? 'ESCORT' : 'TAKE');
-    html += `<div class="marker" style="left:${x}px;top:${y}px"><b style="background:${TEAM_HEX[i]}">⚑</b>${label}<br>${d}m</div>`;
+    html += `<div class="marker" style="left:${x | 0}px;top:${y | 0}px"><b style="background:${TEAM_HEX[i]}">⚑</b>${label}<br>${d}m</div>`;
   });
   // My own base when carrying.
   const carrying = G.flags[1 - G.team][0] === 1 && G.flags[1 - G.team][3] === G.myId;
@@ -2808,7 +2829,7 @@ function objectiveMarkers() {
     let x = (p.x * 0.5 + 0.5) * innerWidth, y = (-p.y * 0.5 + 0.5) * innerHeight;
     if (p.z > 1) { x = innerWidth - x; y = innerHeight - 40; }
     x = Math.max(40, Math.min(innerWidth - 40, x)); y = Math.max(110, Math.min(innerHeight - 60, y));
-    html += `<div class="marker" style="left:${x}px;top:${y}px"><b style="background:var(--good)">⌂</b>CAPTURE</div>`;
+    html += `<div class="marker" style="left:${x | 0}px;top:${y | 0}px"><b style="background:var(--good)">⌂</b>CAPTURE</div>`;
   }
   return html;
 }
@@ -2829,11 +2850,11 @@ function vehicleMarkers() {
     const x = (p.x * 0.5 + 0.5) * innerWidth, y = (-p.y * 0.5 + 0.5) * innerHeight;
     const icon = isPlane(v.type) ? '✈' : isFlak(v.type) ? '✷' : isShip(v.type) ? '⛴' : '▣';
     if (!mine && isFlak(v.type) && d > 120) continue;
-    html += `<div class="marker vmark" style="left:${x}px;top:${y}px"><b style="background:${mine ? 'var(--good)' : 'var(--red)'}">${icon}</b>${mine ? FL.VEHICLES[v.type].name.toUpperCase() : 'ENEMY ' + (isPlane(v.type) ? 'AIRCRAFT' : isShip(v.type) ? 'SHIP' : 'ARMOR')}<br>${Math.round(d)}m</div>`;
+    html += `<div class="marker vmark" style="left:${x | 0}px;top:${y | 0}px"><b style="background:${mine ? 'var(--good)' : 'var(--red)'}">${icon}</b>${mine ? FL.VEHICLES[v.type].name.toUpperCase() : 'ENEMY ' + (isPlane(v.type) ? 'AIRCRAFT' : isShip(v.type) ? 'SHIP' : 'ARMOR')}<br>${Math.round(d)}m</div>`;
   }
   return html;
 }
-function updateMarkers() { $('markers').innerHTML = objectiveMarkers() + vehicleMarkers(); }
+function updateMarkers() { setHtml('markers', objectiveMarkers() + vehicleMarkers()); }
 // Top 5 of your team, live.
 let boardT = 0;
 function updateTeamBoard() {
@@ -2850,35 +2871,35 @@ function updateTeamBoard() {
   const mine = rows.findIndex((r) => r.id === G.myId);
   const top = rows.slice(0, 5);
   if (mine >= 5) top.push(rows[mine]);
-  $('teamBoard').innerHTML = `<div class="tbh t${G.team}">YOUR TEAM</div>` + top.map((r) => {
+  setHtml('teamBoard', `<div class="tbh t${G.team}">YOUR TEAM</div>` + top.map((r) => {
     const pos = rows.indexOf(r) + 1;
     return `<div class="tbr ${r.id === G.myId ? 'me' : ''}"><span>${pos}.</span><span class="n">${esc(r.name)}</span><span>${r.k}/${r.d}</span><b>${r.sc}</b></div>`;
-  }).join('');
+  }).join(''));
 }
 
 function updateHUD() {
   updateTeamBoard();
   const nade = G.kit === 'grenadier' && G.alive && !P.veh;
   $('nadeHud').classList.toggle('hidden', !nade);
-  if (nade) { const w = nadeReady - now(); $('nadeHud').innerHTML = `GRENADES ∞ [${isTouch ? 'NADE' : 'F'}] ${w > 0 ? '<span style="color:var(--dim)">' + w.toFixed(1) + 's</span>' : '<b style="color:var(--good)">READY</b>'}`; }
+  if (nade) { const w = nadeReady - now(); setHtml('nadeHud', `GRENADES ∞ [${isTouch ? 'NADE' : 'F'}] ${w > 0 ? '<span style="color:var(--dim)">' + w.toFixed(1) + 's</span>' : '<b style="color:var(--good)">READY</b>'}`); }
   if (isTouch) $('tNade').classList.toggle('hidden', !nade);
   const w = WEAPONS[curW()];
   const hp = Math.max(0, Math.round(G.alive ? (G.hp ?? 100) : 0)), maxHp = FL.ROLES[G.kit || 'assault'].hp;
-  $('hpNum').textContent = hp;
-  $('hpFill').style.width = Math.min(100, (hp / maxHp) * 100) + '%';
-  $('roleTag').textContent = FL.ROLES[G.kit || 'assault'].icon + ' ' + FL.ROLES[G.kit || 'assault'].name.toUpperCase();
+  setText('hpNum', hp);
+  setStyle('hpFill', 'width', Math.min(100, (hp / maxHp) * 100) + '%');
+  setText('roleTag', FL.ROLES[G.kit || 'assault'].icon + ' ' + FL.ROLES[G.kit || 'assault'].name.toUpperCase());
   $('hpBar').classList.toggle('low', hp < 35);
-  $('ammoNum').innerHTML = Wp.reloadEnd ? 'RELOADING' : `${Wp.mag[curW()]}<small> / ${w.mag}</small>`;
-  $('wName').textContent = w.name.toUpperCase();
-  $('wSlots').textContent = `[1] ${WEAPONS[Wp.slots[0]].name} · [2] ${WEAPONS[Wp.slots[1]].name}`;
-  $('stance').textContent = P.slideT > 0 ? 'SLIDING' : P.crouch ? 'CROUCHED' : P.sprintK > 0.5 ? 'SPRINTING' : '';
-  $('sc0').textContent = G.score[0]; $('sc1').textContent = G.score[1];
+  setHtml('ammoNum', Wp.reloadEnd ? 'RELOADING' : `${Wp.mag[curW()]}<small> / ${w.mag}</small>`);
+  setText('wName', w.name.toUpperCase());
+  setText('wSlots', `[1] ${WEAPONS[Wp.slots[0]].name} · [2] ${WEAPONS[Wp.slots[1]].name}`);
+  setText('stance', P.slideT > 0 ? 'SLIDING' : P.crouch ? 'CROUCHED' : P.sprintK > 0.5 ? 'SPRINTING' : '');
+  setText('sc0', G.score[0]); setText('sc1', G.score[1]);
   $('capBar').classList.toggle('hidden', G.mode !== 'dday');
   if (G.mode === 'dday') {
     const ct = FL.MODES.dday.capTime, cp = G.dd ? G.dd[3] || 0 : 0, cs = G.dd ? G.dd[4] || 0 : 0;
-    $('capFill').style.width = Math.min(100, (cp / ct) * 100) + '%';
+    setStyle('capFill', 'width', Math.min(100, (cp / ct) * 100) + '%');
     $('capBar').classList.toggle('contested', cs === 2);
-    $('capLbl').textContent = cs === 1 ? `CAPTURING THE FLAG · ${Math.ceil(ct - cp)}s` : cs === 2 ? 'FLAG CONTESTED' : cp > 0 ? `FLAG · ${Math.ceil(ct - cp)}s LEFT TO HOLD` : (G.team ? 'DEFEND THE FLAG' : `HOLD THE FLAG RING FOR ${ct}s`);
+    setText('capLbl', cs === 1 ? `CAPTURING THE FLAG · ${Math.ceil(ct - cp)}s` : cs === 2 ? 'FLAG CONTESTED' : cp > 0 ? `FLAG · ${Math.ceil(ct - cp)}s LEFT TO HOLD` : (G.team ? 'DEFEND THE FLAG' : `HOLD THE FLAG RING FOR ${ct}s`));
     if (world.cap) {
       world.cap.disc.scale.setScalar(Math.max(0.001, cp / ct));
       world.cap.ring.material.color.set(cs === 2 ? '#ffb347' : cs === 1 ? TEAM_HEX[0] : TEAM_HEX[1]);
@@ -2886,40 +2907,40 @@ function updateHUD() {
   }
   if (G.mode === 'dday') {
     const D = FL.MODES.dday, left = Math.max(0, D.defenders + D.paras - G.score[0]), att = G.dd ? G.dd[0] : D.attackers;
-    $('ddLeft').textContent = `${left} DEFENDERS · ${att} ATTACKERS` + (G.team ? ' · HOLD!' : G.lives !== undefined ? ` · ♥ ${G.lives}` : '');
+    setText('ddLeft', `${left} DEFENDERS · ${att} ATTACKERS` + (G.team ? ' · HOLD!' : G.lives !== undefined ? ` · ♥ ${G.lives}` : ''));
   }
-  const tl = G.timeLeft || 0; $('hTime').textContent = Math.floor(tl / 60) + ':' + String(tl % 60).padStart(2, '0');
+  const tl = G.timeLeft || 0; setText('hTime', Math.floor(tl / 60) + ':' + String(tl % 60).padStart(2, '0'));
   if (G.mode === 'ctf' && G.flags) {
     const st = (f, i) => f[0] === 0 ? 'At base' : f[0] === 1 ? `Taken by ${esc(nameOf(f[3]))}` : 'Dropped';
-    $('fs0').innerHTML = `<span class="t0">BLUE FLAG</span> · ${st(G.flags[0], 0)}`;
-    $('fs1').innerHTML = `<span class="t1">RED FLAG</span> · ${st(G.flags[1], 1)}`;
+    setHtml('fs0', `<span class="t0">BLUE FLAG</span> · ${st(G.flags[0], 0)}`);
+    setHtml('fs1', `<span class="t1">RED FLAG</span> · ${st(G.flags[1], 1)}`);
   }
   // Crosshair
   const moving = Math.hypot(P.vx, P.vz) > 1;
   const spread = (w.spread * (moving ? 1.6 : 1) * (P.onGround ? 1 : 2) * (P.crouch ? 0.7 : 1) + Wp.bloom) * (w.hipPenalty ? w.hipPenalty * 4 : 1);
-  const gap = 4 + spread * innerHeight / (2 * Math.tan((camera.fov * Math.PI) / 360));
+  const gap = Math.round(4 + spread * innerHeight / (2 * Math.tan((camera.fov * Math.PI) / 360)));
   const show = G.alive && P.ads < 0.6 && !G.over;
-  const set = (id, css) => Object.assign($(id).style, css);
+  const set = (id, css) => { for (const k in css) setStyle(id, k, css[k]); };
   set('xhT', { left: '-1px', top: -(gap + 9) + 'px', width: '2px', height: '9px' });
   set('xhB', { left: '-1px', top: gap + 'px', width: '2px', height: '9px' });
   set('xhL', { top: '-1px', left: -(gap + 9) + 'px', width: '9px', height: '2px' });
   set('xhR', { top: '-1px', left: gap + 'px', width: '9px', height: '2px' });
-  $('xh').style.opacity = show ? 1 : P.ads > 0.6 && !w.scope ? 0.6 : 0;
-  for (const id of ['xhT', 'xhB', 'xhL', 'xhR']) $(id).style.display = P.ads > 0.6 ? 'none' : '';
+  setStyle('xh', 'opacity', show ? 1 : P.ads > 0.6 && !w.scope ? 0.6 : 0);
+  for (const id of ['xhT', 'xhB', 'xhL', 'xhR']) setStyle(id, 'display', P.ads > 0.6 ? 'none' : '');
   $('scope').classList.toggle('hidden', !(w.scope && P.ads > 0.85 && G.alive));
   // Death screen
   if (!G.alive && G.active) {
     const left = Math.max(0, FL.MODES[G.mode].respawn - (now() - G.deadAt));
-    $('deadT').textContent = left > 0 ? 'Redeploying in ' + left.toFixed(1) : 'Redeploying…';
+    setText('deadT', left > 0 ? 'Redeploying in ' + left.toFixed(1) : 'Redeploying…');
     const k = G.killer;
-    $('deadBy').innerHTML = k && k.id ? `by <span class="t${teamOf(k.id)}">${esc(nameOf(k.id))}</span> · ${esc(WEAPONS[k.w] ? WEAPONS[k.w].name : '')}${k.h ? ' · HEADSHOT' : ''}` : '';
+    setHtml('deadBy', k && k.id ? `by <span class="t${teamOf(k.id)}">${esc(nameOf(k.id))}</span> · ${esc(WEAPONS[k.w] ? WEAPONS[k.w].name : '')}${k.h ? ' · HEADSHOT' : ''}` : '');
   }
   const spec = G.spectating && !G.alive && G.active && !G.over;
   $('specBar').classList.toggle('hidden', !spec);
   if (spec) {
     const sv = G.spec, n = specList();
-    $('specName').innerHTML = sv ? `<span class="t${sv.team}">${esc(nameOf(sv.id))}</span> · ${sv.team ? 'DEFENDER' : 'ATTACKER'}` : 'Nobody left to watch';
-    $('specHelp').textContent = `SPECTATING · ${n.length} soldiers alive · ${isTouch ? 'tap ◀ ▶' : '◀ ▶ / A D / click'} to switch` + (G.out ? ' · out of lives' : ` · ${isTouch ? 'DEPLOY' : 'Space'} to go back`);
+    setHtml('specName', sv ? `<span class="t${sv.team}">${esc(nameOf(sv.id))}</span> · ${sv.team ? 'DEFENDER' : 'ATTACKER'}` : 'Nobody left to watch');
+    setText('specHelp', `SPECTATING · ${n.length} soldiers alive · ${isTouch ? 'tap ◀ ▶' : '◀ ▶ / A D / click'} to switch` + (G.out ? ' · out of lives' : ` · ${isTouch ? 'DEPLOY' : 'Space'} to go back`));
     $('specBack').classList.toggle('hidden', !!G.out);
     $('deadScr').classList.add('hidden');
   }
@@ -2931,16 +2952,16 @@ function updateHUD() {
   if (pv) {
     const V = FL.VEHICLES[pv.type], mv = G.vviews.get(pv.id), t = now();
     const hpv = mv ? Math.max(0, mv.hp) : V.hp;
-    $('vehHp').style.width = (hpv / V.hp) * 100 + '%';
-    $('vehName').textContent = V.name.toUpperCase() + ' · ' + Math.ceil(hpv);
+    setStyle('vehHp', 'width', (hpv / V.hp) * 100 + '%');
+    setText('vehName', V.name.toUpperCase() + ' · ' + Math.ceil(hpv));
     const ready = (k) => (t >= pv[k] ? '<b style="color:var(--good)">READY</b>' : '<span style="color:var(--dim)">' + (pv[k] - t).toFixed(1) + 's</span>');
     const wn = (id) => WEAPONS[id].name.toUpperCase();
-    $('vehWpn').innerHTML = isFlak(pv.type) ? `[${isTouch ? 'FIRE' : 'LMB'}] FLAK (hold)` : !isPlane(pv.type)
+    setHtml('vehWpn', isFlak(pv.type) ? `[${isTouch ? 'FIRE' : 'LMB'}] FLAK (hold)` : !isPlane(pv.type)
       ? `[${isTouch ? 'FIRE' : 'LMB'}] ${wn(V.main)} ${ready('nextMain')} · [${isTouch ? 'ALT' : 'RMB'}] ${wn(V.alt)}`
-      : `[${isTouch ? 'FIRE' : 'LMB'}] ${wn(V.main)} · [${isTouch ? 'ALT' : 'RMB/SPACE'}] ${wn(V.alt)} ${ready('nextAlt')}`;
-    $('vehInfo').innerHTML = isFlak(pv.type) || V.main === 'flak' ? 'Aim at enemy planes (shells hit instantly and burst near them) or hit tanks directly' + (isFlak(pv.type) ? '' : ` · SPEED ${Math.round(Math.abs(pv.speed) * 3.6)} km/h`) : isPlane(pv.type) ? `THROTTLE <b>${Math.round((pv.throttle ?? 0.5) * 100)}%</b> (${isTouch ? '▲/▼' : 'W/S'}) · SPEED ${Math.round(pv.speed * 3.6)} km/h · ALT ${Math.round(pv.y)} m${pv.y < 0.6 ? ' · TAKING OFF…' : ''}` : `SPEED ${Math.round(Math.abs(pv.speed) * 3.6)} km/h`;
-    $('hpNum').textContent = Math.round(hpv / V.hp * 100);
-    $('hpFill').style.width = (hpv / V.hp) * 100 + '%';
+      : `[${isTouch ? 'FIRE' : 'LMB'}] ${wn(V.main)} · [${isTouch ? 'ALT' : 'RMB/SPACE'}] ${wn(V.alt)} ${ready('nextAlt')}`);
+    setHtml('vehInfo', isFlak(pv.type) || V.main === 'flak' ? 'Aim at enemy planes (shells hit instantly and burst near them) or hit tanks directly' + (isFlak(pv.type) ? '' : ` · SPEED ${Math.round(Math.abs(pv.speed) * 3.6)} km/h`) : isPlane(pv.type) ? `THROTTLE <b>${Math.round((pv.throttle ?? 0.5) * 100)}%</b> (${isTouch ? '▲/▼' : 'W/S'}) · SPEED ${Math.round(pv.speed * 3.6)} km/h · ALT ${Math.round(pv.y)} m${pv.y < 0.6 ? ' · TAKING OFF…' : ''}` : `SPEED ${Math.round(Math.abs(pv.speed) * 3.6)} km/h`);
+    setText('hpNum', Math.round(hpv / V.hp * 100));
+    setStyle('hpFill', 'width', (hpv / V.hp) * 100 + '%');
   }
   $('vehHud').classList.toggle('hidden', !pv || !G.alive);
   document.querySelector('#hud .ammo').classList.toggle('hidden', !!pv);
@@ -2948,14 +2969,14 @@ function updateHUD() {
   $('prompt').classList.toggle('hidden', !near);
   if (near) {
     const need = FL.roleFor(FL.VEHICLES[near.type].kind);
-    $('prompt').innerHTML = need !== G.kit && !FL.anyRole(FL.VEHICLES[near.type].kind)
+    setHtml('prompt', need !== G.kit && !FL.anyRole(FL.VEHICLES[near.type].kind)
       ? `${FL.VEHICLES[near.type].name}: only the <b>${FL.ROLES[need].name}</b> role can ${need === 'pilot' ? 'fly' : 'drive'} it`
-      : `<kbd>${isTouch ? 'E button' : 'E'}</kbd> ${isPlane(near.type) ? 'Fly' : isShip(near.type) ? 'Captain' : 'Drive'} ${FL.VEHICLES[near.type].name}${near.driver ? ' (bot hops out)' : ''}`;
+      : `<kbd>${isTouch ? 'E button' : 'E'}</kbd> ${isPlane(near.type) ? 'Fly' : isShip(near.type) ? 'Captain' : 'Drive'} ${FL.VEHICLES[near.type].name}${near.driver ? ' (bot hops out)' : ''}`);
   }
   if (isTouch) {
     $('tEnter').classList.toggle('hidden', !near && !pv);
-    $('tEnter').textContent = pv ? 'EXIT' : 'ENTER';
-    $('tAim').textContent = pv ? 'ALT' : 'AIM';
+    setText('tEnter', pv ? 'EXIT' : 'ENTER');
+    setText('tAim', pv ? 'ALT' : 'AIM');
     $('tAim').classList.toggle('hidden', !!pv && isFlak(pv.type));
     $('tThrUp').classList.toggle('hidden', !(pv && isPlane(pv.type)));
     $('tThrDn').classList.toggle('hidden', !(pv && isPlane(pv.type)));
@@ -2967,7 +2988,7 @@ function updateHUD() {
   }
   if (G.mode === 'duel') updateRecruitBar();
   const et = earnTotal();
-  $('earnHud').textContent = et ? `⛁ +${et} this match` : '';
+  setText('earnHud', et ? `⛁ +${et} this match` : '');
   if (G.scoreboard) renderScoreboard();
   drawMinimap();
   updateMarkers();
@@ -2998,9 +3019,9 @@ function updateRecruitBar() {
   if (!$('ordTxt')) return;
   const cp = G.cp[G.team] || 0;
   if (recruitOpenUntil && now() > recruitOpenUntil) toggleRecruitMenu(false);
-  $('cpChip').innerHTML = `<b class="teko">${cp}</b> CP · ARMY <b class="t${G.team}">${G.rc[G.team]}</b>/${FL.MAX_RECRUITS} vs <b class="t${1 - G.team}">${G.rc[1 - G.team]}</b> · <span>[${isTouch ? 'tap' : keyName(settings.keys.recruit)}] RECRUIT</span>`;
+  setHtml('cpChip', `<b class="teko">${cp}</b> CP · ARMY <b class="t${G.team}">${G.rc[G.team]}</b>/${FL.MAX_RECRUITS} vs <b class="t${1 - G.team}">${G.rc[1 - G.team]}</b> · <span>[${isTouch ? 'tap' : keyName(settings.keys.recruit)}] RECRUIT</span>`);
   $('recruit').querySelectorAll('[data-r]').forEach((b) => b.classList.toggle('poor', cp < FL.RECRUITS[b.dataset.r].cost));
-  $('ordTxt').textContent = (G.ord[G.team] || 'attack').toUpperCase();
+  setText('ordTxt', (G.ord[G.team] || 'attack').toUpperCase());
 }
 
 function renderScoreboard() {
@@ -4052,9 +4073,42 @@ function updateLanding(dt, t) {
   camera.fov = settings.fov; camera.updateProjectionMatrix();
 }
 
+// Shadows cover a box around the camera (biased the way you're looking). It moves in whole shadow-map texels
+// in the light's view, so shadow edges don't shimmer as you walk.
+const _sc = new THREE.Vector3(), _sq = new THREE.Quaternion(), _sm = new THREE.Matrix4();
+function followShadow() {
+  const sun = world.sun;
+  if (!sun || !renderer.shadowMap.enabled) return;
+  camera.getWorldDirection(_sc);
+  _sc.y = 0; _sc.normalize().multiplyScalar(SHADOW_R * 0.5).add(camera.position); _sc.y = 0;
+  _sq.setFromRotationMatrix(_sm.lookAt(world.sunOff, new THREE.Vector3(), camera.up));
+  const step = (SHADOW_R * 2) / sun.shadow.mapSize.x;
+  _sc.applyQuaternion(_sq.invert());
+  _sc.x = Math.round(_sc.x / step) * step; _sc.y = Math.round(_sc.y / step) * step;
+  _sc.applyQuaternion(_sq.invert());
+  sun.target.position.copy(_sc);
+  sun.position.copy(_sc).add(world.sunOff);
+}
+
+// Adaptive resolution: if frames average slower than ~45 fps for a second, render fewer pixels.
+// It creeps back up after a stretch of smooth frames, but not to a level that already lagged.
+function adaptResolution(dt) {
+  if (document.hidden) return;
+  perf.acc += dt; perf.n++;
+  if (perf.acc < 1) return;
+  const ms = (perf.acc / perf.n) * 1000;
+  perf.acc = perf.n = 0;
+  if (ms > 22 && perf.scale > 0.55) {
+    perf.cap = perf.scale; perf.scale = Math.max(0.55, perf.scale - 0.15); perf.calm = 0; resize();
+  } else if (ms < 18 && perf.scale < perf.cap - 0.01 && ++perf.calm >= 8) {
+    perf.scale = Math.min(perf.cap - 0.01, perf.scale + 0.1); perf.calm = 0; resize();
+  } else if (ms >= 18) perf.calm = 0;
+}
+
 function frame() {
   requestAnimationFrame(frame);
   const t = now(), dt = Math.min(0.05, t - last); last = t;
+  adaptResolution(dt);
   renderer.clear();
   if (G.active) {
     // Each step is guarded: a bug in one part must never blank the whole screen.
@@ -4095,6 +4149,7 @@ function frame() {
     if (G.climb) safely('climb', () => updateClimb(dt, t));
     if (G.cut) safely('paracut', () => updateParaCut(dt, t));
     if (world.sky) world.sky.userData.uniforms.time.value = t;
+    followShadow();
     safely('render', () => renderer.render(scene, camera));
     renderer.clearDepth();
     if (G.alive && !P.veh && !G.landing && !G.climb && !G.cut) safely('viewmodel', () => renderer.render(vmScene, vmCam));
